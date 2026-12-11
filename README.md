@@ -43,6 +43,20 @@ Pas de photo ni de vidéo : tout est dessiné en direct avec des lettres et des 
   <img src="docs/decors.svg" alt="Les quatre décors : prairie, eau, nuages, étoiles" width="100%">
 </p>
 
+## 🌿 Un site bloqué ? Une page, pas une erreur
+
+Avec l'extension pour Edge, Chrome et Firefox, fini le message d'erreur du navigateur : tu vois quel site est bloqué, par quelle règle, combien de temps il reste, et ton objectif. Le tout dans ton décor.
+
+<table>
+  <tr>
+    <td><img src="docs/extension-grass-dark.png" alt="Instagram bloqué, dans la prairie de nuit"></td>
+    <td><img src="docs/extension-clouds-light.png" alt="YouTube bloqué, dans les nuages"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/extension-water-light.png" alt="YouTube bloqué, sur l'eau"></td>
+    <td><img src="docs/extension-stars-dark.png" alt="YouTube bloqué, sous les étoiles"></td>
+  </tr>
+</table>
 ## 🚀 L'installer
 
 1. Télécharge `Tarkyz-installation.zip` depuis la page [**Releases**](../../releases).

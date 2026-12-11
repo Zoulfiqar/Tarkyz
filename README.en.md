@@ -29,6 +29,21 @@ Tarkyz is a free, open source app and website blocker for Windows 10 and 11. Its
 | 🔒 **Strict mode** | An active rule cannot be removed on impulse. For real emergencies, there is a way out, after a 15-minute wait. |
 | 🎨 **Four living scenes** | Grass, water, clouds and stars, drawn live with nothing but text characters. |
 
+## 🌿 A page instead of an error
+
+With the browser extension, a blocked site shows which rule blocks it, how long is left, and your goal, in your own scene (the page is in French).
+
+<table>
+  <tr>
+    <td><img src="docs/extension-grass-dark.png" alt="Instagram blocked, in the meadow at night"></td>
+    <td><img src="docs/extension-clouds-light.png" alt="YouTube blocked, in the clouds"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/extension-water-light.png" alt="YouTube blocked, on the water"></td>
+    <td><img src="docs/extension-stars-dark.png" alt="YouTube blocked, under the stars"></td>
+  </tr>
+</table>
+
 ## 🚀 Install
 
 1. Download `Tarkyz-installation.zip` from [**Releases**](../../releases).
