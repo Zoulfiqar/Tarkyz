@@ -4,6 +4,7 @@ using Tarkyz.Core.Ipc;
 using Tarkyz.Core.Models;
 using Tarkyz.Core.Storage;
 using Tarkyz.Core.Strict;
+using Tarkyz.Core.Updates;
 using Xunit;
 
 namespace Tarkyz.Tests;
@@ -315,6 +316,35 @@ public class EmergencyTests : InFolder
         });
         Assert.Equal(EmergencyConfirmResult.NoPendingRequest, new EmergencyManager(store).ConfirmUnlock("r", "123456"));
     }
+}
+
+public class ReleaseTests
+{
+    private const string Page = "https://github.com/Zoulfiqar/Tarkyz/releases/tag/";
+
+    [Theory]
+    [InlineData("v0.3", "0.3.0", "0.3")]
+    [InlineData("v1.20.4", "1.20.4", "1.20.4")]
+    public void APublishedVersionIsRecognised(string tag, string version, string name)
+    {
+        var found = Release.FromRedirect(new Uri(Page + tag));
+        Assert.Equal(new Version(version), found);
+        Assert.Equal(name, Release.Name(found!));
+        Assert.Equal(Page + tag, Release.PageOf(found!));
+    }
+
+    [Theory]
+    [InlineData("https://github.com/Zoulfiqar/Tarkyz/releases")]
+    [InlineData("https://github.com/quelquun/Tarkyz/releases/tag/v9.9")]
+    [InlineData("http://github.com/Zoulfiqar/Tarkyz/releases/tag/v9.9")]
+    [InlineData(Page + "v9.9/../x")]
+    [InlineData(Page + "v9.9-beta")]
+    [InlineData(Page + "v99999.0")]
+    public void AnythingElseIsNot(string address) => Assert.Null(Release.FromRedirect(new Uri(address)));
+
+    [Fact]
+    public void TheInstalledVersionComparesWell() =>
+        Assert.Equal(new Version(0, 3, 0), Release.Simplify(new Version("0.3.0.0")));
 }
 
 public class PipeTests

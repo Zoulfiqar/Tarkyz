@@ -48,6 +48,7 @@ public partial class MainWindow : Window
         _refreshTimer.Tick += async (_, _) => await LoadRulesAsync();
         _refreshTimer.Start();
 
+        Updates.Changed += ShowUpdate;
         Profile.Changed += UpdateGreeting;
         UpdateGreeting();
 
@@ -358,6 +359,25 @@ public partial class MainWindow : Window
         var options = new PomodoroOptions(_rules.Select(vm => vm.Rule));
         options.Finished += HidePanel;
         ShowPanel(options);
+    }
+
+    // ---------- update ----------
+
+    private void OnUpdateClick(object sender, RoutedEventArgs e)
+    {
+        if (EditorHost.Content != null) return;
+        var panel = new UpdatePanel();
+        panel.Finished += HidePanel;
+        ShowPanel(panel);
+    }
+
+    private void ShowUpdate()
+    {
+        var version = Updates.Available;
+        UpdateButton.Content = version == null
+            ? "↑ mise à jour"
+            : $"↑ version {Tarkyz.Core.Updates.Release.Name(version)} disponible";
+        UpdateButton.SetResourceReference(ForegroundProperty, version == null ? "OnForestMuted" : "Sun");
     }
 
     // ---------- profile ----------

@@ -42,6 +42,7 @@ public partial class App : Application
         ScreenTime.Start();
         ScreenTime.MinutePassed += CheckDailyTarget;
         Pomodoro.Announced += Notify;
+        Updates.Start();
 
         // The window exists from the start, as it watches the rules; started with Windows,
         // it stays hidden near the clock.

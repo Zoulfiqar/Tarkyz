@@ -1,5 +1,10 @@
 # 📜 Journal des versions
 
+## 0.3 · décembre 2026
+
+- ⬆️ Mise à jour en un clic, depuis la colonne de gauche
+- 🤖 Chaque version est essayée sur un Windows tout neuf avant de sortir
+
 ## 0.2 · décembre 2026
 
 La première version publique. 🌱

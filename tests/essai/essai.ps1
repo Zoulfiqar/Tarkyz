@@ -245,6 +245,12 @@ if ($hasScreen) {
 }
 
 Write-Host "`n=== Mise a jour et desinstallation"
+$here = (Get-Item $app).VersionInfo.ProductVersion
+$code = Invoke-Script "$installDir\mise-a-jour.ps1" @()
+Check "Chercher une mise a jour fonctionne" 1 { $code -eq 0 -and (Get-Item $app).VersionInfo.ProductVersion -eq $here }
+$code = Invoke-Script "$installDir\mise-a-jour.ps1" @("-Force")
+Check "La derniere version publiee se telecharge et s'installe" 15 { $code -eq 0 -and (Get-Item $app).VersionInfo.ProductVersion -ne $here -and (Test-Running TarkyzService) }
+Check "Le telechargement est nettoye" 1 { -not (Test-Path "$installDir\telechargement") }
 [IO.File]::WriteAllText("$installDir\App\vieux.txt", "reste d'une ancienne version")
 $code = Invoke-Script "$Package\installer\install.ps1" @("-Prebuilt", "$Package\build")
 Check "La mise a jour se termine sans erreur" 1 { $code -eq 0 }

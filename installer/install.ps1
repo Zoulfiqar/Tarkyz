@@ -100,7 +100,7 @@ $lnk.TargetPath = "$installDir\App\Tarkyz.exe"
 $lnk.Save()
 
 # Tarkyz apparait dans Parametres > Applications, avec son bouton Desinstaller.
-Copy-Item "$PSScriptRoot\uninstall.ps1" $installDir -Force
+Copy-Item "$PSScriptRoot\uninstall.ps1", "$PSScriptRoot\mise-a-jour.ps1" $installDir -Force
 $version = (Get-Item "$installDir\App\Tarkyz.exe").VersionInfo.ProductVersion.Split("+")[0]
 $key = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Tarkyz"
 New-Item $key -Force | Out-Null

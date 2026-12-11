@@ -24,6 +24,7 @@ Tarkyz is a free, open source app and website blocker for Windows 10 and 11. Its
 | 🗓️ **Schedules** | Each rule has its own days and hours. |
 | 🍅 **Pomodoro** | Distractions are blocked during focus and come back for the break. |
 | 📊 **Weekly report** | Screen time day by day, focus sessions, and your streak. Stored on your PC only. |
+| ⬆️ **One-click updates** | Checked only when you ask, or once a day if you turn it on. Downloads are verified before they are installed. |
 | 🔒 **Strict mode** | An active rule cannot be removed on impulse. For real emergencies, there is a way out, after a 15-minute wait. |
 | 🎨 **Four living scenes** | Grass, water, clouds and stars, drawn live with nothing but text characters. |
 

@@ -31,6 +31,7 @@
 | 🍅 **Pomodoro** | Quatre rythmes, ou le tien. Les distractions se coupent pendant le focus et reviennent à la pause. |
 | 📊 **Bilan de la semaine** | Ton temps d'écran jour par jour, tes focus, et ta série de jours sous ta limite. |
 | 👋 **Fait connaissance** | Au premier lancement, cinq questions, et Tarkyz te propose des règles qui te ressemblent. |
+| ⬆️ **Reste à jour en un clic** | Une nouvelle version ? Tarkyz la télécharge, la vérifie et l'installe. Tes règles ne bougent pas. |
 | 🔒 **Tient bon quand tu craques** | Le mode strict connaît tes ruses et les a déjà déjouées. Pour une vraie urgence, une sortie existe… après 15 minutes d'attente. |
 
 ## 🎨 Quatre décors, vivants
@@ -57,7 +58,7 @@ Tarkyz s'ouvre, et tu le retrouves ensuite dans le menu Démarrer.
 
 ## 🔐 Et mes données ?
 
-Elles ne quittent jamais ton PC. Zéro compte, zéro serveur, zéro publicité : ton prénom, tes réponses et ton temps d'écran restent chez toi, point final. Et sous la prairie, il y a un coffre-fort : [découvre comment Tarkyz te protège](SECURITY.md).
+Elles ne quittent jamais ton PC. Zéro compte, zéro serveur, zéro publicité : ton prénom, tes réponses et ton temps d'écran restent chez toi, point final. Seule sortie sur Internet : si tu le demandes, Tarkyz regarde sur GitHub si une nouvelle version existe. Et sous la prairie, il y a un coffre-fort : [découvre comment Tarkyz te protège](SECURITY.md).
 
 ## ✍️ Code signing policy
 
