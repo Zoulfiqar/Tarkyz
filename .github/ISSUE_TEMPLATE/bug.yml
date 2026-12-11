@@ -1,0 +1,31 @@
+name: 🐛 Un bug
+description: Quelque chose ne marche pas comme prévu
+labels: [bug]
+body:
+  - type: textarea
+    id: quoi
+    attributes:
+      label: Que se passe-t-il ?
+      description: Ce que tu as fait, ce que tu attendais, ce que tu as vu. Une capture aide beaucoup.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version de Tarkyz
+      placeholder: "0.2"
+    validations:
+      required: true
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows
+      options: [Windows 11, Windows 10]
+    validations:
+      required: true
+  - type: textarea
+    id: erreurs
+    attributes:
+      label: Fichier d'erreurs
+      description: S'il existe, colle la fin de %LocalAppData%\Tarkyz\erreurs.txt. Relis-le avant, ton nom d'utilisateur Windows peut y figurer.
+      render: text

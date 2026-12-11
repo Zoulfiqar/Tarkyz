@@ -1,0 +1,11 @@
+name: 💡 Une idée
+description: Quelque chose qui rendrait Tarkyz meilleur
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idee
+    attributes:
+      label: Ton idée
+      description: Qu'est-ce que ça changerait pour toi ?
+    validations:
+      required: true

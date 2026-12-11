@@ -1,0 +1,65 @@
+<p align="center">
+  <img src="docs/banniere.svg" alt="Tarkyz, calm under lock and key" width="100%">
+</p>
+
+<p align="center">
+  <b>You only meant to watch one video. Three hours later, you are still there.</b><br>
+  Tarkyz locks distractions away and gives you your time back. With a meadow on top. 🌿
+</p>
+
+<p align="center">
+  <a href="README.md">Français</a> · <b>English</b>
+</p>
+
+---
+
+Tarkyz is a free, open source app and website blocker for Windows 10 and 11. Its interface is in French for now.
+
+## 🌱 Features
+
+| | |
+|---|---|
+| 🚪 **Blocks apps and websites** | They no longer open. If an app is already open, you get one minute to save your work. |
+| ⏳ **Daily limits** | "30 minutes of Discord a day", and not one more. The counter resets at midnight. |
+| 🗓️ **Schedules** | Each rule has its own days and hours. |
+| 🍅 **Pomodoro** | Distractions are blocked during focus and come back for the break. |
+| 📊 **Weekly report** | Screen time day by day, focus sessions, and your streak. Stored on your PC only. |
+| 🔒 **Strict mode** | An active rule cannot be removed on impulse. For real emergencies, there is a way out, after a 15-minute wait. |
+| 🎨 **Four living scenes** | Grass, water, clouds and stars, drawn live with nothing but text characters. |
+
+## 🚀 Install
+
+1. Download `Tarkyz-installation.zip` from [**Releases**](../../releases).
+2. Right-click it, then **Extract all**.
+3. Double-click **Installer Tarkyz** and accept the Windows prompt.
+
+To uninstall: **Settings → Apps → Tarkyz → Uninstall**.
+
+> [!IMPORTANT]
+> Tarkyz is not signed yet. If **Smart App Control** is on, Windows will not let it start. Turning it off lowers the protection of your whole PC: we suggest trying Tarkyz in a virtual machine until it is signed.
+
+## 🏗️ How it works
+
+The app runs without privileges: it only *asks*. A Windows service *decides*, after validating every request. A second service restarts the first one if it stops. Details and threat model in [SECURITY.md](SECURITY.md) (French).
+
+| Project | Role |
+|---|---|
+| `Tarkyz.Core` | Rules, schedules, strict mode, blocking |
+| `Tarkyz.Service` | The Windows service that enforces the rules |
+| `Tarkyz.Watchdog` | The service that keeps it running |
+| `Tarkyz.UI` | The app (WPF) |
+
+Every push is built on GitHub, unit-tested, then installed, tried out and uninstalled on a clean Windows machine. Releases come straight out of [that workflow](.github/workflows/build.yml), and ship with their SHA-256.
+
+## ✍️ Code signing policy
+
+Tarkyz is not signed yet. We are applying for free code signing by [SignPath.io](https://about.signpath.io), with a certificate by the [SignPath Foundation](https://signpath.org).
+
+- **Committers and reviewers:** [Zoulfiqar](https://github.com/Zoulfiqar)
+- **Approvers:** [Zoulfiqar](https://github.com/Zoulfiqar)
+- **Privacy policy:** This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+- **System changes:** Tarkyz installs two Windows services, edits the hosts file to block websites, closes the apps chosen by the user, and starts with the Windows session. The installer says so before it starts, and uninstalling from Windows Settings removes everything.
+
+## Licence
+
+[MIT](LICENSE)

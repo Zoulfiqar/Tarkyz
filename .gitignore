@@ -10,6 +10,9 @@
 !/src/
 !/tests/
 !/SECURITY.md
+!/README.en.md
+!/CHANGELOG.md
+!/CONTRIBUTING.md
 !/installer/
 
 # Fichiers générés par la compilation ou l'éditeur

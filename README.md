@@ -8,10 +8,15 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Zoulfiqar/Tarkyz/actions/workflows/build.yml"><img src="https://github.com/Zoulfiqar/Tarkyz/actions/workflows/build.yml/badge.svg" alt="Compilation et tests"></a>
   <img src="https://img.shields.io/badge/Windows-10%20et%2011-3f6b35?style=flat-square" alt="Windows 10 et 11">
   <img src="https://img.shields.io/badge/.NET-10-5f9a4c?style=flat-square" alt=".NET 10">
   <img src="https://img.shields.io/badge/prix-gratuit-d9a03f?style=flat-square" alt="Gratuit">
   <img src="https://img.shields.io/badge/donn%C3%A9es-sur%20ton%20PC-123a47?style=flat-square" alt="Tes données restent sur ton PC">
+</p>
+
+<p align="center">
+  <b>Français</b> · <a href="README.en.md">English</a>
 </p>
 
 ---
@@ -56,11 +61,12 @@ Elles ne quittent jamais ton PC. Zéro compte, zéro serveur, zéro publicité :
 
 ## ✍️ Code signing policy
 
-Tarkyz n'est pas encore signé. Une demande de signature gratuite auprès de la [SignPath Foundation](https://signpath.org) est en préparation.
+Tarkyz n'est pas encore signé. Une demande est en préparation : signature gratuite par [SignPath.io](https://about.signpath.io), avec un certificat de la [SignPath Foundation](https://signpath.org).
 
-- **Committers, reviewers and approvers:** [Zoulfiqar](https://github.com/Zoulfiqar)
+- **Committers and reviewers:** [Zoulfiqar](https://github.com/Zoulfiqar)
+- **Approvers:** [Zoulfiqar](https://github.com/Zoulfiqar)
 - **Privacy policy:** This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
-- **System changes:** Tarkyz installs two Windows services, edits the hosts file to block websites, and closes the apps chosen by the user. The installer says so before it starts, and uninstalling from Windows Settings removes everything.
+- **System changes:** Tarkyz installs two Windows services, edits the hosts file to block websites, closes the apps chosen by the user, and starts with the Windows session. The installer says so before it starts, and uninstalling from Windows Settings removes everything.
 
 ## 🤔 Questions fréquentes
 
@@ -136,6 +142,8 @@ powershell -ExecutionPolicy Bypass -File .\installer\install.ps1
 - [ ] Jardin qui grandit à chaque focus
 - [ ] Décor qui suit l'heure de la journée
 - [ ] Application signée
+
+Ce qui a déjà fleuri est dans le [journal des versions](CHANGELOG.md), et toutes les graines sont les bienvenues : [voici comment participer](CONTRIBUTING.md).
 
 ---
 
