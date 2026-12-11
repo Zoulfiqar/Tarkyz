@@ -6,8 +6,11 @@ async function refresh() {
   document.documentElement.dataset.scene = state.scene ?? "grass";
 
   const names = [...new Set(state.sites.map((site) => site.name))];
+  const open = [...new Set((state.exam?.allowed ?? []).map((site) => site.name))];
   const [link, text] = {
-    ok: ["(●) reliée à Tarkyz", names.length === 0
+    ok: ["(●) reliée à Tarkyz", state.exam
+      ? `Mode examen : seuls ${open.slice(0, 6).join(", ")}${open.length > 6 ? "…" : ""} ${open.length === 1 ? "est ouvert" : "sont ouverts"}.`
+      : names.length === 0
       ? "Aucun site bloqué en ce moment. Profite !"
       : `${names.length === 1 ? "Bloqué" : "Bloqués"} en ce moment : ${names.slice(0, 8).join(", ")}${names.length > 8 ? "…" : ""}`],
     service: ["(×) service injoignable", "Tarkyz est installé, mais son moteur ne répond pas."],

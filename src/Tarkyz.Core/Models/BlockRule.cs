@@ -19,6 +19,12 @@ public class BlockRule
     /// <summary>Domains to block, e.g. "youtube.com". Subdomains are blocked automatically.</summary>
     public List<string> BlockedDomains { get; set; } = new();
 
+    /// <summary>Exam mode: while the rule is active, every site but these is blocked (by the browser
+    /// extension), and browsers without it are closed. Empty = not an exam rule.</summary>
+    public List<string> AllowedDomains { get; set; } = new();
+
+    public bool IsExam => AllowedDomains.Count > 0;
+
     /// <summary>If true, the rule is active right now regardless of schedule (manual "focus session").</summary>
     public bool ManuallyActive { get; set; }
 

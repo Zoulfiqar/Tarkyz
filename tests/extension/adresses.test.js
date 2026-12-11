@@ -7,7 +7,7 @@ const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
-const { findSite, findSiteByHost } = require("../../extension/adresses.js");
+const { findSite, findSiteByHost, examBlocks } = require("../../extension/adresses.js");
 
 const sites = [
   { domain: "youtube.com", name: "YouTube" },
@@ -129,4 +129,53 @@ test("fond.js compte le temps sur un site limité : devant toi, ou qui fait du s
     { usage: "youtube.com", seconds: 5 },
     { usage: "youtube.com", seconds: 10 },
   ]);
+});
+
+test("mode examen : seules les pages web hors de la liste sont bloquées", () => {
+  const exam = { allowed: [{ domain: "moodle.org", name: "moodle.org" }, { domain: "wikipedia.org", name: "Wikipédia" }] };
+  for (const address of ["https://youtube.com/", "http://exemple.fr/x", "https://moodle.org.evil.fr/", "https://notwikipedia.org/"]) {
+    assert.strictEqual(examBlocks(exam, address), true, address);
+  }
+  for (const address of ["https://moodle.org/cours", "https://fr.wikipedia.org/wiki/X", "chrome://newtab", "edge://settings", "file:///C:/x.pdf", "pas une adresse"]) {
+    assert.strictEqual(examBlocks(exam, address), false, address);
+  }
+  assert.strictEqual(examBlocks(null, "https://youtube.com/"), false);
+});
+
+test("fond.js : au début d'un examen, les onglets déjà ouverts ailleurs sont bloqués", async () => {
+  const updates = [];
+  const listeners = {};
+  const event = (name) => ({ addListener: (fn) => { listeners[name] = fn; } });
+  const chrome = {
+    storage: {
+      session: { get: async () => ({}), set: async () => {} },
+      local: { get: async () => ({}), set: async () => {} },
+    },
+    runtime: {
+      connectNative: () => ({ onMessage: event("message"), onDisconnect: event("disconnect"), postMessage: () => {} }),
+      getURL: (file) => "chrome-extension://tarkyz/" + file,
+      onStartup: event("startup"), onInstalled: event("installed"),
+    },
+    alarms: { clear: () => {}, create: () => {}, onAlarm: event("alarm") },
+    tabs: {
+      update: async (tabId, change) => { updates.push([tabId, change.url]); },
+      onRemoved: event("removed"),
+      query: async () => [{ id: 1, url: "https://youtube.com/" }, { id: 2, url: "https://fr.wikipedia.org/" }, { id: 3, url: "edge://newtab" }],
+    },
+    webNavigation: { onBeforeNavigate: event("navigate"), onErrorOccurred: event("error") },
+  };
+  const folder = path.join(__dirname, "..", "..", "extension");
+  const context = vm.createContext({
+    chrome, URL, console, setInterval: () => 0,
+    importScripts: (...files) => files.forEach((f) => vm.runInContext(fs.readFileSync(path.join(folder, f), "utf8"), context)),
+  });
+  vm.runInContext(fs.readFileSync(path.join(folder, "fond.js"), "utf8"), context);
+  await new Promise((resolve) => setImmediate(resolve));
+
+  listeners.message({ service: true, sites: [], limited: [], exam: { rule: "Partiel", allowed: [{ domain: "wikipedia.org", name: "Wikipédia" }] } });
+  await new Promise((resolve) => setImmediate(resolve));
+  await listeners.navigate({ frameId: 0, tabId: 4, url: "https://reddit.com/" });
+  await listeners.navigate({ frameId: 0, tabId: 5, url: "https://wikipedia.org/wiki/Examen" });
+  const page = (address) => "chrome-extension://tarkyz/bloque.html#" + encodeURIComponent(address);
+  assert.deepStrictEqual(updates, [[1, page("https://youtube.com/")], [4, page("https://reddit.com/")]]);
 });

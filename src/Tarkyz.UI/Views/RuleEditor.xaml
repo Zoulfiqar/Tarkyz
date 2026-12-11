@@ -86,7 +86,13 @@
                     </Border>
 
                     <!-- Sites -->
-                    <TextBlock Style="{StaticResource Text.Label}" Text="◆ sites" Margin="0,20,0,6" />
+                    <TextBlock x:Name="SitesLabel" Style="{StaticResource Text.Label}" Text="◆ sites" Margin="0,20,0,6" />
+                    <CheckBox x:Name="ExamBox" Style="{StaticResource AsciiSwitch}" Margin="0,0,0,8"
+                              Checked="OnExamChanged" Unchecked="OnExamChanged">
+                        <TextBlock Style="{StaticResource Text.Small}" Text="◇ mode examen : tout bloquer sauf ces sites" />
+                    </CheckBox>
+                    <TextBlock x:Name="ExamHint" Style="{StaticResource Text.Small}" Margin="0,0,0,8" TextWrapping="Wrap" Visibility="Collapsed"
+                               Text="Pendant la règle, seul le navigateur qui a l'extension Tarkyz reste ouvert, et seulement sur ces sites. Les autres navigateurs se ferment après une minute. C'est un coup de pouce : il ne résiste pas à quelqu'un de très décidé." />
                     <ItemsControl x:Name="DomainsList" Focusable="False">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>

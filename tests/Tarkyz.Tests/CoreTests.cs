@@ -365,6 +365,20 @@ public class RuleEngineTests : InFolder
     }
 
     [Fact]
+    public void ALockedExamCanCloseSitesButNotOpenMore()
+    {
+        var rule = _engine.Create(new BlockRule { Name = "partiel", StrictMode = true, AllowedDomains = new List<string> { "moodle.org", "wikipedia.org" } });
+        _engine.StartManualSession(rule.Id, TimeSpan.FromHours(1));
+        BlockRule Edit(params string[] allowed) => new() { Id = rule.Id, Name = "partiel", StrictMode = true, AllowedDomains = allowed.ToList() };
+
+        Assert.Equal(RuleMutationResult.DeniedStrictModeActive, _engine.Update(Edit("moodle.org", "wikipedia.org", "youtube.com")));
+        Assert.Equal(RuleMutationResult.DeniedStrictModeActive, _engine.Update(Edit()));
+        Assert.Equal(RuleMutationResult.Success, _engine.Update(Edit("moodle.org")));
+        Assert.Equal(new[] { "moodle.org" }, Only.AllowedDomains);
+        Assert.True(Only.IsExam);
+    }
+
+    [Fact]
     public void TimeOnASiteCountsTowardsItsLimit()
     {
         _engine.Create(new BlockRule { BlockedDomains = new List<string> { "youtube.com" }, DailyLimitMinutes = 1 });
@@ -467,6 +481,47 @@ public class BlockedSiteTests
         var youtube = Assert.Single(sites, s => s.Domain == "youtube.com");
         Assert.Equal((30, 120d, "écrans"), (youtube.LimitMinutes, youtube.UsedSeconds, youtube.Rule));
         Assert.DoesNotContain(sites, s => s.Domain is "reddit.com" or "x.com");
+    }
+}
+
+public class ExamModeTests
+{
+    private static BlockRule Exam(string name, params string[] allowed) => new()
+    {
+        Name = name, AllowedDomains = allowed.ToList(), ManuallyActive = true
+    };
+
+    [Fact]
+    public void NoActiveExamMeansNoExam()
+    {
+        Assert.Null(ExamMode.From(new[] { new BlockRule { BlockedDomains = new() { "x.com" }, ManuallyActive = true } }));
+        Assert.Null(ExamMode.From(new[] { new BlockRule { AllowedDomains = new() { "moodle.org" } } }));
+    }
+
+    [Fact]
+    public void AnExamKeepsItsSitesWithTheirOtherAddresses()
+    {
+        var exam = ExamMode.From(new[] { Exam("partiel", "youtube.com", "moodle.org") })!;
+        Assert.Equal("partiel", exam.Rule);
+        Assert.Contains("youtu.be", exam.Allowed);
+        Assert.Contains("moodle.org", exam.Allowed);
+    }
+
+    [Fact]
+    public void TwoExamsOnlyKeepTheSitesTheyShare()
+    {
+        var exam = ExamMode.From(new[] { Exam("a", "moodle.org", "wikipedia.org"), Exam("b", "wikipedia.org") })!;
+        Assert.Equal(new[] { "wikipedia.org" }, exam.Allowed);
+    }
+
+    [Fact]
+    public void OnlyBrowsersWithoutTheExtensionAreClosed()
+    {
+        var open = new Dictionary<string, long> { ["msedge.exe"] = 0, ["chrome.exe"] = 0, ["firefox.exe"] = 50_000, ["steam.exe"] = 0 };
+        var heard = new Dictionary<string, long> { ["msedge.exe"] = 55_000 };
+        // Edge has spoken lately, Firefox just opened, Steam is not a browser.
+        Assert.Equal(new[] { "chrome.exe" }, ExamMode.BrowsersToClose(open, heard, 60_000));
+        Assert.Equal(new[] { "msedge.exe", "chrome.exe", "firefox.exe" }, ExamMode.BrowsersToClose(open, heard, 80_000));
     }
 }
 

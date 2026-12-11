@@ -38,7 +38,9 @@ public partial class RuleEditor : UserControl
         _isLocked = !_isNew && RuleEngine.IsLocked(_rule);
 
         _apps = new ObservableCollection<string>(_rule.BlockedApps);
-        _domains = new ObservableCollection<string>(_rule.BlockedDomains);
+        _domains = new ObservableCollection<string>(_rule.IsExam ? _rule.AllowedDomains : _rule.BlockedDomains);
+        ExamBox.IsChecked = _rule.IsExam;
+        ShowExam();
         AppsList.ItemsSource = _apps;
         DomainsList.ItemsSource = _domains;
         _domains.CollectionChanged += (_, _) => ShowQuickSites();
@@ -63,6 +65,7 @@ public partial class RuleEditor : UserControl
             SchedulePanel.IsEnabled = false;
             LimitPanel.IsEnabled = false;
             StrictModeBox.IsEnabled = false;
+            ExamBox.IsEnabled = false;
         }
 
         Loaded += async (_, _) =>
@@ -204,12 +207,23 @@ public partial class RuleEditor : UserControl
         e.Handled = true;
     }
 
+    private bool IsExam => ExamBox.IsChecked == true;
+
+    private void OnExamChanged(object sender, RoutedEventArgs e) => ShowExam();
+
+    /// <summary>In exam mode, the same list holds the sites that stay open.</summary>
+    private void ShowExam()
+    {
+        SitesLabel.Text = IsExam ? "◇ sites autorisés (tout le reste est bloqué)" : "◆ sites";
+        ExamHint.Visibility = IsExam ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private void ShowQuickSites() =>
         QuickSites.ItemsSource = SiteCatalog.Popular.Where(s => !_domains.Contains(s.Domain)).ToList();
 
     private void OnQuickSiteClick(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { Tag: string domain }) _domains.Add(domain);
+        if (sender is Button { Tag: string domain }) AddDomain(domain);
     }
 
     private void OnAddDomainClick(object sender, RoutedEventArgs e) => AddDomain(DomainInput.Text);
@@ -237,6 +251,12 @@ public partial class RuleEditor : UserControl
             return false;
         }
 
+        if (_isLocked && IsExam && !_rule.AllowedDomains.Contains(domain))
+        {
+            ShowError("Règle verrouillée : impossible d'autoriser un site de plus pendant qu'elle est active.");
+            return false;
+        }
+
         if (!_domains.Contains(domain)) _domains.Add(domain);
         DomainInput.Clear();
         ClearError();
@@ -258,7 +278,7 @@ public partial class RuleEditor : UserControl
     private void OnRemoveDomainClick(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: string domain }) return;
-        if (_isLocked && _rule.BlockedDomains.Contains(domain))
+        if (_isLocked && !IsExam && _rule.BlockedDomains.Contains(domain))
         {
             ShowError("Règle verrouillée : impossible de retirer un site pendant qu'elle est active.");
             return;
@@ -299,6 +319,12 @@ public partial class RuleEditor : UserControl
             schedule = new Schedule { Days = days, StartTime = start, EndTime = end };
         }
 
+        if (IsExam && _domains.Count == 0)
+        {
+            ShowError("Le mode examen a besoin d'au moins un site autorisé.");
+            return;
+        }
+
         int? limit = null;
         if (LimitBox.Text.Trim().Length > 0)
         {
@@ -310,6 +336,11 @@ public partial class RuleEditor : UserControl
             if (_apps.Count == 0 && _domains.Count == 0)
             {
                 ShowError("La limite compte le temps passé sur les applis et les sites de la règle : ajoutes-en au moins un.");
+                return;
+            }
+            if (IsExam)
+            {
+                ShowError("Le mode examen ne se combine pas avec une limite par jour.");
                 return;
             }
             limit = minutes;
@@ -326,7 +357,8 @@ public partial class RuleEditor : UserControl
             ManualSessionStartedUtc = _rule.ManualSessionStartedUtc,
             Name = NameBox.Text.Trim(),
             BlockedApps = _apps.ToList(),
-            BlockedDomains = _domains.ToList(),
+            BlockedDomains = IsExam ? new List<string>() : _domains.ToList(),
+            AllowedDomains = IsExam ? _domains.ToList() : new List<string>(),
             StrictMode = StrictModeBox.IsChecked == true,
             Schedule = schedule,
             DailyLimitMinutes = limit

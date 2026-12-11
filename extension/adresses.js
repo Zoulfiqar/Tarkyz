@@ -25,6 +25,18 @@ function findSiteByHost(sites, hostname) {
   return best;
 }
 
+/**
+ * Mode examen : une page web hors des sites autorisés est bloquée.
+ * Renvoie false pour tout ce qui n'est pas une page web (pages du navigateur, fichiers…).
+ */
+function examBlocks(exam, address) {
+  if (!exam?.allowed) return false;
+  let url;
+  try { url = new URL(address); } catch { return false; }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return false;
+  return !findSiteByHost(exam.allowed, url.hostname);
+}
+
 /** « 2026-12-11 », le jour sur ce PC. */
 function todayKey(date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -33,4 +45,4 @@ function todayKey(date = new Date()) {
 /** Le nombre de tentatives est gardé sur ce PC seulement, et 7 jours au plus. */
 const KEEP_DAYS = 7;
 
-if (typeof module !== "undefined") module.exports = { findSite, findSiteByHost, todayKey, KEEP_DAYS };
+if (typeof module !== "undefined") module.exports = { findSite, findSiteByHost, examBlocks, todayKey, KEEP_DAYS };

@@ -62,3 +62,6 @@ body { background: var(--paper); color: var(--ink); font: 16px/1.5 "Segoe UI", s
 .etat .lien { margin: 8px 0 4px; font-weight: 600; font-size: 13px; }
 .etat a { display: inline-block; margin-top: 12px; color: var(--accent); font-size: 13px; }
 .limites { list-style: none; margin: 10px 0 0; padding: 0; color: var(--accent); font-family: "Cascadia Mono", Consolas, monospace; font-size: 12px; line-height: 1.7; }
+.autorises { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; padding: 0; }
+.autorises a { display: inline-block; padding: 5px 11px; border: 1px solid var(--line); border-radius: 3px; color: var(--accent); font-family: "Cascadia Mono", Consolas, monospace; font-size: 13px; text-decoration: none; }
+.autorises a:hover { border-color: var(--accent); }

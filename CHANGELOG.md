@@ -9,6 +9,7 @@
 
 - 🔢 La page de blocage compte tes tentatives de la journée, site par site
 - ⏳ La limite par jour compte aussi le temps passé sur les sites, grâce à l'extension : « 30 min de YouTube par jour »
+- 📝 Mode examen : tout bloquer sauf quelques sites. L'extension s'en charge, et les navigateurs sans elle se ferment après une minute
 - ◷ Nouveau décor « selon l'heure » : nuages le matin, prairie la journée, eau le soir, étoiles la nuit
 
 ## 0.3 · décembre 2026

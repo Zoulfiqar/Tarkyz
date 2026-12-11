@@ -10,7 +10,7 @@
 if (typeof importScripts === "function") importScripts("adresses.js");
 
 const HOST = "com.tarkyz.navigateur";
-const ABSENT = { link: "absent", sites: [], limited: [] };
+const ABSENT = { link: "absent", sites: [], limited: [], exam: null };
 const TICK = 5000;
 
 let state = null;
@@ -22,8 +22,26 @@ const ready = chrome.storage.session.get("state").then((saved) => {
 });
 
 function setState(next) {
+  const examStarts = next.exam && !state?.exam;
   state = next;
+  if (examStarts) void closeOpenPages();
   return chrome.storage.session.set({ state });
+}
+
+/** Ce que Tarkyz bloque à cette adresse : un site, ou l'examen en cours. */
+const blocks = (address) => findSite(state.sites, address) ?? (examBlocks(state.exam, address) ? state.exam : null);
+
+const blockedPage = (address) => chrome.runtime.getURL("bloque.html") + "#" + encodeURIComponent(address);
+
+/** Au début d'un examen, les onglets déjà ouverts sur d'autres sites passent sur la page Tarkyz. */
+async function closeOpenPages() {
+  try {
+    for (const tab of await chrome.tabs.query({})) {
+      if (tab.url && blocks(tab.url)) await chrome.tabs.update(tab.id, { url: blockedPage(tab.url) }).catch(() => {});
+    }
+  } catch {
+    // Rien de grave : chaque onglet sera bloqué à sa prochaine page.
+  }
 }
 
 function connect() {
@@ -70,10 +88,10 @@ async function onNavigation(details) {
   if (details.documentLifecycle === "prerender") return; // pas encore à l'écran
   await ready;
   const site = findSite(state.sites, details.url);
-  if (!site) return;
-  await countAttempt(site, details.tabId, details.url);
+  if (!site && !examBlocks(state.exam, details.url)) return;
+  if (site) await countAttempt(site, details.tabId, details.url);
   try {
-    await chrome.tabs.update(details.tabId, { url: chrome.runtime.getURL("bloque.html") + "#" + encodeURIComponent(details.url) });
+    await chrome.tabs.update(details.tabId, { url: blockedPage(details.url) });
   } catch {
     // L'onglet vient d'être fermé.
   }

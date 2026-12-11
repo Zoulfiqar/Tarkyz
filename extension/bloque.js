@@ -12,6 +12,7 @@ const WORDS = [
 const $ = (id) => document.getElementById(id);
 const address = readAddress();
 let site = null;
+let block = null; // le site bloqué, ou l'examen en cours
 let seen = null; // le nom du site, une fois vu bloqué
 let attempts = {}; // aujourd'hui : site → tentatives
 
@@ -31,10 +32,10 @@ function show(id, text) {
 }
 
 function remaining() {
-  if (!site?.until) return "";
-  const minutes = Math.ceil((site.until - Date.now()) / 60000);
+  if (!block?.until) return "";
+  const minutes = Math.ceil((block.until - Date.now()) / 60000);
   if (minutes <= 0) return "";
-  const end = new Date(site.until);
+  const end = new Date(block.until);
   const clock = end.getHours() === 0 && end.getMinutes() === 0
     ? "minuit"
     : end.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
@@ -52,7 +53,10 @@ function render(state) {
   const host = address?.hostname.replace(/\.$/, "") ?? "";
   const bare = host.replace(/^(www|m)\./, "");
   site = findSiteByHost(state.sites, host);
+  const exam = !site && address && examBlocks(state.exam, address.href) ? state.exam : null;
+  block = site ?? exam;
   const name = site?.name ?? seen ?? (bare || "Ce site");
+  showAllowed(exam);
 
   if (site) {
     seen = name;
@@ -63,6 +67,15 @@ function render(state) {
     show("mot", WORDS[Math.floor(Date.now() / 600000) % WORDS.length]);
     show("objectif", state.goal ? `Ton objectif : ${state.goal}` : "");
     show("tentatives", attemptsText(name));
+  } else if (exam) {
+    seen = name;
+    document.title = `${name} est fermé pendant l'examen`;
+    show("titre", `${name} est fermé pendant l'examen`);
+    show("detail", `Mode examen · règle « ${exam.rule} »${exam.strict ? " · [■] mode strict" : ""} · seuls ces sites sont ouverts :`);
+    show("reste", remaining());
+    show("mot", WORDS[Math.floor(Date.now() / 600000) % WORDS.length]);
+    show("objectif", state.goal ? `Ton objectif : ${state.goal}` : "");
+    show("tentatives", "");
   } else {
     document.title = `${name} est libre`;
     show("titre", `${name} est libre`);
@@ -73,7 +86,7 @@ function render(state) {
     show("tentatives", "");
   }
 
-  $("ouvrir").hidden = Boolean(site) || !address;
+  $("ouvrir").hidden = Boolean(block) || !address;
   if (address) $("ouvrir").href = address.href;
 }
 
@@ -86,6 +99,24 @@ function attemptsText(name) {
   return count === 1
     ? `1ʳᵉ tentative aujourd'hui${others}`
     : `${count}ᵉ tentative aujourd'hui, et tu tiens bon 💪${others}`;
+}
+
+/** Les sites ouverts pendant l'examen, à un clic. Un nom par site, même s'il a plusieurs adresses. */
+function showAllowed(exam) {
+  const list = $("autorises");
+  const names = new Set();
+  list.replaceChildren(...(exam?.allowed ?? [])
+    .filter((site) => !names.has(site.name) && names.add(site.name))
+    .slice(0, 12)
+    .map((site) => {
+      const item = document.createElement("li");
+      const link = document.createElement("a");
+      link.href = "https://" + site.domain + "/";
+      link.textContent = site.name;
+      item.append(link);
+      return item;
+    }));
+  list.hidden = list.children.length === 0;
 }
 
 function isDark() {
@@ -108,8 +139,10 @@ $("fermer").addEventListener("click", async () => {
   chrome.tabs.remove(tab.id);
 });
 
+// Une autre adresse bloquée dans le même onglet ne change que la fin de l'adresse : on relit tout.
+addEventListener("hashchange", () => location.reload());
 chrome.storage.session.onChanged.addListener(refresh);
 chrome.storage.local.onChanged.addListener(refresh);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", refresh);
-setInterval(() => { if (site) show("reste", remaining()); }, 10000);
+setInterval(() => { if (block) show("reste", remaining()); }, 10000);
 refresh();

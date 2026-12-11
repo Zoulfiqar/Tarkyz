@@ -28,6 +28,7 @@
 | 🚪 **Ferme les distractions** | Choisis des applis et des sites : ils ne s'ouvrent plus. Si l'appli est déjà ouverte, tu as une minute pour enregistrer ton travail. |
 | ⏳ **Dose au lieu d'interdire** | « 30 minutes de Discord par jour », et pas une de plus. Les sites aussi, avec l'extension. Le compteur repart à minuit. |
 | 🌿 **Une page à la place de l'erreur** | Avec l'extension pour Edge, Chrome et Firefox, un site bloqué laisse place à ton décor et au temps qu'il reste. |
+| 📝 **Mode examen** | L'inverse : tout est bloqué sauf les sites que tu choisis, comme Moodle ou Wikipédia. Il faut l'extension, et les autres navigateurs se ferment le temps de l'examen. |
 | 🗓️ **Suit ton rythme** | Le soir, le matin, la semaine : chaque règle a ses jours et ses heures. |
 | 🍅 **Pomodoro** | Quatre rythmes, ou le tien. Les distractions se coupent pendant le focus et reviennent à la pause. |
 | 📊 **Bilan de la semaine** | Ton temps d'écran jour par jour, tes focus, et ta série de jours sous ta limite. |

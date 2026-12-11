@@ -29,6 +29,18 @@ public class RequestHandler
     private long _lastUsageReport;
     private long _lastSiteReport;
 
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, long> _browsers = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>When each browser's extension last asked for the blocked sites: in exam mode, the
+    /// others are closed.</summary>
+    public IReadOnlyDictionary<string, long> BrowsersHeard => _browsers;
+
+    private ExamMode? HeardFrom(string? browser)
+    {
+        if (browser != null && ExamMode.Browsers.Contains(browser)) _browsers[browser] = _ticks();
+        return ExamMode.From(_ruleEngine.GetAll());
+    }
+
     /// <param name="closing">Open apps about to be closed, sent with the rules.</param>
     /// <param name="ticks">Steady milliseconds; Environment.TickCount64 when not given.</param>
     public RequestHandler(RuleEngine ruleEngine, EmergencyManager emergencyManager, AppSettings settings,
@@ -56,6 +68,7 @@ public class RequestHandler
             IpcCommand.GetBlockedSites => new IpcMessage
             {
                 Command = request.Command,
+                Exam = HeardFrom(request.Exe),
                 Sites = BlockedSite.From(_ruleEngine.GetAll()),
                 Limited = LimitedSite.From(_ruleEngine.GetAll())
             },

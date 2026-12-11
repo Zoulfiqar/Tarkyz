@@ -30,7 +30,7 @@ Tarkyz repose sur un principe : **l'interface n'a aucun pouvoir, et le service n
 
 Zéro compte, zéro serveur, zéro télémétrie. Tarkyz ne va sur Internet que pour chercher une mise à jour, et seulement si tu le demandes. Le meilleur moyen de ne jamais perdre tes données, c'est de ne jamais les prendre.
 
-**Et l'extension de navigateur ?** Elle compare l'adresse que tu ouvres à la liste des sites bloqués, dans ton navigateur, et l'oublie aussitôt. Elle garde seulement, dans ton navigateur, combien de fois tu as tenté d'ouvrir chaque site bloqué, sur 7 jours. Elle ne lit pas le contenu des pages. Elle ne dit qu'une chose à Tarkyz : le temps passé sur un site qui a une limite par jour. Tarkyz n'accepte ce message que pour ces sites, jamais plus de temps qu'il ne s'en est écoulé, et ne peut que l'ajouter : au pire, un site est bloqué plus tôt, jamais débloqué.
+**Et l'extension de navigateur ?** Elle compare l'adresse que tu ouvres à la liste des sites bloqués, dans ton navigateur, et l'oublie aussitôt. Elle garde seulement, dans ton navigateur, combien de fois tu as tenté d'ouvrir chaque site bloqué, sur 7 jours. Elle ne lit pas le contenu des pages. Elle ne dit qu'une chose à Tarkyz : le temps passé sur un site qui a une limite par jour. Tarkyz n'accepte ce message que pour ces sites, jamais plus de temps qu'il ne s'en est écoulé, et ne peut que l'ajouter : au pire, un site est bloqué plus tôt, jamais débloqué. Pour le mode examen, Tarkyz note aussi quel navigateur lui parle, pour fermer les autres. Ce mode reste un coup de pouce : quelqu'un de très décidé peut le contourner, contrairement au blocage des sites par Windows.
 
 ## 🚪 La sortie reste ouverte
 

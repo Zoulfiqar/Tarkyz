@@ -143,9 +143,11 @@ public class RuleEngine
         if (IsLocked(existing) && !emergencyOverride)
         {
             // While locked, removing apps/domains is refused outright...
+            // For an exam rule, it is the other way round: allowing one more site weakens it.
             var removesSomething =
                 !existing.BlockedApps.All(updated.BlockedApps.Contains) ||
-                !existing.BlockedDomains.All(updated.BlockedDomains.Contains);
+                !existing.BlockedDomains.All(updated.BlockedDomains.Contains) ||
+                (existing.IsExam && (!updated.IsExam || !updated.AllowedDomains.All(existing.AllowedDomains.Contains)));
 
             if (removesSomething)
                 return RuleMutationResult.DeniedStrictModeActive;
@@ -156,6 +158,7 @@ public class RuleEngine
             existing.Name = updated.Name;
             existing.BlockedApps = updated.BlockedApps;
             existing.BlockedDomains = updated.BlockedDomains;
+            if (existing.IsExam) existing.AllowedDomains = updated.AllowedDomains;
             _store.SaveRules(rules);
             return RuleMutationResult.Success;
         }

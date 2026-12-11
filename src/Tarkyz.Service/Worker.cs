@@ -119,9 +119,41 @@ public class Worker : BackgroundService
             _logger.LogWarning(ex, "Could not update the hosts file.");
         }
 
-        var allBlockedApps = activeRules.SelectMany(r => r.BlockedApps).Distinct();
+        var allBlockedApps = activeRules.SelectMany(r => r.BlockedApps).Concat(ExamBrowsers(activeRules)).Distinct();
         _processWatcher.Enforce(allBlockedApps);
 
+    }
+
+    /// <summary>Browsers seen open, and since when.</summary>
+    private readonly Dictionary<string, long> _browsersOpen = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>In exam mode, a browser whose extension does not speak to Tarkyz is closed (after the
+    /// usual warning): otherwise any other browser would open every site.</summary>
+    private List<string> ExamBrowsers(List<BlockRule> activeRules)
+    {
+        if (!activeRules.Any(r => r.IsExam))
+        {
+            _browsersOpen.Clear();
+            return new List<string>();
+        }
+
+        var now = Environment.TickCount64;
+        var open = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var process in Process.GetProcesses())
+        {
+            using (process)
+            {
+                try
+                {
+                    var exe = process.ProcessName + ".exe";
+                    if (process.SessionId != 0 && ExamMode.Browsers.Contains(exe)) open.Add(exe);
+                }
+                catch { /* it exited while being read */ }
+            }
+        }
+        foreach (var gone in _browsersOpen.Keys.Where(b => !open.Contains(b)).ToList()) _browsersOpen.Remove(gone);
+        foreach (var exe in open) _browsersOpen.TryAdd(exe, now);
+        return ExamMode.BrowsersToClose(_browsersOpen, _requests.BrowsersHeard, now);
     }
 
     private long _nextWatcherStart;

@@ -25,9 +25,10 @@ public class RuleCardViewModel : INotifyPropertyChanged
     public IReadOnlyList<string> Tags => Rule.BlockedApps
         .Select(a => "▲ " + Path.GetFileName(a))
         .Concat(Rule.BlockedDomains.Select(d => "◆ " + d))
+        .Concat(Rule.AllowedDomains.Select(d => "◇ seulement " + d))
         .ToList();
 
-    public bool HasTags => Rule.BlockedApps.Count + Rule.BlockedDomains.Count > 0;
+    public bool HasTags => Rule.BlockedApps.Count + Rule.BlockedDomains.Count + Rule.AllowedDomains.Count > 0;
 
     public bool IsActiveNow => RuleEngine.IsActiveNow(Rule);
 

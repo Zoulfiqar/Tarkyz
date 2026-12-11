@@ -48,7 +48,8 @@ public class IpcMessage
 
     public string? Code { get; set; }
 
-    /// <summary>With ReportUsage: the app in front (its .exe) and for how many seconds.</summary>
+    /// <summary>With ReportUsage: the app in front (its .exe) and for how many seconds.
+    /// With GetBlockedSites: the browser asking, through its extension.</summary>
     public string? Exe { get; set; }
 
     public double? Seconds { get; set; }
@@ -61,6 +62,9 @@ public class IpcMessage
 
     /// <summary>With GetBlockedSites: open sites whose time the extension counts.</summary>
     public List<LimitedSite>? Limited { get; set; }
+
+    /// <summary>With GetBlockedSites: the exam in progress, if any.</summary>
+    public ExamMode? Exam { get; set; }
 
     /// <summary>With ReportSiteUsage: the site in front, for <see cref="Seconds"/>.</summary>
     public string? Domain { get; set; }

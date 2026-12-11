@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -121,12 +123,13 @@ public static class BrowserBridge
     private static async Task SendAsync(Stream output)
     {
         var client = new PipeClient(new AppSettings().PipeName);
+        var browser = FindBrowser();
         var last = Array.Empty<byte>();
         var lastSent = 0L;
         var failures = 0;
         while (true)
         {
-            var response = await client.SendAsync(new IpcMessage { Command = IpcCommand.GetBlockedSites });
+            var response = await client.SendAsync(new IpcMessage { Command = IpcCommand.GetBlockedSites, Exe = browser });
             failures = response.Success ? 0 : failures + 1;
             if (response.Success)
                 _limited = new HashSet<string>((response.Limited ?? new()).Select(site => site.Domain), StringComparer.OrdinalIgnoreCase);
@@ -147,6 +150,51 @@ public static class BrowserBridge
             await Task.Delay(Every);
         }
     }
+
+    /// <summary>The browser that started this bridge: Chrome and Edge go through cmd.exe, Firefox not.</summary>
+    private static string? FindBrowser()
+    {
+        try
+        {
+            var id = Environment.ProcessId;
+            for (var depth = 0; depth < 4; depth++)
+            {
+                id = ParentOf(id);
+                if (id <= 0) return null;
+                using var parent = Process.GetProcessById(id);
+                var exe = parent.ProcessName + ".exe";
+                if (ExamMode.Browsers.Contains(exe)) return exe.ToLowerInvariant();
+            }
+        }
+        catch
+        {
+            // Gone already, or not allowed to look: the bridge still works, without a name.
+        }
+        return null;
+    }
+
+    private static int ParentOf(int processId)
+    {
+        using var process = Process.GetProcessById(processId);
+        var info = new ProcessBasicInformation();
+        return NtQueryInformationProcess(process.Handle, 0, ref info, Marshal.SizeOf<ProcessBasicInformation>(), out _) == 0
+            ? (int)info.InheritedFromUniqueProcessId
+            : -1;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ProcessBasicInformation
+    {
+        public IntPtr ExitStatus;
+        public IntPtr PebBaseAddress;
+        public IntPtr AffinityMask;
+        public IntPtr BasePriority;
+        public IntPtr UniqueProcessId;
+        public IntPtr InheritedFromUniqueProcessId;
+    }
+
+    [DllImport("ntdll.dll")]
+    private static extern int NtQueryInformationProcess(IntPtr process, int infoClass, ref ProcessBasicInformation info, int size, out int returned);
 
     private static byte[] Describe(IpcMessage response)
     {
@@ -171,6 +219,13 @@ public static class BrowserBridge
                 until = site.UntilUtc is { } end ? new DateTimeOffset(end).ToUnixTimeMilliseconds() : (long?)null,
                 limit = site.LimitMinutes
             }),
+            exam = response.Exam is { } exam ? new
+            {
+                rule = exam.Rule,
+                strict = exam.Strict,
+                until = exam.UntilUtc is { } examEnd ? new DateTimeOffset(examEnd).ToUnixTimeMilliseconds() : (long?)null,
+                allowed = exam.Allowed.Take(MaxSites).Select(domain => new { domain, name = SiteCatalog.NameOf(domain) })
+            } : null,
             limited = (response.Limited ?? new()).Take(MaxSites).Select(site => new
             {
                 domain = site.Domain,
