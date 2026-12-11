@@ -270,35 +270,56 @@ Check "Le lien avec les navigateurs repond" 1 {
 
 function Test-Browser([string]$name, [string]$driver, [string]$portOption, [int]$port, [hashtable]$capabilities, [string]$scheme, [string]$addon) {
     if (-not (Test-Path $driver)) { Write-Host "::warning title=Essai Tarkyz::$name n'est pas pilotable sur cette machine : extension non essayee."; return }
-    $process = Start-Process $driver -ArgumentList $portOption -PassThru -WindowStyle Hidden
+    $process = $null
     $script:base = "http://127.0.0.1:$port"
     $session = $null
     function Send([string]$method, [string]$path, $body) {
         $options = @{ Method = $method; Uri = "$script:base$path"; TimeoutSec = 60 }
         if ($null -ne $body) { $options.Body = [Text.Encoding]::UTF8.GetBytes((ConvertTo-Json $body -Depth 8)); $options.ContentType = "application/json" }
-        (Invoke-RestMethod @options).value
+        try { (Invoke-RestMethod @options).value }
+        catch {
+            # Le pilote explique l'erreur dans sa reponse : la montrer plutot qu'un simple "500".
+            $why = [string]$_.ErrorDetails.Message
+            if (-not $why) { throw }
+            throw ($why.Substring(0, [Math]::Min(400, $why.Length)) -replace '\s+', ' ')
+        }
     }
     try {
-        Start-Sleep -Seconds 3
+        for ($try = 1; ; $try++) {
+            $process = Start-Process $driver -ArgumentList $portOption -PassThru -WindowStyle Hidden
+            $ready = $false
+            for ($i = 0; $i -lt 20 -and -not $ready -and -not $process.HasExited; $i++) {
+                Start-Sleep -Seconds 1
+                try { $ready = (Send GET "/status").ready } catch { }
+            }
+            if ($ready) { break }
+            Stop-Process $process -Force -ErrorAction SilentlyContinue
+            if ($try -ge 3) { throw "le pilote ne demarre pas" }
+        }
         $session = "/session/" + (Send POST "/session" @{ capabilities = @{ alwaysMatch = $capabilities } }).sessionId
         if ($addon) { Send POST "$session/moz/addon/install" @{ path = $addon; temporary = $true } | Out-Null }
         Start-Sleep -Seconds 5
-        # Le titre, car Firefox interdit aux essais de lire le contenu des pages d'extension.
-        $title = { Send GET "$session/title" }
+        # Firefox interdit aux essais de toucher aux pages d'extension : on lit le titre sur son onglet.
+        $title = {
+            if (-not $addon) { return Send GET "$session/title" }
+            Send POST "$session/moz/context" @{ context = "chrome" } | Out-Null
+            try { Send POST "$session/execute/sync" @{ script = "return gBrowser.selectedBrowser.contentTitle"; args = @() } }
+            finally { Send POST "$session/moz/context" @{ context = "content" } | Out-Null }
+        }
         Check "$name montre la page de Tarkyz a la place du site" 40 {
             try { Send POST "$session/url" @{ url = "https://www.reddit.com/r/test" } | Out-Null } catch { }
             Start-Sleep -Seconds 2
             (Send GET "$session/url").StartsWith($scheme)
         }
-        Check "$name dit quel site est bloque" 15 { (& $title) -like "Reddit est bloqu*" }
+        Check "$name dit quel site est bloque" 15 { $now = & $title; if ($now -like "Reddit est bloqu*") { $true } else { throw "titre : $now" } }
         try { [IO.File]::WriteAllBytes("$shots\page-$name.png", [Convert]::FromBase64String((Send GET "$session/screenshot"))) } catch { }
         Set-Rules @()
-        Check "$name dit quand le site est libre" 20 { (& $title) -eq "Reddit est libre" }
+        Check "$name dit quand le site est libre" 20 { $now = & $title; if ($now -eq "Reddit est libre") { $true } else { throw "titre : $now" } }
     }
     catch { $script:failures += "Essai de $name"; Write-Host "::error title=Essai Tarkyz::Essai de $name interrompu : $($_.Exception.Message -replace '[\r\n]+', ' ')" }
     finally {
         if ($session) { try { Send DELETE $session | Out-Null } catch { } }
-        Stop-Process $process -Force -ErrorAction SilentlyContinue
+        if ($process) { Stop-Process $process -Force -ErrorAction SilentlyContinue }
         Set-Rules @(New-Rule -Sites "reddit.com" -Session -Strict)   # comme avant
         Start-Sleep -Seconds 4
     }
@@ -312,7 +333,7 @@ if ($hasScreen) {
         browserName = "MicrosoftEdge"
         "ms:edgeOptions" = @{ args = @("--headless=new", "--no-first-run", "--load-extension=$extension", "--disable-features=DisableLoadExtensionCommandLineSwitch") }
     } "chrome-extension://" ""
-    Test-Browser "Firefox" "$env:GECKOWEBDRIVER\geckodriver.exe" "--port 4444" 4444 @{ browserName = "firefox"; "moz:firefoxOptions" = @{ args = @("-headless") } } "moz-extension://" $xpi
+    Test-Browser "Firefox" "$env:GECKOWEBDRIVER\geckodriver.exe" "--port 4444 --allow-system-access" 4444 @{ browserName = "firefox"; "moz:firefoxOptions" = @{ args = @("-headless") } } "moz-extension://" $xpi
 }
 
 Write-Host "`n=== Mise a jour et desinstallation"
