@@ -104,7 +104,11 @@ function Stop-App {
 }
 
 $hasScreen = [Diagnostics.Process]::GetCurrentProcess().SessionId -ne 0
-if (-not $hasScreen) { Write-Host "::warning title=Essai Tarkyz::Pas d'ecran sur cette machine : fermeture des applis et interface non essayees." }
+# Sans ecran, la fermeture des applis et l'interface ne seraient pas essayees : l'essai doit echouer, pas passer en silence.
+if (-not $hasScreen) {
+    Write-Host "::error title=Essai Tarkyz::Pas d'ecran sur cette machine : fermeture des applis et interface impossibles a essayer."
+    exit 1
+}
 
 $hostsBefore = (Get-HostsText).TrimEnd()
 
