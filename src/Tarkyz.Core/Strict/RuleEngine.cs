@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.IO;
 using System.Runtime.CompilerServices;
+using Tarkyz.Core.Blocking;
 using Tarkyz.Core.Models;
 using Tarkyz.Core.Storage;
 
@@ -185,6 +186,26 @@ public class RuleEngine
             if (!rule.BlockedApps.Any(a => exeNames.Contains(Path.GetFileName(a), StringComparer.OrdinalIgnoreCase))) continue;
 
             rule.UsedSeconds = rule.UsedToday().TotalSeconds + seconds; // starts from 0 on a new day
+            rule.UsedDay = today;
+            changed = true;
+        }
+        if (changed) _store.SaveRules(rules);
+    }
+
+    /// <summary>Counts time spent on a site towards the daily limits of the rules that block it.</summary>
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public void AddSiteUsage(string host, double seconds)
+    {
+        if (seconds <= 0 || DomainName.Clean(host) is not { } clean) return;
+
+        var rules = _store.LoadRules();
+        var today = BlockRule.TodayKey();
+        var changed = false;
+        foreach (var rule in rules.Where(r => r.Enabled && r.DailyLimitMinutes != null && !r.LimitReached()))
+        {
+            if (!LimitedSite.DomainsOf(rule).Any(domain => clean == domain || SiteCatalog.IsUnder(clean, domain))) continue;
+
+            rule.UsedSeconds = rule.UsedToday().TotalSeconds + seconds;
             rule.UsedDay = today;
             changed = true;
         }

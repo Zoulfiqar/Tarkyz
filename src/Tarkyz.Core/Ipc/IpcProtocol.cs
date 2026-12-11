@@ -19,7 +19,8 @@ public enum IpcCommand
     // Sent as numbers: new commands go at the end.
     StopManualSession,
     ReportUsage,
-    GetBlockedSites
+    GetBlockedSites,
+    ReportSiteUsage
 }
 
 /// <summary>Single envelope type exchanged over the named pipe in both directions.
@@ -57,6 +58,12 @@ public class IpcMessage
 
     /// <summary>With GetBlockedSites: for the browser extension.</summary>
     public List<BlockedSite>? Sites { get; set; }
+
+    /// <summary>With GetBlockedSites: open sites whose time the extension counts.</summary>
+    public List<LimitedSite>? Limited { get; set; }
+
+    /// <summary>With ReportSiteUsage: the site in front, for <see cref="Seconds"/>.</summary>
+    public string? Domain { get; set; }
 }
 
 public class AppClosing

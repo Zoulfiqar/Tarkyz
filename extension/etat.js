@@ -17,6 +17,19 @@ async function refresh() {
   document.getElementById("lien").textContent = link;
   document.getElementById("texte").textContent = text;
   document.getElementById("installer").hidden = state.link !== "absent";
+
+  // « ◔ YouTube : 12 min sur 30 aujourd'hui », pour les sites encore ouverts qui ont une limite.
+  const limits = document.getElementById("limites");
+  const seen = new Set();
+  limits.replaceChildren(...(state.link === "ok" ? state.limited ?? [] : [])
+    .filter((site) => !seen.has(site.name) && seen.add(site.name))
+    .slice(0, 6)
+    .map((site) => {
+      const item = document.createElement("li");
+      item.textContent = `◔ ${site.name} : ${Math.floor(site.used / 60)} min sur ${site.limit} aujourd'hui`;
+      return item;
+    }));
+  limits.hidden = limits.children.length === 0;
 }
 
 chrome.storage.session.onChanged.addListener(refresh);

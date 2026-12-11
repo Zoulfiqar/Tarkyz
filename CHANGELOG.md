@@ -8,6 +8,7 @@
 ## Prochaine version
 
 - 🔢 La page de blocage compte tes tentatives de la journée, site par site
+- ⏳ La limite par jour compte aussi le temps passé sur les sites, grâce à l'extension : « 30 min de YouTube par jour »
 
 ## 0.3 · décembre 2026
 

@@ -363,6 +363,20 @@ public class RuleEngineTests : InFolder
         _engine.AddUsage(new[] { "steam.exe" }, 31);
         Assert.True(RuleEngine.IsActiveNow(Only));
     }
+
+    [Fact]
+    public void TimeOnASiteCountsTowardsItsLimit()
+    {
+        _engine.Create(new BlockRule { BlockedDomains = new List<string> { "youtube.com" }, DailyLimitMinutes = 1 });
+        _engine.AddSiteUsage("music.youtube.com", 30);
+        _engine.AddSiteUsage("youtu.be", 20);
+        _engine.AddSiteUsage("notyoutube.com", 500);
+        _engine.AddSiteUsage("pas un site", 500);
+        Assert.Equal(50, Only.UsedToday().TotalSeconds);
+        Assert.False(RuleEngine.IsActiveNow(Only));
+        _engine.AddSiteUsage("YOUTUBE.com", 10);
+        Assert.True(RuleEngine.IsActiveNow(Only));
+    }
 }
 
 public class EmergencyTests : InFolder
@@ -439,6 +453,20 @@ public class BlockedSiteTests
     {
         var rule = new BlockRule { DailyLimitMinutes = 1, UsedSeconds = 60, UsedDay = BlockRule.TodayKey() };
         Assert.Equal(Clock.Now.Date.AddDays(1), RuleEngine.ActiveUntil(rule));
+        Assert.Equal(1, BlockedSite.From(new[] { new BlockRule { Name = "r", BlockedDomains = new() { "x.com" }, DailyLimitMinutes = 1, UsedSeconds = 60, UsedDay = BlockRule.TodayKey() } }).Single(s => s.Domain == "x.com").LimitMinutes);
+    }
+
+    [Fact]
+    public void OnlyOpenSitesWithALimitAreCounted()
+    {
+        var limited = new BlockRule { Name = "écrans", BlockedDomains = new() { "youtube.com" }, DailyLimitMinutes = 30, UsedSeconds = 120, UsedDay = BlockRule.TodayKey() };
+        var spent = new BlockRule { Name = "finie", BlockedDomains = new() { "reddit.com" }, DailyLimitMinutes = 1, UsedSeconds = 60, UsedDay = BlockRule.TodayKey() };
+        var plain = new BlockRule { Name = "simple", BlockedDomains = new() { "x.com" } };
+        var sites = LimitedSite.From(new[] { limited, spent, plain });
+        Assert.Contains(sites, s => s.Domain == "youtu.be" && s.Name == "YouTube");
+        var youtube = Assert.Single(sites, s => s.Domain == "youtube.com");
+        Assert.Equal((30, 120d, "écrans"), (youtube.LimitMinutes, youtube.UsedSeconds, youtube.Rule));
+        Assert.DoesNotContain(sites, s => s.Domain is "reddit.com" or "x.com");
     }
 }
 

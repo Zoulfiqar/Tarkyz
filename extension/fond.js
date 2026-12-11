@@ -2,14 +2,16 @@
 
 // Écoute Tarkyz, qui dit quels sites sont bloqués, et montre bloque.html à leur place.
 // Le vrai blocage est fait par Windows : sans cette extension, les sites restent bloqués.
-// Rien n'est envoyé nulle part, pas même à Tarkyz. Seul le nombre de tentatives par site
-// est gardé, dans ce navigateur, une semaine.
+// Seul le nombre de tentatives par site est gardé, dans ce navigateur, une semaine. Et pour les
+// sites qui ont une limite par jour, l'extension dit à Tarkyz le temps passé dessus : rien d'autre
+// n'est envoyé, nulle part.
 
 // Firefox charge adresses.js avant ce fichier (manifest.json) ; Chrome et Edge, ici.
 if (typeof importScripts === "function") importScripts("adresses.js");
 
 const HOST = "com.tarkyz.navigateur";
-const ABSENT = { link: "absent", sites: [] };
+const ABSENT = { link: "absent", sites: [], limited: [] };
+const TICK = 5000;
 
 let state = null;
 let port = null;
@@ -77,6 +79,44 @@ async function onNavigation(details) {
   }
 }
 
+/**
+ * Le site d'un onglet compte s'il est devant toi (fenêtre active, et toi pas parti),
+ * ou s'il fait du son : une vidéo regardée sans toucher la souris compte aussi.
+ */
+async function siteInFront() {
+  const [audible, idle, window] = await Promise.all([
+    chrome.tabs.query({ audible: true }),
+    chrome.idle.queryState(60),
+    chrome.windows.getLastFocused().catch(() => null)
+  ]);
+  if (window?.focused) {
+    const [tab] = await chrome.tabs.query({ active: true, windowId: window.id });
+    const site = tab && (idle === "active" || tab.audible) ? findSite(state.limited, tab.url) : null;
+    if (site) return site;
+  }
+  for (const tab of audible) {
+    const site = findSite(state.limited, tab.url);
+    if (site) return site;
+  }
+  return null;
+}
+
+let lastTick = Date.now();
+
+async function countTime() {
+  const now = Date.now();
+  const seconds = Math.min((now - lastTick) / 1000, 10); // l'ordinateur sortait de veille
+  lastTick = now;
+  if (!port || !state?.limited?.length) return;
+  try {
+    const site = await siteInFront();
+    if (site && port) port.postMessage({ usage: site.domain, seconds: Math.round(seconds) });
+  } catch {
+    // Une fenêtre fermée pendant la lecture : on comptera au prochain tour.
+  }
+}
+
+setInterval(countTime, TICK);
 chrome.webNavigation.onBeforeNavigate.addListener(onNavigation);
 chrome.webNavigation.onErrorOccurred.addListener(onNavigation);
 chrome.tabs.onRemoved.addListener((tabId) => lastAttempt.delete(tabId));

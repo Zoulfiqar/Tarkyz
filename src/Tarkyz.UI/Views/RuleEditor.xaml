@@ -137,7 +137,7 @@
                             <Button Content="120" Padding="10,5" fx:AsciiFx.HoverArrow="False" Click="OnQuickLimitClick" />
                         </StackPanel>
                         <TextBlock Style="{StaticResource Text.Small}" Margin="0,6,0,0"
-                                   Text="Compte le temps passé sur les applis de la règle, toutes ensemble. Une fois la limite atteinte, la règle bloque tout, sites compris, jusqu'à minuit." />
+                                   Text="Compte le temps passé sur les applis et les sites de la règle, tous ensemble. Les sites sont comptés par l'extension Tarkyz de ton navigateur. Une fois la limite atteinte, la règle bloque tout jusqu'à minuit." />
                     </StackPanel>
 
                     <!-- Planning -->

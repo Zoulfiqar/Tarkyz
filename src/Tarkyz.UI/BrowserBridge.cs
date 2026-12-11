@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -12,8 +13,9 @@ namespace Tarkyz.UI;
 
 /// <summary>
 /// Tells the browser extension which sites are blocked ("native messaging": the browser starts
-/// Tarkyz.exe and reads what it writes). One way only: whatever the extension sends is ignored,
-/// so nothing in a browser can change a rule.
+/// Tarkyz.exe and reads what it writes). The extension can say one thing back: « 5 more seconds
+/// on youtube.com », for a site with a daily limit. Time can only be added, so nothing in a
+/// browser can lift a block; anything else it sends is ignored.
 /// </summary>
 public static class BrowserBridge
 {
@@ -24,6 +26,11 @@ public static class BrowserBridge
     private static readonly TimeSpan KeepAlive = TimeSpan.FromSeconds(20);
     /// <summary>Browsers refuse messages over 1 MB.</summary>
     private const int MaxSites = 3000;
+    /// <summary>« {"usage":"youtube.com","seconds":5} » is far shorter.</summary>
+    private const int MaxIncoming = 1024;
+
+    /// <summary>The sites whose time the extension may report, as last told by the service.</summary>
+    private static volatile HashSet<string> _limited = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Edge and Chrome give the extension's address first, Firefox the path of the manifest.</summary>
     public static bool IsRequested(string[] args) =>
@@ -44,20 +51,71 @@ public static class BrowserBridge
         return 0;
     }
 
-    /// <summary>The browser closes this end when it, or the extension, stops.</summary>
+    /// <summary>Reads what the extension sends, until the browser closes this end (when it, or the
+    /// extension, stops).</summary>
     private static void ExitWithBrowser()
     {
         try
         {
             using var input = Console.OpenStandardInput();
-            var ignored = new byte[4096];
-            while (input.Read(ignored, 0, ignored.Length) > 0) { }
+            var client = new PipeClient(new AppSettings().PipeName);
+            while (ReadMessage(input) is { } message)
+            {
+                if (ReadUsage(message) is { } usage)
+                {
+                    client.SendAsync(new IpcMessage { Command = IpcCommand.ReportSiteUsage, Domain = usage.Domain, Seconds = usage.Seconds })
+                        .GetAwaiter().GetResult();
+                }
+            }
         }
-        catch (IOException)
+        catch (Exception)
         {
-            // Closed as well.
+            // Closed, or not the browser talking: either way, stop here.
         }
         Environment.Exit(0);
+    }
+
+    /// <summary>One message: its length in 4 bytes, then the JSON. Null at the end, or when too long.</summary>
+    private static byte[]? ReadMessage(Stream input)
+    {
+        var header = ReadExactly(input, 4);
+        if (header == null) return null;
+        var length = BitConverter.ToInt32(header, 0);
+        return length is > 0 and <= MaxIncoming ? ReadExactly(input, length) : null;
+    }
+
+    private static byte[]? ReadExactly(Stream input, int count)
+    {
+        var buffer = new byte[count];
+        var at = 0;
+        while (at < count)
+        {
+            var read = input.Read(buffer, at, count - at);
+            if (read <= 0) return null;
+            at += read;
+        }
+        return buffer;
+    }
+
+    /// <summary>Only a limited site, and never more than 10 seconds at a time (the service checks again).</summary>
+    internal static (string Domain, double Seconds)? ReadUsage(byte[] message)
+    {
+        try
+        {
+            using var json = JsonDocument.Parse(message);
+            var root = json.RootElement;
+            if (root.ValueKind != JsonValueKind.Object
+                || !root.TryGetProperty("usage", out var domain) || domain.ValueKind != JsonValueKind.String
+                || !root.TryGetProperty("seconds", out var seconds) || !seconds.TryGetDouble(out var value))
+                return null;
+            var name = domain.GetString()!;
+            if (!_limited.Contains(name) || double.IsNaN(value) || value <= 0) return null;
+            return (name, Math.Min(value, 10));
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     private static async Task SendAsync(Stream output)
@@ -70,6 +128,8 @@ public static class BrowserBridge
         {
             var response = await client.SendAsync(new IpcMessage { Command = IpcCommand.GetBlockedSites });
             failures = response.Success ? 0 : failures + 1;
+            if (response.Success)
+                _limited = new HashSet<string>((response.Limited ?? new()).Select(site => site.Domain), StringComparer.OrdinalIgnoreCase);
 
             // The service may only be restarting: wait a little before saying it is gone.
             if (response.Success || failures >= 3)
@@ -108,7 +168,16 @@ public static class BrowserBridge
                 name = site.Name,
                 rule = site.Rule,
                 strict = site.Strict,
-                until = site.UntilUtc is { } end ? new DateTimeOffset(end).ToUnixTimeMilliseconds() : (long?)null
+                until = site.UntilUtc is { } end ? new DateTimeOffset(end).ToUnixTimeMilliseconds() : (long?)null,
+                limit = site.LimitMinutes
+            }),
+            limited = (response.Limited ?? new()).Take(MaxSites).Select(site => new
+            {
+                domain = site.Domain,
+                name = site.Name,
+                rule = site.Rule,
+                limit = site.LimitMinutes,
+                used = site.UsedSeconds
             })
         });
     }

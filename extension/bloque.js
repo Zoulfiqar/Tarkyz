@@ -58,7 +58,7 @@ function render(state) {
     seen = name;
     document.title = `${name} est bloqué par Tarkyz`;
     show("titre", `${name} est bloqué par Tarkyz`);
-    show("detail", `Règle « ${site.rule} »${site.strict ? " · [■] mode strict" : ""}`);
+    show("detail", `Règle « ${site.rule} »${site.limit ? ` · limite de ${site.limit} min atteinte` : ""}${site.strict ? " · [■] mode strict" : ""}`);
     show("reste", remaining());
     show("mot", WORDS[Math.floor(Date.now() / 600000) % WORDS.length]);
     show("objectif", state.goal ? `Ton objectif : ${state.goal}` : "");

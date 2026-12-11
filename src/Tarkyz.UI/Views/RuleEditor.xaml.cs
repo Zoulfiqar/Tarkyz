@@ -307,9 +307,9 @@ public partial class RuleEditor : UserControl
                 ShowError("La limite s'écrit en minutes, par exemple 30.");
                 return;
             }
-            if (_apps.Count == 0)
+            if (_apps.Count == 0 && _domains.Count == 0)
             {
-                ShowError("La limite compte le temps passé sur des applis : ajoutes-en au moins une.");
+                ShowError("La limite compte le temps passé sur les applis et les sites de la règle : ajoutes-en au moins un.");
                 return;
             }
             limit = minutes;

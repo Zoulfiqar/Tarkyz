@@ -27,6 +27,7 @@ public class RequestHandler
 
     private readonly object _usageLock = new();
     private long _lastUsageReport;
+    private long _lastSiteReport;
 
     /// <param name="closing">Open apps about to be closed, sent with the rules.</param>
     /// <param name="ticks">Steady milliseconds; Environment.TickCount64 when not given.</param>
@@ -55,7 +56,8 @@ public class RequestHandler
             IpcCommand.GetBlockedSites => new IpcMessage
             {
                 Command = request.Command,
-                Sites = BlockedSite.From(_ruleEngine.GetAll())
+                Sites = BlockedSite.From(_ruleEngine.GetAll()),
+                Limited = LimitedSite.From(_ruleEngine.GetAll())
             },
 
             IpcCommand.CreateRule when request.Rule != null => new IpcMessage
@@ -82,6 +84,9 @@ public class RequestHandler
 
             IpcCommand.ReportUsage when request.Exe != null && request.Seconds.HasValue =>
                 CountUsage(request.Exe, request.Seconds.Value),
+
+            IpcCommand.ReportSiteUsage when request.Domain != null && request.Seconds.HasValue =>
+                CountSiteUsage(request.Domain, request.Seconds.Value),
 
             IpcCommand.RequestEmergencyUnlock when request.RuleId != null => HandleEmergencyRequest(request.RuleId),
 
@@ -124,6 +129,20 @@ public class RequestHandler
         }
         _ruleEngine.AddUsage(new[] { exe }, seconds);
         return new IpcMessage { Command = IpcCommand.ReportUsage };
+    }
+
+    /// <summary>Like CountUsage, for the browser: time can only be added, never more than has passed.</summary>
+    private IpcMessage CountSiteUsage(string domain, double seconds)
+    {
+        lock (_usageLock)
+        {
+            var now = _ticks();
+            var elapsed = (now - _lastSiteReport) / 1000.0;
+            _lastSiteReport = now;
+            seconds = Math.Clamp(seconds, 0, Math.Min(20, elapsed + 1));
+        }
+        _ruleEngine.AddSiteUsage(domain, seconds);
+        return new IpcMessage { Command = IpcCommand.ReportSiteUsage };
     }
 
     private IpcMessage HandleEmergencyRequest(string ruleId)

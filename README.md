@@ -26,7 +26,7 @@
 | | |
 |---|---|
 | 🚪 **Ferme les distractions** | Choisis des applis et des sites : ils ne s'ouvrent plus. Si l'appli est déjà ouverte, tu as une minute pour enregistrer ton travail. |
-| ⏳ **Dose au lieu d'interdire** | « 30 minutes de Discord par jour », et pas une de plus. Le compteur repart à minuit. |
+| ⏳ **Dose au lieu d'interdire** | « 30 minutes de Discord par jour », et pas une de plus. Les sites aussi, avec l'extension. Le compteur repart à minuit. |
 | 🌿 **Une page à la place de l'erreur** | Avec l'extension pour Edge, Chrome et Firefox, un site bloqué laisse place à ton décor et au temps qu'il reste. |
 | 🗓️ **Suit ton rythme** | Le soir, le matin, la semaine : chaque règle a ses jours et ses heures. |
 | 🍅 **Pomodoro** | Quatre rythmes, ou le tien. Les distractions se coupent pendant le focus et reviennent à la pause. |
@@ -125,7 +125,7 @@ Et la sortie ? Elle existe, et on y tient : c'est **ton** PC, un administrateur 
 <summary><b>La limite par jour marche-t-elle pour les sites ?</b></summary>
 <br>
 
-Le compteur suit les applis, et dès que la limite est atteinte, les sites de la règle se bloquent avec elles. Le compteur dédié aux sites est le prochain sur la liste.
+Oui, avec l'extension pour ton navigateur : elle compte le temps passé sur les sites de la règle, quand tu les as devant toi ou qu'ils jouent du son. Applis et sites partagent le même compteur, et dès que la limite est atteinte, tout se bloque jusqu'à minuit. Sans l'extension, seules les applis sont comptées.
 </details>
 
 <details>
@@ -173,7 +173,6 @@ powershell -ExecutionPolicy Bypass -File .\installer\install.ps1
 
 ## 🌻 Ce qui pousse
 
-- [ ] Limite de temps par site
 - [ ] Écran de respiration à la place d'une fermeture sèche
 - [ ] Jardin qui grandit à chaque focus
 - [ ] Décor qui suit l'heure de la journée
