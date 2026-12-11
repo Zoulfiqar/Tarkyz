@@ -1,22 +1,42 @@
 # 🔐 Sécurité
 
-## Signaler une faille
+**Une prairie devant, un coffre-fort derrière.** 🌿
 
-Merci de ne pas la raconter dans une Issue publique : passe par l'onglet **Security** du projet, puis **Report a vulnerability**. Le message reste privé, le temps de corriger.
+Tarkyz repose sur un principe : **l'interface n'a aucun pouvoir, et le service ne fait confiance à personne.** L'appli que tu vois demande. Un service Windows isolé vérifie, décide et applique.
 
-## Ce que Tarkyz peut faire sur un PC, et ses garde-fous
+## 🏗️ Trois pièces, chacune à sa place
 
-Le service de Tarkyz a tous les droits sur le PC : il lui en faut pour fermer des applis et bloquer des sites. Il se méfie donc de tout ce qu'on lui demande.
+| Pièce | Droits | Mission |
+|---|---|---|
+| 🌿 `Tarkyz.exe` | Utilisateur standard | L'interface. Elle demande, elle n'impose rien. |
+| 🔒 `TarkyzService` | Système | Le cerveau. Il valide chaque requête avant d'agir. |
+| 👀 `TarkyzWatchdog` | Système | Le gardien. Si le service s'arrête, il le relance. |
 
-| Risque | Garde-fou |
+## 🛡️ Ce qu'on a prévu
+
+| La menace | Notre réponse |
 |---|---|
-| Un autre programme donne des ordres au service | Il ne répond qu'à `Tarkyz.exe`, installé dans un dossier protégé par Windows. Rien n'est accessible depuis le réseau. |
-| Tarkyz sert à bloquer l'antivirus ou les mises à jour | Les applis de Windows, les programmes lancés comme services, et les sites de Microsoft et des principaux antivirus ne peuvent pas être bloqués. |
-| Une règle piégée écrit n'importe quoi dans le fichier hosts | Seules des adresses de site valables sont acceptées, et tes propres lignes ne sont jamais modifiées. |
-| Les règles sont modifiées en douce | Leur dossier n'est ouvert qu'à Windows et aux administrateurs. |
-| Une coupure de courant abîme les règles | La version précédente est gardée et reprise. |
-| Une bibliothèque utilisée a une faille connue | La compilation s'arrête si la faille est grave. |
+| 🎭 **Un programme se fait passer pour Tarkyz** | Le service identifie chaque processus qui lui parle et n'accepte que l'exécutable installé dans `Program Files`. Le réseau ? Porte fermée. |
+| 🦠 **On détourne Tarkyz contre Windows** | Processus critiques, services, sites de Microsoft et des grands antivirus : intouchables. |
+| 💉 **On injecte du code dans le fichier hosts** | Chaque domaine est validé caractère par caractère. Tarkyz n'écrit que dans sa section, et tes lignes restent les tiennes. |
+| ✏️ **On modifie les règles en douce** | Leur dossier est réservé au système et aux administrateurs. Propriétaire vérifié à chaque démarrage, liens piégés refusés. |
+| 🌊 **On noie le service sous les requêtes** | Connexions, taille et durée des échanges : tout est plafonné. |
+| ⏰ **On ruse pour échapper au mode strict** | Horloge protégée, applis renommées démasquées, règles verrouillées avant l'heure. |
+| ⚡ **Le courant saute en pleine écriture** | Écriture atomique, et la dernière version valide reprend le relais. |
+| 📦 **Une dépendance a une faille** | Audit à chaque compilation : si c'est grave, rien ne sort. Chaque version est publiée avec son empreinte SHA-256. |
 
-## Ce que Tarkyz n'empêche pas
+## 🤫 Ta vie privée
 
-Un administrateur du PC peut toujours l'arrêter et le désinstaller : c'est voulu. Un programme malveillant qui tourne déjà sous ton compte peut piloter les fenêtres ouvertes, celle de Tarkyz comme les autres.
+Zéro compte, zéro serveur, zéro télémétrie. Le meilleur moyen de ne jamais perdre tes données, c'est de ne jamais les prendre.
+
+## 🚪 La sortie reste ouverte
+
+Un administrateur peut toujours arrêter et désinstaller Tarkyz. **C'est un choix** : on protège ta concentration, on ne prend pas ton PC en otage.
+
+Deux cas dépassent notre rôle : un attaquant déjà administrateur de la machine, et un programme malveillant déjà actif dans ta session. Pour ceux-là, il y a l'antivirus, et Tarkyz veille à ne jamais le gêner.
+
+## 🐛 Tu as trouvé une faille ?
+
+Bien joué ! Raconte-nous ça en privé : onglet **Security**, puis **Report a vulnerability**. Donne la version, les étapes pour la reproduire et ce qu'elle permet, et garde le secret jusqu'au correctif.
+
+Les correctifs de sécurité sortent toujours dans la dernière version : reste à jour. 🌱

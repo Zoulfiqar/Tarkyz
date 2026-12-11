@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>Tu voulais juste regarder une vidéo. Trois heures plus tard, tu es encore là.</b><br>
-  Tarkyz ferme la porte aux distractions et te laisse avec un peu d'herbe qui ondule. 🌿
+  Tarkyz verrouille les distractions et te rend ton temps. En échange, il t'offre une prairie. 🌿
 </p>
 
 <p align="center">
@@ -26,7 +26,7 @@
 | 🍅 **Pomodoro** | Quatre rythmes, ou le tien. Les distractions se coupent pendant le focus et reviennent à la pause. |
 | 📊 **Bilan de la semaine** | Ton temps d'écran jour par jour, tes focus, et ta série de jours sous ta limite. |
 | 👋 **Fait connaissance** | Au premier lancement, cinq questions, et Tarkyz te propose des règles qui te ressemblent. |
-| 🔒 **Tient bon quand tu craques** | En mode strict, impossible de tricher. En cas de vrai besoin, il reste le déblocage d'urgence… après 15 minutes d'attente. |
+| 🔒 **Tient bon quand tu craques** | Le mode strict connaît tes ruses et les a déjà déjouées. Pour une vraie urgence, une sortie existe… après 15 minutes d'attente. |
 
 ## 🎨 Quatre décors, vivants
 
@@ -48,11 +48,11 @@ Tarkyz s'ouvre, et tu le retrouves ensuite dans le menu Démarrer.
 > Tarkyz n'est pas encore signé. Si **Contrôle intelligent des applications** (*Smart App Control*) est activé sur ton PC, Windows l'empêchera de démarrer. Le désactiver réduit la protection de ton PC : essaie plutôt Tarkyz dans une machine virtuelle en attendant.
 
 > [!NOTE]
-> Le projet est jeune et peu testé. S'il fait une bêtise, raconte-la dans les [Issues](../../issues) 🐛
+> Tarkyz sort tout juste de terre et pousse vite 🌱 Une idée, un bug ? Passe par les [Issues](../../issues), chaque retour le rend meilleur.
 
 ## 🔐 Et mes données ?
 
-Elles ne quittent pas ton PC. Tarkyz n'a ni compte, ni serveur, ni publicité. Ton prénom, tes réponses et ton temps d'écran sont de simples fichiers chez toi. Les protections du programme sont décrites dans [SECURITY.md](SECURITY.md).
+Elles ne quittent jamais ton PC. Zéro compte, zéro serveur, zéro publicité : ton prénom, tes réponses et ton temps d'écran restent chez toi, point final. Et sous la prairie, il y a un coffre-fort : [découvre comment Tarkyz te protège](SECURITY.md).
 
 ## ✍️ Code signing policy
 
@@ -68,7 +68,7 @@ Tarkyz n'est pas encore signé. Une demande de signature gratuite auprès de la 
 <summary><b>Est-ce que je peux tricher ?</b></summary>
 <br>
 
-Pas facilement. En mode strict :
+Tu peux essayer, on a pris de l'avance 😏 En mode strict :
 
 - changer l'heure de Windows ne raccourcit pas le blocage ;
 - renommer une appli ne la cache pas ;
@@ -76,14 +76,14 @@ Pas facilement. En mode strict :
 - quitter Tarkyz ou arrêter son service ne suffit pas : le gardien le relance ;
 - le code d'urgence demande 15 minutes d'attente, et ne se met pas de côté pour plus tard.
 
-Il reste une sortie, et c'est voulu : c'est **ton** PC, et un administrateur peut toujours désinstaller Tarkyz (en recopiant une phrase un peu gênante). Un proxy peut aussi contourner le blocage des sites. Le but n'est pas de t'enfermer, mais de te laisser le temps de changer d'avis.
+Et la sortie ? Elle existe, et on y tient : c'est **ton** PC, un administrateur peut toujours désinstaller Tarkyz (en recopiant une phrase un peu gênante). Un proxy peut aussi contourner le blocage des sites. Tarkyz ne t'enferme pas : il transforme une envie de deux secondes en vraie décision, et ça change tout.
 </details>
 
 <details>
 <summary><b>La limite par jour marche-t-elle pour les sites ?</b></summary>
 <br>
 
-Pas encore : le compteur suit les applis. Une fois la limite atteinte, les sites de la règle se bloquent quand même.
+Le compteur suit les applis, et dès que la limite est atteinte, les sites de la règle se bloquent avec elles. Le compteur dédié aux sites est le prochain sur la liste.
 </details>
 
 <details>
@@ -107,7 +107,7 @@ flowchart LR
     B --> E["Sites"]
 ```
 
-L'appli n'a aucun pouvoir : elle ne fait que *demander*. C'est le service qui décide, et il refuse de lever une règle stricte. C'est ce qui rend le verrou sérieux.
+L'appli n'a aucun pouvoir : elle *demande*, le service *décide*. Et face à une règle stricte, il ne négocie pas. C'est tout le secret du verrou.
 
 | Projet | Rôle |
 |---|---|
