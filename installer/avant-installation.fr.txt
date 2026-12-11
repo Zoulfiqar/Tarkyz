@@ -1,0 +1,12 @@
+﻿Tarkyz va :
+
+  • installer deux services Windows qui appliquent tes blocages ;
+  • modifier le fichier hosts de Windows pour bloquer les sites ;
+  • fermer les applis que tu auras choisi de bloquer, après une minute pour enregistrer ton travail ;
+  • s'ouvrir à chaque démarrage de session, discrètement près de l'horloge.
+
+Rien n'est envoyé sur Internet : tes règles et ton temps d'écran restent sur ce PC.
+
+L'extension pour ton navigateur, facultative, sera dans C:\Program Files\Tarkyz\Extension.
+
+Pour tout retirer : Paramètres → Applications → Tarkyz → Désinstaller.

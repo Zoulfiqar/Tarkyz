@@ -1,8 +1,9 @@
 # Essai grandeur nature : installe Tarkyz, verifie les blocages et les triches, desinstalle.
 # Change l'heure, le fichier hosts et les services : uniquement sur les machines jetables de GitHub.
-#   powershell -File essai.ps1 -Package <dossier contenant build\ et installer\>
+#   powershell -File essai.ps1 -Package <dossier contenant build\ et installer\> [-Setup <Tarkyz-installation.exe>]
+# Avec -Setup, la premiere installation passe par l'installateur, comme chez les gens.
 
-param([Parameter(Mandatory)][string]$Package)
+param([Parameter(Mandatory)][string]$Package, [string]$Setup)
 
 if ($env:GITHUB_ACTIONS -ne "true" -or $env:RUNNER_ENVIRONMENT -ne "github-hosted") {
     throw "Cet essai ne se lance que sur les machines de GitHub."
@@ -131,8 +132,15 @@ $disguised = "$work\travail.exe"
 Copy-Item $game $disguised
 
 Write-Host "`n=== Installation"
-$code = Invoke-Script "$Package\installer\install.ps1" @("-Prebuilt", "$Package\build")
-Check "L'installation se termine sans erreur" 1 { $code -eq 0 }
+if ($Setup) {
+    $code = (Start-Process (Resolve-Path $Setup).Path -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru).ExitCode
+    if (Test-Path "$env:TEMP\Tarkyz-installation.log") { Get-Content "$env:TEMP\Tarkyz-installation.log" | Out-Host }
+    Check "L'installateur .exe se termine sans erreur" 1 { $code -eq 0 }
+}
+else {
+    $code = Invoke-Script "$Package\installer\install.ps1" @("-Prebuilt", "$Package\build")
+    Check "L'installation se termine sans erreur" 1 { $code -eq 0 }
+}
 if ($code -ne 0) { Get-Service Tarkyz* | Out-Host; exit 1 }   # la suite n'aurait pas de sens
 Check "Les deux services tournent" 15 { (Test-Running TarkyzService) -and (Test-Running TarkyzWatchdog) }
 Check "Tarkyz est dans Parametres > Applications" 1 { (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Tarkyz").DisplayName -eq "Tarkyz" }

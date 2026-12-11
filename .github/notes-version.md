@@ -1,8 +1,9 @@
 ## 🚀 L'installer
 
-1. Télécharge `Tarkyz-installation.zip` ci-dessous.
-2. Clic droit, puis **Extraire tout**.
-3. Double-clique sur **Installer Tarkyz**.
+1. Télécharge `Tarkyz-installation.exe` ci-dessous.
+2. Double-clique dessus et accepte la demande de Windows.
+
+Sans l'installateur : `Tarkyz-installation.zip`, clic droit, **Extraire tout**, puis **Installer Tarkyz**.
 
 L'extension pour ton navigateur, facultative, est installée dans `C:\Program Files\Tarkyz\Extension` : [voici comment l'ajouter](https://github.com/Zoulfiqar/Tarkyz#-linstaller).
 

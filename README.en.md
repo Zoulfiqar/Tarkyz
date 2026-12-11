@@ -48,9 +48,11 @@ With the browser extension, a blocked site shows which rule blocks it, how long 
 
 ## 🚀 Install
 
-1. Download `Tarkyz-installation.zip` from [**Releases**](../../releases).
-2. Right-click it, then **Extract all**.
-3. Double-click **Installer Tarkyz** and accept the Windows prompt.
+1. Download `Tarkyz-installation.exe` from [**Releases**](../../releases).
+2. Double-click it and accept the Windows prompt.
+3. Read what Tarkyz will do, then **Next**.
+
+For 0.4 and earlier, use `Tarkyz-installation.zip`: right-click, **Extract all**, then double-click **Installer Tarkyz**.
 
 To uninstall: **Settings → Apps → Tarkyz → Uninstall**.
 

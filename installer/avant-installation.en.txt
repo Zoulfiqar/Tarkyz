@@ -1,0 +1,12 @@
+﻿Tarkyz will:
+
+  • install two Windows services that apply your blocks;
+  • edit the Windows hosts file to block websites;
+  • close the apps you choose to block, after one minute to save your work;
+  • open at each sign-in, quietly near the clock.
+
+Nothing is sent over the Internet: your rules and screen time stay on this PC.
+
+The optional browser extension will be in C:\Program Files\Tarkyz\Extension.
+
+To remove everything: Settings → Apps → Tarkyz → Uninstall.

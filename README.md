@@ -61,9 +61,11 @@ Avec l'extension pour Edge, Chrome et Firefox, fini le message d'erreur du navig
 </table>
 ## 🚀 L'installer
 
-1. Télécharge `Tarkyz-installation.zip` depuis la page [**Releases**](../../releases).
-2. Clic droit sur le fichier, puis **Extraire tout**.
-3. Double-clique sur **Installer Tarkyz** et accepte la demande de Windows.
+1. Télécharge `Tarkyz-installation.exe` depuis la page [**Releases**](../../releases).
+2. Double-clique dessus et accepte la demande de Windows.
+3. Lis ce que Tarkyz va faire, puis **Suivant**.
+
+Pour la 0.4 et avant, c'est `Tarkyz-installation.zip` : clic droit, **Extraire tout**, puis double-clic sur **Installer Tarkyz**.
 
 Tarkyz s'ouvre, et tu le retrouves ensuite dans le menu Démarrer.
 

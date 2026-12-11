@@ -113,9 +113,55 @@ jobs:
           if-no-files-found: error
           overwrite: true
 
+  # L'installateur en un seul fichier, fait avec Inno Setup à partir du paquet (signé, pour une version).
+  installateur:
+    needs: [build, signature]
+    if: ${{ !cancelled() && !failure() }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: Tarkyz-installation
+          path: paquet
+
+      # Inno Setup veut des .bmp : ils sont faits ici, à partir des .png gardés dans le dépôt.
+      - name: Préparer les images de l'installateur
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          foreach ($png in Get-ChildItem installer\images\*.png) {
+            $source = [Drawing.Image]::FromFile($png.FullName)
+            $bitmap = New-Object Drawing.Bitmap $source.Width, $source.Height, ([Drawing.Imaging.PixelFormat]::Format24bppRgb)
+            $graphics = [Drawing.Graphics]::FromImage($bitmap)
+            $graphics.DrawImage($source, 0, 0, $source.Width, $source.Height)
+            $bitmap.Save([IO.Path]::ChangeExtension($png.FullName, ".bmp"), [Drawing.Imaging.ImageFormat]::Bmp)
+            $graphics.Dispose(); $bitmap.Dispose(); $source.Dispose()
+          }
+
+      - name: Fabriquer Tarkyz-installation.exe
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          $version = ([xml](Get-Content src/Directory.Build.props -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          & $iscc /Q "/DPaquet=$((Resolve-Path paquet).Path)" "/DVersion=$version" installer\tarkyz.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-Item installateur\Tarkyz-installation.exe | Format-List Name, Length
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: Tarkyz-installateur
+          path: installateur/Tarkyz-installation.exe
+          if-no-files-found: error
+
   # Installe Tarkyz sur une machine Windows toute neuve, essaie les blocages et les triches, puis le désinstalle.
   essai:
-    needs: [build, signature]
+    needs: [build, signature, installateur]
     # La signature n'a lieu que pour un tag : sans elle, l'essai se fait quand même.
     if: ${{ !cancelled() && !failure() }}
     runs-on: windows-latest
@@ -128,9 +174,14 @@ jobs:
           name: Tarkyz-installation
           path: paquet
 
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: Tarkyz-installateur
+          path: installateur
+
       - name: Essayer Tarkyz
         shell: powershell
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File tests\essai\essai.ps1 -Package paquet
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tests\essai\essai.ps1 -Package paquet -Setup installateur\Tarkyz-installation.exe
 
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
@@ -142,7 +193,7 @@ jobs:
   # Un tag v0.2 prépare une version en brouillon : il reste à la relire et à la publier.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build, essai]
+    needs: [build, installateur, essai]
     runs-on: windows-latest
     permissions:
       contents: write
@@ -154,6 +205,11 @@ jobs:
           name: Tarkyz-installation
           path: paquet
 
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: Tarkyz-installateur
+          path: .
+
       - name: Créer la version en brouillon
         shell: pwsh
         env:
@@ -163,4 +219,7 @@ jobs:
           # L'empreinte permet de vérifier que le fichier téléchargé est bien celui-ci.
           $hash = (Get-FileHash Tarkyz-installation.zip -Algorithm SHA256).Hash.ToLower()
           "$hash  Tarkyz-installation.zip" | Set-Content Tarkyz-installation.zip.sha256
-          gh release create "$env:GITHUB_REF_NAME" Tarkyz-installation.zip Tarkyz-installation.zip.sha256 --repo "$env:GITHUB_REPOSITORY" --title "Tarkyz $env:GITHUB_REF_NAME" --notes-file .github/notes-version.md --draft
+          $hash = (Get-FileHash Tarkyz-installation.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  Tarkyz-installation.exe" | Set-Content Tarkyz-installation.exe.sha256
+          # Le .zip reste : la mise à jour intégrée à l'appli le télécharge.
+          gh release create "$env:GITHUB_REF_NAME" Tarkyz-installation.exe Tarkyz-installation.exe.sha256 Tarkyz-installation.zip Tarkyz-installation.zip.sha256 --repo "$env:GITHUB_REPOSITORY" --title "Tarkyz $env:GITHUB_REF_NAME" --notes-file .github/notes-version.md --draft
