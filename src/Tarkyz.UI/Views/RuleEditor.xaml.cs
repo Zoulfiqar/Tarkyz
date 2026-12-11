@@ -47,7 +47,6 @@ public partial class RuleEditor : UserControl
         AsciiFx.SetDecodeText(HeaderText, _isNew ? "> nouvelle règle" : $"> {(_isLocked ? "renforcer" : "modifier")} « {_rule.Name} »");
         NameBox.Text = _rule.Name;
         StrictModeBox.IsChecked = _rule.StrictMode;
-        HideFallbackBox.IsChecked = _rule.AllowHideExecutableFallback;
         LimitBox.Text = _rule.DailyLimitMinutes?.ToString() ?? string.Empty;
 
         if (_rule.Schedule != null)
@@ -64,7 +63,6 @@ public partial class RuleEditor : UserControl
             SchedulePanel.IsEnabled = false;
             LimitPanel.IsEnabled = false;
             StrictModeBox.IsEnabled = false;
-            HideFallbackBox.IsEnabled = false;
         }
 
         Loaded += async (_, _) =>
@@ -150,20 +148,29 @@ public partial class RuleEditor : UserControl
 
     private void OnAddAppClick(object sender, RoutedEventArgs e) => AddApp(AppInput.Text);
 
-    private void AddApp(string raw)
+    /// <summary>Returns false when it cannot be blocked (the error is shown).</summary>
+    private bool AddApp(string raw)
     {
         var value = raw.Trim().Trim('"');
-        if (value.Length == 0) return;
+        if (value.Length == 0) return true;
 
         // « Bloc-notes » typed in full means notepad.exe.
         var known = _catalog.FirstOrDefault(a => a.Name.Equals(value, StringComparison.CurrentCultureIgnoreCase));
         if (known != null) value = known.Exe;
         else if (!Path.IsPathRooted(value) && !value.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) value += ".exe";
 
+        if (RuleGuard.CleanApp(value) is not { } exe)
+        {
+            ShowError("Tarkyz ne peut pas bloquer ça : Windows en a besoin, ou ce n'est pas une application.");
+            return false;
+        }
+        value = exe;
+
         if (!_apps.Contains(value, StringComparer.OrdinalIgnoreCase)) _apps.Add(value);
         AppInput.Clear();
         HideSuggestions();
         ClearError();
+        return true;
     }
 
     private void OnBrowseExeClick(object sender, RoutedEventArgs e)
@@ -213,9 +220,9 @@ public partial class RuleEditor : UserControl
         var value = NormalizeDomain(raw);
         if (value.Length == 0) return true;
         if (!value.Contains('.')) value = SiteCatalog.FindByName(raw) ?? value; // « youtube » is enough
-        if (HostsFileBlocker.IsProtectedDomain(value))
+        if (DomainName.IsProtected(value))
         {
-            ShowError("Tarkyz ne bloque pas les sites de Microsoft : Windows en a besoin pour ses mises à jour.");
+            ShowError("Tarkyz ne bloque pas ce site : ton PC en a besoin pour rester à jour et protégé.");
             return false;
         }
         if (!value.Contains('.'))
@@ -224,7 +231,13 @@ public partial class RuleEditor : UserControl
             return false;
         }
 
-        if (!_domains.Contains(value)) _domains.Add(value);
+        if (DomainName.Clean(value) is not { } domain)
+        {
+            ShowError("Cette adresse n'est pas valable. Écris-la comme youtube.com.");
+            return false;
+        }
+
+        if (!_domains.Contains(domain)) _domains.Add(domain);
         DomainInput.Clear();
         ClearError();
         return true;
@@ -263,8 +276,7 @@ public partial class RuleEditor : UserControl
     private async void OnSaveClick(object sender, RoutedEventArgs e)
     {
         // Anything still typed in the inputs counts, so nothing gets silently dropped.
-        AddApp(AppInput.Text);
-        if (!AddDomain(DomainInput.Text)) return;
+        if (!AddApp(AppInput.Text) || !AddDomain(DomainInput.Text)) return;
 
         if (string.IsNullOrWhiteSpace(NameBox.Text))
         {
@@ -316,7 +328,6 @@ public partial class RuleEditor : UserControl
             BlockedApps = _apps.ToList(),
             BlockedDomains = _domains.ToList(),
             StrictMode = StrictModeBox.IsChecked == true,
-            AllowHideExecutableFallback = HideFallbackBox.IsChecked == true,
             Schedule = schedule,
             DailyLimitMinutes = limit
         };

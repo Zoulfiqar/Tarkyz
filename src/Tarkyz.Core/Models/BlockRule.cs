@@ -42,7 +42,7 @@ public class BlockRule
     public string? UsedDay { get; set; }
 
     public static string TodayKey() =>
-        DateTime.Now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        Strict.Clock.Now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 
     public TimeSpan UsedToday() => TimeSpan.FromSeconds(UsedDay == TodayKey() ? UsedSeconds : 0);
 
@@ -54,10 +54,6 @@ public class BlockRule
     /// <summary>Strict Mode: while the rule is active, it cannot be disabled/deleted/edited
     /// without going through the Emergency flow.</summary>
     public bool StrictMode { get; set; }
-
-    /// <summary>When blocking a stubborn app by process-kill proves unreliable, Tarkyz can
-    /// fall back to renaming/hiding the executable for the duration of the block.</summary>
-    public bool AllowHideExecutableFallback { get; set; }
 
     public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
 }

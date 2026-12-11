@@ -1,4 +1,4 @@
-
+﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
@@ -10,6 +10,10 @@ EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Tarkyz.Watchdog", "src\Tarkyz.Watchdog\Tarkyz.Watchdog.csproj", "{BC908633-EF23-4481-A1F2-EB493B0214B6}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Tarkyz.UI", "src\Tarkyz.UI\Tarkyz.UI.csproj", "{9350AA0C-77AE-434C-BFA4-DA6967EA29B4}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{192A0496-9A94-4683-AF99-3D5C50F383C9}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Tarkyz.Tests", "tests\Tarkyz.Tests\Tarkyz.Tests.csproj", "{169F56ED-C3C2-4AC1-8A5E-026C01C6AEB0}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -33,5 +37,12 @@ Global
 		{9350AA0C-77AE-434C-BFA4-DA6967EA29B4}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{9350AA0C-77AE-434C-BFA4-DA6967EA29B4}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{9350AA0C-77AE-434C-BFA4-DA6967EA29B4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{169F56ED-C3C2-4AC1-8A5E-026C01C6AEB0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{169F56ED-C3C2-4AC1-8A5E-026C01C6AEB0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{169F56ED-C3C2-4AC1-8A5E-026C01C6AEB0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{169F56ED-C3C2-4AC1-8A5E-026C01C6AEB0}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{169F56ED-C3C2-4AC1-8A5E-026C01C6AEB0} = {192A0496-9A94-4683-AF99-3D5C50F383C9}
 	EndGlobalSection
 EndGlobal

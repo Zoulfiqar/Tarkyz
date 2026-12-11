@@ -1,5 +1,8 @@
 using System;
+using System.IO;
 using System.IO.Pipes;
+using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Tarkyz.Core.Ipc;
@@ -8,6 +11,8 @@ namespace Tarkyz.Core.Ipc;
 /// request, which is simple and fine at this low request volume (user clicks, not a hot loop).</summary>
 public class PipeClient
 {
+    private const int MaxResponseBytes = 10_000_000;
+
     private readonly string _pipeName;
     private readonly int _timeoutMs;
 
@@ -17,25 +22,23 @@ public class PipeClient
         _timeoutMs = timeoutMs;
     }
 
-    public async Task<IpcMessage?> SendAsync(IpcMessage request)
+    /// <summary>Never throws and never waits for long: when the service cannot be reached, the
+    /// answer has Success = false.</summary>
+    public async Task<IpcMessage> SendAsync(IpcMessage request)
     {
-        using var client = new NamedPipeClientStream(".", _pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
-
+        using var timeout = new CancellationTokenSource(_timeoutMs);
         try
         {
-            await client.ConnectAsync(_timeoutMs);
+            await using var client = new NamedPipeClientStream(".", _pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
+            await client.ConnectAsync(timeout.Token);
+            await PipeFraming.WriteMessageAsync(client, request, timeout.Token);
+            if (await PipeFraming.ReadMessageAsync(client, MaxResponseBytes, timeout.Token) is { } response) return response;
         }
-        catch (TimeoutException)
+        catch (Exception ex) when (ex is OperationCanceledException or TimeoutException or IOException
+                                       or UnauthorizedAccessException or JsonException or InvalidOperationException)
         {
-            return new IpcMessage
-            {
-                Command = request.Command,
-                Success = false,
-                ResultCode = "ServiceUnavailable"
-            };
+            // Stopped, restarting, or not installed.
         }
-
-        await PipeFraming.WriteMessageAsync(client, request);
-        return await PipeFraming.ReadMessageAsync(client);
+        return new IpcMessage { Command = request.Command, Success = false, ResultCode = "ServiceUnavailable" };
     }
 }

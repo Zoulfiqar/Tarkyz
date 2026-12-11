@@ -28,8 +28,16 @@ public class ProcessWatcher : IDisposable
         "svchost.exe", "fontdrvhost.exe", "dwm.exe", "sihost.exe", "explorer.exe", "logonui.exe",
         "userinit.exe", "ctfmon.exe", "taskhostw.exe", "runtimebroker.exe", "spoolsv.exe", "conhost.exe",
         "dllhost.exe", "wmiprvse.exe", "msmpeng.exe", "audiodg.exe",
+        // Windows' own screens, updates and protection: no program may have Tarkyz close them.
+        "taskmgr.exe", "consent.exe", "smartscreen.exe", "securityhealthsystray.exe", "securityhealthservice.exe",
+        "securityhealthhost.exe", "sechealthui.exe", "nissrv.exe", "mssense.exe", "systemsettings.exe",
+        "applicationframehost.exe", "shellexperiencehost.exe", "startmenuexperiencehost.exe", "shellhost.exe",
+        "searchhost.exe", "textinputhost.exe", "lockapp.exe", "credentialuibroker.exe", "msiexec.exe",
+        "trustedinstaller.exe", "tiworker.exe", "wudfhost.exe", "rundll32.exe", "taskhostex.exe",
         "tarkyz.exe", "tarkyzservice.exe", "tarkyzwatchdog.exe"
     };
+
+    public static bool IsProtected(string exe) => NeverKill.Contains(NormalizeExeName(exe));
 
     private ManagementEventWatcher? _watcher;
     private readonly object _lock = new();
@@ -49,9 +57,18 @@ public class ProcessWatcher : IDisposable
 
         // Win32_ProcessStartTrace fires near-instantly on process creation, much faster
         // than polling Process.GetProcesses(). It requires elevated privileges.
-        _watcher = new ManagementEventWatcher(new WqlEventQuery("SELECT * FROM Win32_ProcessStartTrace"));
-        _watcher.EventArrived += OnProcessStarted;
-        _watcher.Start();
+        var watcher = new ManagementEventWatcher(new WqlEventQuery("SELECT * FROM Win32_ProcessStartTrace"));
+        watcher.EventArrived += OnProcessStarted;
+        try
+        {
+            watcher.Start();
+        }
+        catch
+        {
+            watcher.Dispose();
+            throw;
+        }
+        _watcher = watcher;
     }
 
     public void Stop()
@@ -78,14 +95,19 @@ public class ProcessWatcher : IDisposable
             {
                 try
                 {
-                    var exe = NormalizeExeName(process.ProcessName);
-                    if (blocked.Contains(exe)) running.Add((exe, process));
+                    var name = NormalizeExeName(process.ProcessName);
+                    // Session 0 is where Windows services run, antivirus included: never touched.
+                    if (NeverKill.Contains(name) || SessionOf(process) == 0) continue;
+                    var exe = blocked.Contains(name) ? name : OriginalName(process, name);
+                    if (exe != null && blocked.Contains(exe)) running.Add((exe, process));
                 }
                 catch
                 {
                     // It exited while being read.
                 }
             }
+            foreach (var gone in _originalNames.Keys.Except(all.Select(p => p.Id)).ToList()) _originalNames.Remove(gone);
+
             var runningNames = running.Select(r => r.Exe).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             var newlyClosing = new List<(string Exe, int Session)>();
@@ -121,6 +143,34 @@ public class ProcessWatcher : IDisposable
         }
     }
 
+    /// <summary>Process id → its name, and the name its maker wrote inside the .exe.</summary>
+    private readonly Dictionary<int, (string Name, string? Original)> _originalNames = new();
+
+    /// <summary>The name written inside the .exe: renaming steam.exe to work.exe does not change it.
+    /// Programs that belong to Windows are left alone.</summary>
+    private string? OriginalName(Process process, string name)
+    {
+        if (_originalNames.TryGetValue(process.Id, out var known) && known.Name == name) return known.Original;
+
+        string? original = null;
+        try
+        {
+            var path = process.MainModule?.FileName;
+            var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows) + Path.DirectorySeparatorChar;
+            if (path != null && !path.StartsWith(windows, StringComparison.OrdinalIgnoreCase))
+            {
+                var written = FileVersionInfo.GetVersionInfo(path).OriginalFilename;
+                if (!string.IsNullOrWhiteSpace(written)) original = NormalizeExeName(written.Trim());
+            }
+        }
+        catch
+        {
+            // Protected by Windows, or already gone.
+        }
+        _originalNames[process.Id] = (name, original);
+        return original;
+    }
+
     /// <summary>Apps currently in their warning delay, for the UI to announce.</summary>
     public List<AppClosing> GetClosing()
     {
@@ -135,11 +185,6 @@ public class ProcessWatcher : IDisposable
                 })
                 .ToList();
         }
-    }
-
-    public bool IsClosing(string exe)
-    {
-        lock (_lock) return _closingAt.ContainsKey(NormalizeExeName(exe));
     }
 
     private void OnProcessStarted(object sender, EventArrivedEventArgs e)
@@ -158,6 +203,8 @@ public class ProcessWatcher : IDisposable
             }
 
             using var process = Process.GetProcessById(Convert.ToInt32(e.NewEvent.Properties["ProcessID"].Value));
+            // Checked again: the number may already belong to another program.
+            if (SessionOf(process) == 0 || !NormalizeExeName(process.ProcessName).Equals(exe, StringComparison.OrdinalIgnoreCase)) return;
             TryKill(process, exe);
         }
         catch

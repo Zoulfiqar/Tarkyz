@@ -53,7 +53,7 @@ public partial class EmergencyPanel : UserControl
             RuleId = _rule.Id
         });
 
-        if (response == null)
+        if (!response.Success)
         {
             ShowStatus("Le service Tarkyz ne répond pas.");
             return;
@@ -75,6 +75,8 @@ public partial class EmergencyPanel : UserControl
         {
             ShowStatus(response?.ResultCode switch
             {
+                "NotLocked" => "Cette règle n'est pas verrouillée en ce moment : tu peux la modifier directement.",
+                "ServiceUnavailable" => "Le service Tarkyz ne répond pas.",
                 "DailyLimitReached" => "Tu as déjà utilisé ton déblocage d'urgence ces dernières 24 h.",
                 null => "Le service Tarkyz ne répond pas.",
                 _ => "Impossible de lancer le déblocage d'urgence."
@@ -112,9 +114,14 @@ public partial class EmergencyPanel : UserControl
             return;
         }
 
-        _countdownTimer.Stop();
         CountdownText.Text = "00:00";
         if (_codeShown) return;
+        if (string.IsNullOrEmpty(_pending.Code))
+        {
+            _ = FetchCodeAsync(); // shown at the next second, once the service has given it
+            return;
+        }
+        _countdownTimer.Stop();
         _codeShown = true;
 
         SetStep(3);
@@ -123,6 +130,30 @@ public partial class EmergencyPanel : UserControl
         AsciiFx.SetDecodeText(RevealedCodeText, _pending.Code);
         CodeEntryPanel.Visibility = Visibility.Visible;
         CodeBox.Focus();
+    }
+
+    private bool _fetching;
+
+    private async Task FetchCodeAsync()
+    {
+        if (_fetching) return;
+        _fetching = true;
+        var response = await App.ServiceClient.SendAsync(new IpcMessage
+        {
+            Command = IpcCommand.GetPendingEmergencyUnlock,
+            RuleId = _rule.Id
+        });
+        _fetching = false;
+
+        if (response.EmergencyUnlock != null)
+        {
+            _pending = response.EmergencyUnlock;
+        }
+        else if (response.Success)
+        {
+            _countdownTimer.Stop();
+            ShowStatus("Le code n'est plus valable. Ferme ce panneau et refais une demande.");
+        }
     }
 
     private async void OnConfirmClick(object sender, RoutedEventArgs e)
@@ -145,7 +176,7 @@ public partial class EmergencyPanel : UserControl
             "WrongCode" => "Ce n'est pas le bon code. Retape-le exactement.",
             "NotReady" => "L'attente n'est pas encore terminée.",
             "AlreadyConsumed" => "Ce déblocage a déjà été utilisé.",
-            "NoPendingRequest" => "Aucune demande en cours pour cette règle.",
+            "NoPendingRequest" => "Le code n'est plus valable : il ne sert que pendant une heure. Refais une demande.",
             null => "Le service Tarkyz ne répond pas.",
             _ => "Impossible de confirmer le déblocage."
         });

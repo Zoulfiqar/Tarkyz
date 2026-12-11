@@ -1,7 +1,7 @@
 using System;
 using System.IO;
-using System.Text;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Tarkyz.Core.Ipc;
@@ -10,40 +10,35 @@ namespace Tarkyz.Core.Ipc;
 /// so neither side has to guess where one message ends and the next begins.</summary>
 public static class PipeFraming
 {
-    public static async Task WriteMessageAsync(Stream stream, IpcMessage message)
+    public static async Task WriteMessageAsync(Stream stream, IpcMessage message, CancellationToken cancellationToken)
     {
-        var json = JsonSerializer.Serialize(message);
-        var bytes = Encoding.UTF8.GetBytes(json);
-        var lengthPrefix = BitConverter.GetBytes(bytes.Length);
-
-        await stream.WriteAsync(lengthPrefix);
-        await stream.WriteAsync(bytes);
-        await stream.FlushAsync();
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(message);
+        await stream.WriteAsync(BitConverter.GetBytes(bytes.Length), cancellationToken);
+        await stream.WriteAsync(bytes, cancellationToken);
+        await stream.FlushAsync(cancellationToken);
     }
 
-    public static async Task<IpcMessage?> ReadMessageAsync(Stream stream)
+    /// <summary>Null when the other side closed the pipe, or sends more than it should.</summary>
+    public static async Task<IpcMessage?> ReadMessageAsync(Stream stream, int maxBytes, CancellationToken cancellationToken)
     {
-        var lengthBuffer = new byte[4];
-        var read = await ReadExactAsync(stream, lengthBuffer, 4);
-        if (!read) return null;
+        var prefix = new byte[4];
+        if (!await ReadExactAsync(stream, prefix, cancellationToken)) return null;
 
-        var length = BitConverter.ToInt32(lengthBuffer, 0);
-        if (length <= 0 || length > 10_000_000) return null;
+        var length = BitConverter.ToInt32(prefix, 0);
+        if (length <= 0 || length > maxBytes) return null;
 
-        var payloadBuffer = new byte[length];
-        var payloadRead = await ReadExactAsync(stream, payloadBuffer, length);
-        if (!payloadRead) return null;
+        var payload = new byte[length];
+        if (!await ReadExactAsync(stream, payload, cancellationToken)) return null;
 
-        var json = Encoding.UTF8.GetString(payloadBuffer);
-        return JsonSerializer.Deserialize<IpcMessage>(json);
+        return JsonSerializer.Deserialize<IpcMessage>(payload);
     }
 
-    private static async Task<bool> ReadExactAsync(Stream stream, byte[] buffer, int count)
+    private static async Task<bool> ReadExactAsync(Stream stream, byte[] buffer, CancellationToken cancellationToken)
     {
         var offset = 0;
-        while (offset < count)
+        while (offset < buffer.Length)
         {
-            var read = await stream.ReadAsync(buffer.AsMemory(offset, count - offset));
+            var read = await stream.ReadAsync(buffer.AsMemory(offset), cancellationToken);
             if (read == 0) return false; // pipe closed
             offset += read;
         }

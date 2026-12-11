@@ -1,0 +1,387 @@
+using System.Text;
+using Tarkyz.Core.Blocking;
+using Tarkyz.Core.Ipc;
+using Tarkyz.Core.Models;
+using Tarkyz.Core.Storage;
+using Tarkyz.Core.Strict;
+using Xunit;
+
+namespace Tarkyz.Tests;
+
+/// <summary>Everything here works in a temporary folder: the real hosts file and the real rules are never touched.</summary>
+public abstract class InFolder : IDisposable
+{
+    protected string Folder { get; } = Directory.CreateTempSubdirectory("tarkyz-tests-").FullName;
+
+    public void Dispose() => Directory.Delete(Folder, recursive: true);
+}
+
+public class DomainNameTests
+{
+    [Theory]
+    [InlineData("https://www.YouTube.com/watch?v=1", "youtube.com")]
+    [InlineData("youtube.com:443", "youtube.com")]
+    [InlineData(" x.com ", "x.com")]
+    [InlineData("t.co", "t.co")]
+    [InlineData("café.fr", "xn--caf-dma.fr")]
+    public void Usable(string typed, string expected) => Assert.Equal(expected, DomainName.Clean(typed));
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("youtube")]
+    [InlineData("a.com\n127.0.0.1 b.com")]
+    [InlineData("a.com 127.0.0.1")]
+    [InlineData("a.com\tb.com")]
+    [InlineData("-a.com")]
+    [InlineData("192.168.1.1")]
+    [InlineData("update.microsoft.com")]
+    [InlineData("windowsupdate.com")]
+    [InlineData("kaspersky.com")]
+    public void Refused(string? typed) => Assert.Null(DomainName.Clean(typed));
+
+    [Fact]
+    public void ANameThatMerelyEndsTheSameIsNotProtected() => Assert.Equal("notmicrosoft.com", DomainName.Clean("notmicrosoft.com"));
+
+    [Fact]
+    public void EveryPopularSiteCanBeBlocked()
+    {
+        foreach (var site in SiteCatalog.Popular) Assert.Equal(site.Domain, DomainName.Clean(site.Domain));
+    }
+}
+
+public class RuleGuardTests
+{
+    [Theory]
+    [InlineData("steam.exe", "steam.exe")]
+    [InlineData(@"C:\Jeux\Steam.exe", "Steam.exe")]
+    [InlineData("\"discord\"", "discord.exe")]
+    public void Apps(string typed, string expected) => Assert.Equal(expected, RuleGuard.CleanApp(typed));
+
+    [Theory]
+    [InlineData("explorer.exe")]
+    [InlineData(@"C:\x\LSASS.EXE")]
+    [InlineData("MsMpEng")]
+    [InlineData("taskmgr.exe")]
+    [InlineData("Tarkyz.exe")]
+    [InlineData("a|b.exe")]
+    [InlineData(".exe")]
+    [InlineData("")]
+    public void AppsThatCannotBeBlocked(string typed) => Assert.Null(RuleGuard.CleanApp(typed));
+
+    [Fact]
+    public void ANonsenseRuleIsFixed()
+    {
+        var rule = RuleGuard.Clean(new BlockRule
+        {
+            Name = "\n\t ",
+            BlockedApps = null!,
+            BlockedDomains = new List<string> { "x.com", "X.com", "nope" },
+            DailyLimitMinutes = -5,
+            UsedSeconds = 1e9,
+            Schedule = new Schedule { Days = new List<DayOfWeek> { (DayOfWeek)42 } }
+        });
+
+        Assert.False(string.IsNullOrWhiteSpace(rule.Name));
+        Assert.Empty(rule.BlockedApps);
+        Assert.Equal(new[] { "x.com" }, rule.BlockedDomains);
+        Assert.Null(rule.DailyLimitMinutes);
+        Assert.Equal(0, rule.UsedSeconds);
+        Assert.Null(rule.Schedule);
+    }
+}
+
+public class ScheduleTests
+{
+    private static readonly DateTime Monday = new(2026, 1, 5);
+
+    [Theory]
+    [InlineData(9, true)]
+    [InlineData(17.9, true)]
+    [InlineData(18, false)]
+    [InlineData(8.9, false)]
+    public void Day(double hour, bool active) =>
+        Assert.Equal(active, Make(9, 18).IsActiveAt(Monday.AddHours(hour)));
+
+    [Theory]
+    [InlineData(23, true)]
+    [InlineData(24 + 5, true)]   // the morning after
+    [InlineData(24 + 6, false)]
+    [InlineData(5, false)]       // Monday morning belongs to Sunday's night
+    [InlineData(24 + 23, false)]
+    public void Night(double hour, bool active) =>
+        Assert.Equal(active, Make(22, 6).IsActiveAt(Monday.AddHours(hour)));
+
+    private static Schedule Make(int from, int to) => new()
+    {
+        Days = new List<DayOfWeek> { DayOfWeek.Monday },
+        StartTime = TimeSpan.FromHours(from),
+        EndTime = TimeSpan.FromHours(to)
+    };
+}
+
+public class HostsFileTests : InFolder
+{
+    private string HostsPath => Path.Combine(Folder, "hosts");
+
+    [Fact]
+    public void BlocksThenGivesTheFileBackAsItWas()
+    {
+        var original = Encoding.Latin1.GetBytes("# é à ü\r\n10.0.0.1\tnas\r\n");
+        File.WriteAllBytes(HostsPath, original);
+        var blocker = new HostsFileBlocker(HostsPath);
+
+        blocker.ApplyBlockedDomains(new[] { "reddit.com" });
+        var blocked = File.ReadAllText(HostsPath, Encoding.Latin1);
+        Assert.Contains("127.0.0.1\treddit.com", blocked);
+        Assert.Contains("127.0.0.1\twww.reddit.com", blocked);
+        Assert.Contains("10.0.0.1\tnas", blocked);
+
+        blocker.ApplyBlockedDomains(Array.Empty<string>());
+        Assert.Equal(original, File.ReadAllBytes(HostsPath));
+    }
+
+    [Fact]
+    public void NothingUnexpectedGetsInTheFile()
+    {
+        File.WriteAllText(HostsPath, "# vide\r\n");
+        new HostsFileBlocker(HostsPath).ApplyBlockedDomains(new[] { "a.com\n6.6.6.6 bank.com", "update.microsoft.com" });
+        Assert.Equal("# vide\r\n", File.ReadAllText(HostsPath));
+    }
+
+    [Fact]
+    public void ADamagedBlockDoesNotTakeTheUsersLinesWithIt()
+    {
+        File.WriteAllText(HostsPath,
+            "# >>> Tarkyz managed block (do not edit by hand) >>>\r\n127.0.0.1\treddit.com\r\n10.0.0.1 nas\r\n");
+        new HostsFileBlocker(HostsPath).ApplyBlockedDomains(Array.Empty<string>());
+        Assert.Equal("10.0.0.1 nas\r\n", File.ReadAllText(HostsPath));
+    }
+
+    [Fact]
+    public void WorksOnAReadOnlyFile()
+    {
+        File.WriteAllText(HostsPath, "# vide\r\n");
+        File.SetAttributes(HostsPath, FileAttributes.ReadOnly);
+        new HostsFileBlocker(HostsPath).ApplyBlockedDomains(new[] { "reddit.com" });
+        Assert.Contains("reddit.com", File.ReadAllText(HostsPath));
+        File.SetAttributes(HostsPath, FileAttributes.Normal);
+    }
+}
+
+public class RuleStoreTests : InFolder
+{
+    [Fact]
+    public void ADamagedFileFallsBackToThePreviousOne()
+    {
+        var store = new RuleStore(Folder);
+        store.SaveRules(new List<BlockRule> { new() { Name = "une" } });
+        store.SaveRules(new List<BlockRule> { new() { Name = "deux" } });
+        File.WriteAllText(Path.Combine(Folder, "rules.json"), "[{\"Na");
+
+        Assert.Equal("une", Assert.Single(new RuleStore(Folder).LoadRules()).Name);
+    }
+
+    [Fact]
+    public void AnEmptyFolderHasNoRules() => Assert.Empty(new RuleStore(Folder).LoadRules());
+}
+
+public class RuleEngineTests : InFolder
+{
+    private readonly RuleStore _store;
+    private readonly RuleEngine _engine;
+
+    public RuleEngineTests()
+    {
+        _store = new RuleStore(Folder);
+        _engine = new RuleEngine(_store);
+    }
+
+    private BlockRule Only => Assert.Single(_engine.GetAll());
+
+    private BlockRule LockedRule()
+    {
+        var rule = _engine.Create(new BlockRule
+        {
+            Name = "stricte", StrictMode = true, BlockedApps = new List<string> { "steam.exe" },
+            BlockedDomains = new List<string> { "x.com" }
+        });
+        _engine.StartManualSession(rule.Id, TimeSpan.FromHours(1));
+        return Only;
+    }
+
+    [Fact]
+    public void ALockedRuleCannotBeRemovedOrStopped()
+    {
+        var rule = LockedRule();
+        Assert.Equal(RuleMutationResult.DeniedStrictModeActive, _engine.Delete(rule.Id));
+        Assert.Equal(RuleMutationResult.DeniedStrictModeActive, _engine.SetEnabled(rule.Id, false));
+        Assert.Equal(RuleMutationResult.DeniedStrictModeActive, _engine.StopManualSession(rule.Id));
+        Assert.True(RuleEngine.IsLocked(Only));
+    }
+
+    [Fact]
+    public void ALockedRuleCannotBeWeakened()
+    {
+        var rule = LockedRule();
+        var ends = rule.ManualSessionEndsUtc;
+
+        _engine.StartManualSession(rule.Id, TimeSpan.FromMinutes(1));
+        _engine.Update(new BlockRule
+        {
+            Id = rule.Id, Name = "autre", StrictMode = false, Enabled = false,
+            BlockedApps = new List<string> { "steam.exe", "discord.exe" }, BlockedDomains = new List<string> { "x.com" }
+        });
+
+        Assert.True(RuleEngine.IsLocked(Only));
+        Assert.Equal(ends, Only.ManualSessionEndsUtc);
+        Assert.Equal(2, Only.BlockedApps.Count); // adding is allowed
+
+        rule.BlockedApps = new List<string>();
+        Assert.Equal(RuleMutationResult.DeniedStrictModeActive, _engine.Update(rule));
+    }
+
+    [Fact]
+    public void TheEmergencyExitAlwaysWorks()
+    {
+        var rule = LockedRule();
+        Assert.Equal(RuleMutationResult.Success, _engine.SetEnabled(rule.Id, false, emergencyOverride: true));
+        Assert.False(RuleEngine.IsLocked(Only));
+    }
+
+    [Fact]
+    public void ANewRuleCannotComeWithASessionOrAChosenId()
+    {
+        var rule = _engine.Create(new BlockRule { Id = "moi", ManuallyActive = true });
+        Assert.NotEqual("moi", rule.Id);
+        Assert.False(RuleEngine.IsActiveNow(Only));
+    }
+
+    [Fact]
+    public void ASessionNeverLastsMoreThanADay()
+    {
+        var rule = _engine.Create(new BlockRule());
+        _engine.StartManualSession(rule.Id, TimeSpan.FromDays(3000));
+        Assert.True(Only.ManualSessionEndsUtc <= DateTime.UtcNow.AddHours(25));
+    }
+
+    [Fact]
+    public void ThereIsALimitToTheNumberOfRules()
+    {
+        _store.SaveRules(Enumerable.Range(0, RuleGuard.MaxRules).Select(_ => new BlockRule()).ToList());
+        Assert.Throws<InvalidOperationException>(() => _engine.Create(new BlockRule()));
+    }
+
+    [Fact]
+    public void TheDailyLimitBlocksOnceUsedUp()
+    {
+        _engine.Create(new BlockRule { BlockedApps = new List<string> { "steam.exe" }, DailyLimitMinutes = 1 });
+        _engine.AddUsage(new[] { "STEAM.exe" }, 30);
+        Assert.False(RuleEngine.IsActiveNow(Only));
+        _engine.AddUsage(new[] { "steam.exe" }, 31);
+        Assert.True(RuleEngine.IsActiveNow(Only));
+    }
+}
+
+public class EmergencyTests : InFolder
+{
+    [Fact]
+    public void TheCodeOnlyWorksAfterTheWait()
+    {
+        var emergency = new EmergencyManager(new RuleStore(Folder));
+        emergency.RequestUnlock("r", new EmergencySettings(), out var unlock);
+        Assert.Equal(EmergencyConfirmResult.NotReady, emergency.ConfirmUnlock("r", unlock!.Code));
+    }
+
+    [Fact]
+    public void TheCodeWorksOnceADay()
+    {
+        var emergency = new EmergencyManager(new RuleStore(Folder));
+        var settings = new EmergencySettings { WaitBeforeCodeReveal = TimeSpan.Zero };
+
+        Assert.Equal(EmergencyRequestResult.Started, emergency.RequestUnlock("r", settings, out var unlock));
+        Assert.Equal(EmergencyConfirmResult.WrongCode, emergency.ConfirmUnlock("r", "x"));
+        Assert.Equal(EmergencyConfirmResult.Success, emergency.ConfirmUnlock("r", unlock!.Code));
+        Assert.Equal(EmergencyRequestResult.DailyLimitReached, emergency.RequestUnlock("r", settings, out _));
+    }
+
+    [Fact]
+    public void AnOldCodeNoLongerWorks()
+    {
+        var store = new RuleStore(Folder);
+        store.SaveEmergencyHistory(new List<EmergencyUnlock>
+        {
+            new() { RuleId = "r", Code = "123456", RequestedUtc = DateTime.UtcNow.AddHours(-3), CodeAvailableUtc = DateTime.UtcNow.AddHours(-2) }
+        });
+        Assert.Equal(EmergencyConfirmResult.NoPendingRequest, new EmergencyManager(store).ConfirmUnlock("r", "123456"));
+    }
+}
+
+public class PipeTests
+{
+    private static readonly CancellationToken None = CancellationToken.None;
+
+    [Fact]
+    public async Task AMessageComesBackTheSame()
+    {
+        var stream = new MemoryStream();
+        await PipeFraming.WriteMessageAsync(stream, new IpcMessage { Command = IpcCommand.DeleteRule, RuleId = "é" }, None);
+        stream.Position = 0;
+        var read = await PipeFraming.ReadMessageAsync(stream, 1000, None);
+        Assert.Equal(IpcCommand.DeleteRule, read!.Command);
+        Assert.Equal("é", read.RuleId);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(0)]
+    [InlineData(int.MaxValue)]
+    public async Task AMessageOfAnAbsurdSizeIsRefused(int size) =>
+        Assert.Null(await PipeFraming.ReadMessageAsync(new MemoryStream(BitConverter.GetBytes(size)), 1000, None));
+
+    [Fact]
+    public async Task TheServerAnswersItsAppAndSurvivesNonsense()
+    {
+        var name = "tarkyz-tests-" + Guid.NewGuid().ToString("N");
+        using var stop = new CancellationTokenSource();
+        var server = new PipeServer(name, m => m.RuleId == "boum"
+                ? throw new InvalidOperationException()
+                : Task.FromResult(new IpcMessage { Command = m.Command, Success = true, RuleId = m.RuleId }),
+            processId => processId == Environment.ProcessId).RunAsync(stop.Token);
+
+        var client = new PipeClient(name);
+        Assert.False((await client.SendAsync(new IpcMessage { RuleId = "boum" })).Success);
+
+        await using (var rude = new System.IO.Pipes.NamedPipeClientStream(".", name, System.IO.Pipes.PipeDirection.InOut))
+        {
+            await rude.ConnectAsync(5000);
+            await rude.WriteAsync(new byte[] { 5, 0, 0, 0, 1, 2, 3, 4, 5 });
+        }
+
+        var answer = await client.SendAsync(new IpcMessage { Command = IpcCommand.Ping, RuleId = "ici" });
+        Assert.True(answer.Success);
+        Assert.Equal("ici", answer.RuleId);
+
+        stop.Cancel();
+        await server;
+    }
+
+    [Fact]
+    public async Task OtherProgramsGetNoAnswer()
+    {
+        var name = "tarkyz-tests-" + Guid.NewGuid().ToString("N");
+        using var stop = new CancellationTokenSource();
+        var asked = false;
+        var server = new PipeServer(name, m => { asked = true; return Task.FromResult(m); }, _ => false).RunAsync(stop.Token);
+
+        Assert.False((await new PipeClient(name, 2000).SendAsync(new IpcMessage())).Success);
+        Assert.False(asked);
+
+        stop.Cancel();
+        await server;
+    }
+
+    [Fact]
+    public async Task WithoutAServerTheAppIsTold() =>
+        Assert.Equal("ServiceUnavailable", (await new PipeClient("tarkyz-nulle-part", 300).SendAsync(new IpcMessage())).ResultCode);
+}

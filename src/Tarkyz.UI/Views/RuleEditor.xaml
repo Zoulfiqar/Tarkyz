@@ -168,18 +168,7 @@
                             <StackPanel>
                                 <TextBlock Style="{StaticResource Text.Heading}" Foreground="{DynamicResource Berry}" Text="[■] mode strict" />
                                 <TextBlock Style="{StaticResource Text.Small}" Foreground="{DynamicResource Berry}" Margin="0,2,0,0"
-                                           Text="Pendant que la règle est active, impossible de la supprimer, de la désactiver ou d'en retirer quoi que ce soit, sauf par le déblocage d'urgence." />
-                            </StackPanel>
-                        </CheckBox>
-                    </Border>
-
-                    <!-- Option avancée -->
-                    <Border Padding="14,4">
-                        <CheckBox x:Name="HideFallbackBox" Style="{StaticResource AsciiSwitch}">
-                            <StackPanel>
-                                <TextBlock Style="{StaticResource Text.Body}" Text="Masquer l'exécutable si l'app résiste" />
-                                <TextBlock Style="{StaticResource Text.Small}" Margin="0,2,0,0"
-                                           Text="Option avancée : renomme temporairement le .exe pendant le blocage. Passe par « parcourir » pour donner le chemin complet." />
+                                           Text="Pendant que la règle est active, et dès une heure avant, impossible de la supprimer ou d'en retirer quoi que ce soit, sauf par le déblocage d'urgence. Avec une limite par jour, le verrou se ferme dès la première minute utilisée. Changer l'heure de Windows n'y fait rien." />
                             </StackPanel>
                         </CheckBox>
                     </Border>

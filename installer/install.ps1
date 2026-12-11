@@ -12,62 +12,107 @@ $ErrorActionPreference = "Stop"
 
 $root = Split-Path -Parent $PSScriptRoot
 $installDir = "$env:ProgramFiles\Tarkyz"
+$new = "$installDir\nouveau"
+$parts = "Service", "Watchdog", "App"
+# Le gardien en premier, sinon il relance le service aussitot.
+$services = @(
+    @{ Name = "TarkyzWatchdog"; Exe = "$installDir\Watchdog\TarkyzWatchdog.exe"; Display = "Tarkyz - Surveillance"; About = "Relance le moteur de blocage de Tarkyz s'il s'arrete." },
+    @{ Name = "TarkyzService";  Exe = "$installDir\Service\TarkyzService.exe";   Display = "Tarkyz - Moteur de blocage"; About = "Bloque les applis et les sites choisis dans Tarkyz." }
+)
 
+$me = New-Object Security.Principal.WindowsPrincipal ([Security.Principal.WindowsIdentity]::GetCurrent())
+if (-not $me.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw "Ouvre PowerShell en administrateur, puis relance ce script." }
+if (-not [Environment]::Is64BitOperatingSystem) { throw "Tarkyz demande un Windows 64 bits." }
+
+function Remove-Folder([string]$path) {
+    # Contrairement a Remove-Item, ne suit jamais un lien vers un autre dossier.
+    if ([IO.Directory]::Exists($path)) { [IO.Directory]::Delete($path, $true) }
+}
+
+# Tout est prepare a cote d'abord : si ca echoue, la version en place n'a pas bouge.
+Remove-Folder $new
 if ($Prebuilt) {
-    Write-Host "1/4 Copie des fichiers deja compiles depuis $Prebuilt..." -ForegroundColor Cyan
-    foreach ($part in "Service", "Watchdog", "App") {
-        if (-not (Test-Path "$Prebuilt\$part")) { throw "Dossier manquant : $Prebuilt\$part" }
+    Write-Host "1/4 Copie des fichiers..." -ForegroundColor Cyan
+    foreach ($part in $parts) {
+        if (-not (Test-Path "$Prebuilt\$part\*.exe")) { throw "Dossier manquant ou vide : $Prebuilt\$part" }
     }
-    # Les services tournent peut-etre deja (reinstallation) : on les arrete avant de copier.
-    foreach ($name in "TarkyzWatchdog", "TarkyzService") {
-        Stop-Service $name -Force -ErrorAction SilentlyContinue
-    }
-    # L'interface ouverte verrouillerait ses propres fichiers.
-    Get-Process Tarkyz -ErrorAction SilentlyContinue | Stop-Process -Force
-    Start-Sleep -Seconds 2
-    foreach ($part in "Service", "Watchdog", "App") {
-        New-Item -ItemType Directory -Force "$installDir\$part" | Out-Null
-        Copy-Item "$Prebuilt\$part\*" "$installDir\$part" -Recurse -Force
+    foreach ($part in $parts) {
+        New-Item -ItemType Directory -Force "$new\$part" | Out-Null
+        Copy-Item "$Prebuilt\$part\*" "$new\$part" -Recurse -Force
     }
 }
 else {
     Write-Host "1/4 Compilation (Release)..." -ForegroundColor Cyan
-    dotnet publish "$root\src\Tarkyz.Service\Tarkyz.Service.csproj"   -c Release -o "$installDir\Service"
-    dotnet publish "$root\src\Tarkyz.Watchdog\Tarkyz.Watchdog.csproj" -c Release -o "$installDir\Watchdog"
-    dotnet publish "$root\src\Tarkyz.UI\Tarkyz.UI.csproj"             -c Release -o "$installDir\App"
-}
-
-Write-Host "2/4 Creation des services..." -ForegroundColor Cyan
-foreach ($svc in @(
-    @{ Name = "TarkyzService";  Exe = "$installDir\Service\TarkyzService.exe";   Display = "Tarkyz - Moteur de blocage" },
-    @{ Name = "TarkyzWatchdog"; Exe = "$installDir\Watchdog\TarkyzWatchdog.exe"; Display = "Tarkyz - Surveillance" }
-)) {
-    if (Get-Service $svc.Name -ErrorAction SilentlyContinue) {
-        Stop-Service $svc.Name -Force -ErrorAction SilentlyContinue
-        sc.exe delete $svc.Name | Out-Null
-        Start-Sleep -Seconds 2
+    foreach ($project in @("Service", "Service"), @("Watchdog", "Watchdog"), @("UI", "App")) {
+        dotnet publish "$root\src\Tarkyz.$($project[0])\Tarkyz.$($project[0]).csproj" -c Release -o "$new\$($project[1])"
+        if ($LASTEXITCODE -ne 0) { throw "La compilation a echoue." }
     }
-    New-Service -Name $svc.Name -BinaryPathName "`"$($svc.Exe)`"" -DisplayName $svc.Display -StartupType Automatic | Out-Null
-
-    # Redemarrage automatique en cas de plantage / arret force du processus
-    sc.exe failure $svc.Name reset= 86400 actions= restart/2000/restart/2000/restart/5000 | Out-Null
 }
 
-Write-Host "3/4 Demarrage..." -ForegroundColor Cyan
-Start-Service TarkyzService
-Start-Service TarkyzWatchdog
+Write-Host "2/4 Mise en place..." -ForegroundColor Cyan
+try {
+    # Une version deja installee : ses services sont desactives avant d'etre arretes, sinon ils se relancent l'un l'autre.
+    $existing = @($services | Where-Object { Get-Service $_.Name -ErrorAction SilentlyContinue })
+    foreach ($svc in $existing) { Set-Service $svc.Name -StartupType Disabled }
+    foreach ($svc in $existing) { Stop-Service $svc.Name -Force }
+    # L'appli ouverte verrouillerait ses propres fichiers.
+    Get-Process Tarkyz, TarkyzService, TarkyzWatchdog -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 2
 
-Write-Host "4/4 Lancement de l'appli au demarrage de session..." -ForegroundColor Cyan
-$startup = [Environment]::GetFolderPath("CommonStartup")
+    foreach ($part in $parts) {
+        Remove-Folder "$installDir\$part"
+        [IO.Directory]::Move("$new\$part", "$installDir\$part")
+    }
+    Remove-Folder $new
+
+    foreach ($svc in $services) {
+        if (-not (Get-Service $svc.Name -ErrorAction SilentlyContinue)) {
+            New-Service -Name $svc.Name -BinaryPathName "`"$($svc.Exe)`"" -DisplayName $svc.Display -Description $svc.About -StartupType Automatic | Out-Null
+        }
+        # Redemarrage automatique en cas de plantage / arret force du processus
+        sc.exe failure $svc.Name reset= 86400 actions= restart/2000/restart/2000/restart/5000 | Out-Null
+    }
+}
+finally {
+    # Meme si quelque chose a echoue, les services deja la repartent.
+    Write-Host "3/4 Demarrage..." -ForegroundColor Cyan
+    foreach ($name in "TarkyzService", "TarkyzWatchdog") {
+        if (Get-Service $name -ErrorAction SilentlyContinue) {
+            Set-Service $name -StartupType Automatic -ErrorAction Continue
+            Start-Service $name -ErrorAction Continue
+        }
+    }
+}
+Start-Sleep -Seconds 2
+foreach ($svc in $services) {
+    if ((Get-Service $svc.Name).Status -ne "Running") { throw "Le service $($svc.Name) n'a pas demarre." }
+}
+
+Write-Host "4/4 Raccourcis..." -ForegroundColor Cyan
 $shell = New-Object -ComObject WScript.Shell
-$lnk = $shell.CreateShortcut("$startup\Tarkyz.lnk")
+$lnk = $shell.CreateShortcut("$([Environment]::GetFolderPath('CommonStartup'))\Tarkyz.lnk")
 $lnk.TargetPath = "$installDir\App\Tarkyz.exe"
+$lnk.Arguments = "--demarrage"   # reste discret pres de l'horloge
 $lnk.Save()
 
-# Raccourci dans le menu Demarrer
 $lnk = $shell.CreateShortcut("$([Environment]::GetFolderPath('CommonPrograms'))\Tarkyz.lnk")
 $lnk.TargetPath = "$installDir\App\Tarkyz.exe"
 $lnk.Save()
+
+# Tarkyz apparait dans Parametres > Applications, avec son bouton Desinstaller.
+Copy-Item "$PSScriptRoot\uninstall.ps1" $installDir -Force
+$version = (Get-Item "$installDir\App\Tarkyz.exe").VersionInfo.ProductVersion.Split("+")[0]
+$key = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Tarkyz"
+New-Item $key -Force | Out-Null
+foreach ($value in @{
+    DisplayName     = "Tarkyz"
+    DisplayVersion  = $version
+    Publisher       = "Tarkyz"
+    DisplayIcon     = "$installDir\App\Tarkyz.exe"
+    InstallLocation = $installDir
+    UninstallString = "`"$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe`" -NoProfile -ExecutionPolicy Bypass -File `"$installDir\uninstall.ps1`""
+}.GetEnumerator()) { New-ItemProperty $key -Name $value.Key -Value $value.Value -Force | Out-Null }
+foreach ($flag in "NoModify", "NoRepair") { New-ItemProperty $key -Name $flag -Value 1 -PropertyType DWord -Force | Out-Null }
 
 Write-Host "Tarkyz est installe. Il s'ouvre, et tu le retrouveras dans le menu Demarrer." -ForegroundColor Green
 # Par l'explorateur : l'appli s'ouvre ainsi sans droits administrateur.

@@ -36,11 +36,18 @@ public class RuleEngine
     public BlockRule Create(BlockRule rule)
     {
         var rules = _store.LoadRules();
+        if (rules.Count >= RuleGuard.MaxRules) throw new InvalidOperationException("Too many rules.");
+
+        RuleGuard.Clean(rule);
+        rule.ManuallyActive = false;
+        rule.ManualSessionStartedUtc = null;
+        rule.ManualSessionEndsUtc = null;
         // Always assign a fresh id server-side so a client can't create a duplicate of a
         // locked rule's id and confuse later lookups.
         rule.Id = Guid.NewGuid().ToString("N");
         rule.UsedSeconds = 0;
         rule.UsedDay = null;
+        rule.CreatedUtc = Clock.UtcNow;
         rules.Add(rule);
         _store.SaveRules(rules);
         return rule;
@@ -92,13 +99,15 @@ public class RuleEngine
         if (rule == null) return RuleMutationResult.NotFound;
 
         // A shorter session must not be a way to end a locked one early.
-        var ends = DateTime.UtcNow.Add(duration);
+        if (duration < TimeSpan.FromMinutes(1)) duration = TimeSpan.FromMinutes(1);
+        if (duration > TimeSpan.FromHours(24)) duration = TimeSpan.FromHours(24);
+        var ends = Clock.UtcNow.Add(duration);
         if (IsLocked(rule) && IsInManualSession(rule)
             && (rule.ManualSessionEndsUtc == null || rule.ManualSessionEndsUtc > ends))
             return RuleMutationResult.Success;
 
         rule.ManuallyActive = true;
-        rule.ManualSessionStartedUtc = DateTime.UtcNow;
+        rule.ManualSessionStartedUtc = Clock.UtcNow;
         rule.ManualSessionEndsUtc = ends;
         _store.SaveRules(rules);
         return RuleMutationResult.Success;
@@ -126,6 +135,7 @@ public class RuleEngine
         var rules = _store.LoadRules();
         var existing = rules.FirstOrDefault(r => r.Id == updated.Id);
         if (existing == null) return RuleMutationResult.NotFound;
+        RuleGuard.Clean(updated);
 
         var index = rules.FindIndex(r => r.Id == updated.Id);
 
@@ -140,7 +150,7 @@ public class RuleEngine
                 return RuleMutationResult.DeniedStrictModeActive;
 
             // ...and every other field that could end the lock early (StrictMode, Enabled,
-            // Schedule, session end time, hide fallback) is kept as it was. Only the name
+            // Schedule, session end time) is kept as it was. Only the name
             // and ADDITIONAL apps/domains are taken from the update.
             existing.Name = updated.Name;
             existing.BlockedApps = updated.BlockedApps;
@@ -149,9 +159,13 @@ public class RuleEngine
             return RuleMutationResult.Success;
         }
 
-        // The time already used today is not the client's to change.
+        // The session under way and the time already used today are not the client's to change.
+        updated.ManuallyActive = existing.ManuallyActive;
+        updated.ManualSessionStartedUtc = existing.ManualSessionStartedUtc;
+        updated.ManualSessionEndsUtc = existing.ManualSessionEndsUtc;
         updated.UsedSeconds = existing.UsedSeconds;
         updated.UsedDay = existing.UsedDay;
+        updated.CreatedUtc = existing.CreatedUtc;
         rules[index] = updated;
         _store.SaveRules(rules);
         return RuleMutationResult.Success;
@@ -177,10 +191,18 @@ public class RuleEngine
         if (changed) _store.SaveRules(rules);
     }
 
-    /// <summary>A rule is "locked" when it is Strict AND currently active (so editing/removing
-    /// it right now would defeat the point). A strict rule that is scheduled for later but not
-    /// currently running is not locked yet.</summary>
-    public static bool IsLocked(BlockRule rule) => rule.StrictMode && IsActiveNow(rule);
+    /// <summary>A strict rule is "locked" while it is active, and also when it is about to be (within
+    /// the hour before its schedule, or once its daily limit has started counting): otherwise
+    /// deleting it one minute before would be enough.</summary>
+    public static bool IsLocked(BlockRule rule) => rule.StrictMode && (IsActiveNow(rule) || IsActiveSoon(rule));
+
+    private static bool IsActiveSoon(BlockRule rule)
+    {
+        if (!rule.Enabled) return false;
+        if (Clock.UtcNow - rule.CreatedUtc < TimeSpan.FromMinutes(10)) return false; // time to fix a mistake
+        if (rule.DailyLimitMinutes != null && rule.UsedToday() > TimeSpan.Zero) return true;
+        return rule.Schedule?.IsActiveAt(Clock.Now.AddHours(1)) ?? false;
+    }
 
     public static bool IsActiveNow(BlockRule rule)
     {
@@ -190,13 +212,13 @@ public class RuleEngine
 
         // Once a focus session has expired the rule goes back to its schedule (the expired
         // ManuallyActive flag must not hide the schedule forever).
-        return rule.Schedule?.IsActiveAt(DateTime.Now) ?? false;
+        return rule.Schedule?.IsActiveAt(Clock.Now) ?? false;
     }
 
     /// <summary>True while a manual "focus session" is running (no end time = until stopped).</summary>
     public static bool IsInManualSession(BlockRule rule)
     {
         if (!rule.Enabled || !rule.ManuallyActive) return false;
-        return rule.ManualSessionEndsUtc == null || DateTime.UtcNow < rule.ManualSessionEndsUtc;
+        return rule.ManualSessionEndsUtc == null || Clock.UtcNow < rule.ManualSessionEndsUtc;
     }
 }

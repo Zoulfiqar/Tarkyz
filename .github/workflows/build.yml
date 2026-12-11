@@ -1,0 +1,70 @@
+# Compile Tarkyz sur les machines de GitHub : chacun peut vérifier que le programme vient bien de ce code.
+name: Compilation
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Tester
+        run: dotnet test tests/Tarkyz.Tests -c Release -nologo
+
+      - name: Compiler
+        shell: pwsh
+        run: |
+          foreach ($p in @('Service', 'Service'), @('Watchdog', 'Watchdog'), @('UI', 'App')) {
+            dotnet publish "src/Tarkyz.$($p[0])/Tarkyz.$($p[0]).csproj" -c Release -r win-x64 --self-contained true -o "paquet/build/$($p[1])" -nologo
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Préparer le paquet
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force paquet/installer | Out-Null
+          Copy-Item installer/*.ps1 paquet/installer
+          Copy-Item "installer/Installer Tarkyz.cmd" paquet
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: Tarkyz-installation
+          path: paquet
+          if-no-files-found: error
+
+  # Un tag v0.2 prépare une version en brouillon : il reste à la relire et à la publier.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: Tarkyz-installation
+          path: paquet
+
+      - name: Créer la version en brouillon
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Compress-Archive -Path paquet/* -DestinationPath Tarkyz-installation.zip
+          # L'empreinte permet de vérifier que le fichier téléchargé est bien celui-ci.
+          $hash = (Get-FileHash Tarkyz-installation.zip -Algorithm SHA256).Hash.ToLower()
+          "$hash  Tarkyz-installation.zip" | Set-Content Tarkyz-installation.zip.sha256
+          gh release create "$env:GITHUB_REF_NAME" Tarkyz-installation.zip Tarkyz-installation.zip.sha256 --repo "$env:GITHUB_REPOSITORY" --title "Tarkyz $env:GITHUB_REF_NAME" --draft

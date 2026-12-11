@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Tarkyz.Core.Models;
+using Tarkyz.Core.Strict;
 
 namespace Tarkyz.Core.Storage;
 
@@ -16,7 +17,6 @@ namespace Tarkyz.Core.Storage;
 /// </summary>
 public class RuleStore
 {
-    private readonly string _rootDir;
     private readonly string _rulesPath;
     private readonly string _settingsPath;
     private readonly string _emergencyPath;
@@ -29,81 +29,67 @@ public class RuleStore
 
     public RuleStore(string? rootDir = null)
     {
-        _rootDir = rootDir ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
-            "Tarkyz");
+        var folder = rootDir ?? DefaultFolder;
+        Directory.CreateDirectory(folder);
 
-        Directory.CreateDirectory(_rootDir);
-
-        _rulesPath = Path.Combine(_rootDir, "rules.json");
-        _settingsPath = Path.Combine(_rootDir, "settings.json");
-        _emergencyPath = Path.Combine(_rootDir, "emergency.json");
+        _rulesPath = Path.Combine(folder, "rules.json");
+        _settingsPath = Path.Combine(folder, "settings.json");
+        _emergencyPath = Path.Combine(folder, "emergency.json");
     }
 
-    public List<BlockRule> LoadRules()
-    {
-        lock (_lock)
-        {
-            if (!File.Exists(_rulesPath)) return new List<BlockRule>();
-            var json = File.ReadAllText(_rulesPath);
-            return JsonSerializer.Deserialize<List<BlockRule>>(json) ?? new List<BlockRule>();
-        }
-    }
+    public static string DefaultFolder { get; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Tarkyz");
 
-    public void SaveRules(List<BlockRule> rules)
-    {
-        lock (_lock)
-        {
-            var json = JsonSerializer.Serialize(rules, JsonOptions);
-            AtomicWrite(_rulesPath, json);
-        }
-    }
+    public List<BlockRule> LoadRules() =>
+        Load<List<BlockRule>>(_rulesPath)
+            .Where(r => r != null && !string.IsNullOrEmpty(r.Id))
+            .Select(RuleGuard.Clean)
+            .ToList();
 
-    public AppSettings LoadSettings()
-    {
-        lock (_lock)
-        {
-            if (!File.Exists(_settingsPath)) return new AppSettings();
-            var json = File.ReadAllText(_settingsPath);
-            return JsonSerializer.Deserialize<AppSettings>(json) ?? new AppSettings();
-        }
-    }
+    public void SaveRules(List<BlockRule> rules) => Save(_rulesPath, rules);
 
-    public void SaveSettings(AppSettings settings)
-    {
-        lock (_lock)
-        {
-            var json = JsonSerializer.Serialize(settings, JsonOptions);
-            AtomicWrite(_settingsPath, json);
-        }
-    }
+    public AppSettings LoadSettings() => Load<AppSettings>(_settingsPath);
 
-    public List<EmergencyUnlock> LoadEmergencyHistory()
-    {
-        lock (_lock)
-        {
-            if (!File.Exists(_emergencyPath)) return new List<EmergencyUnlock>();
-            var json = File.ReadAllText(_emergencyPath);
-            return JsonSerializer.Deserialize<List<EmergencyUnlock>>(json) ?? new List<EmergencyUnlock>();
-        }
-    }
+    public List<EmergencyUnlock> LoadEmergencyHistory() => Load<List<EmergencyUnlock>>(_emergencyPath);
 
     public void SaveEmergencyHistory(List<EmergencyUnlock> history)
     {
+        // Keep the file from growing forever: retain the last 90 days only.
+        Save(_emergencyPath, history.Where(h => h.RequestedUtc > DateTime.UtcNow.AddDays(-90)).ToList());
+    }
+
+    /// <summary>A file damaged by a power cut falls back to its previous version, rather than
+    /// stopping every block.</summary>
+    private T Load<T>(string path) where T : class, new()
+    {
         lock (_lock)
         {
-            // Keep the file from growing forever: retain the last 90 days only.
-            var trimmed = history.Where(h => h.RequestedUtc > DateTime.UtcNow.AddDays(-90)).ToList();
-            var json = JsonSerializer.Serialize(trimmed, JsonOptions);
-            AtomicWrite(_emergencyPath, json);
+            return Read(path) ?? Read(path + ".bak") ?? new T();
+        }
+
+        static T? Read(string file)
+        {
+            if (!File.Exists(file)) return null;
+            try
+            {
+                return JsonSerializer.Deserialize<T>(File.ReadAllText(file));
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
         }
     }
 
-    private static void AtomicWrite(string path, string content)
+    private void Save<T>(string path, T content)
     {
-        var tmpPath = path + ".tmp";
-        File.WriteAllText(tmpPath, content);
-        File.Copy(tmpPath, path, overwrite: true);
-        File.Delete(tmpPath);
+        lock (_lock)
+        {
+            var temporary = path + ".tmp";
+            File.WriteAllText(temporary, JsonSerializer.Serialize(content, JsonOptions));
+            // The new file takes the place of the old one in a single step.
+            if (File.Exists(path)) File.Replace(temporary, path, path + ".bak", ignoreMetadataErrors: true);
+            else File.Move(temporary, path);
+        }
     }
 }

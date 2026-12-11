@@ -1,5 +1,9 @@
 using System;
+using System.IO;
+using System.Linq;
+using System.Threading;
 using System.Windows;
+using System.Windows.Threading;
 using Tarkyz.Core.Ipc;
 using Tarkyz.Core.Models;
 using Tarkyz.UI.Views;
@@ -13,17 +17,64 @@ public partial class App : Application
     public static PipeClient ServiceClient { get; } = new(new AppSettings().PipeName);
 
     private WinForms.NotifyIcon? _trayIcon;
+    private EventWaitHandle? _showRequest;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        // Already running (near the clock, usually): show that one instead of opening a second.
+        _showRequest = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\Tarkyz.UI.Show", out var isFirst);
+        if (!isFirst)
+        {
+            _showRequest.Set();
+            Shutdown();
+            return;
+        }
+        ThreadPool.RegisterWaitForSingleObject(_showRequest,
+            (_, _) => Dispatcher.BeginInvoke(new Action(ShowMainWindow)), null, Timeout.Infinite, executeOnlyOnce: false);
+
+        DispatcherUnhandledException += OnUnexpectedError;
+
         ThemeManager.ApplySavedOrSystemTheme();
         SetupTrayIcon();
         Profile.Load();
         ScreenTime.Start();
         ScreenTime.MinutePassed += CheckDailyTarget;
         Pomodoro.Announced += Notify;
+
+        // The window exists from the start, as it watches the rules; started with Windows,
+        // it stays hidden near the clock.
+        MainWindow = new MainWindow();
+        if (Profile.IsFirstLaunch || !e.Args.Contains("--demarrage")) MainWindow.Show();
+        _started = true;
     }
+
+    /// <summary>A detail going wrong must not close the app. What happened is noted in a file on this PC.</summary>
+    private void OnUnexpectedError(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        try
+        {
+            var file = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Tarkyz", "erreurs.txt");
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            if (!File.Exists(file) || new FileInfo(file).Length < 200_000)
+                File.AppendAllText(file, $"{DateTime.Now:s}{Environment.NewLine}{e.Exception}{Environment.NewLine}{Environment.NewLine}");
+        }
+        catch
+        {
+            // Nowhere to write it.
+        }
+
+        e.Handled = true;
+        if (MainWindow is { IsLoaded: true } || _started) return;
+
+        // It could not even start.
+        MessageBox.Show("Tarkyz n'a pas pu s'ouvrir. Le détail est dans %LocalAppData%\\Tarkyz\\erreurs.txt.", "Tarkyz");
+        ExitApp();
+    }
+
+    private bool _started;
 
     public static void Notify(string title, string text) =>
         (Current as App)?._trayIcon?.ShowBalloonTip(6000, title, text, WinForms.ToolTipIcon.None);

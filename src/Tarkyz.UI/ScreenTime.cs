@@ -33,6 +33,7 @@ public static class ScreenTime
     /// <summary>Day (yyyy-MM-dd) → app → seconds.</summary>
     private static Dictionary<string, Dictionary<string, double>> _days = new();
     private static readonly Dictionary<string, string> DisplayNames = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, string> OriginalNames = new(StringComparer.OrdinalIgnoreCase);
     private static DispatcherTimer? _timer;
     private static long _lastTick;
     private static long _lastSave;
@@ -103,7 +104,9 @@ public static class ScreenTime
             var key = Key(DateTime.Today);
             if (!_days.TryGetValue(key, out var apps)) _days[key] = apps = new Dictionary<string, double>();
             apps[app] = apps.GetValueOrDefault(app) + elapsed.TotalSeconds;
-            if (LimitedExes.Contains(exe)) ReportUsage(exe, elapsed.TotalSeconds);
+            // A renamed app still counts under the name written inside its .exe.
+            var counted = LimitedExes.Contains(exe) ? exe : OriginalNames.GetValueOrDefault(exe);
+            if (counted != null && LimitedExes.Contains(counted)) ReportUsage(counted, elapsed.TotalSeconds);
         }
 
         if (now - _lastSave > 60_000)
@@ -145,7 +148,9 @@ public static class ScreenTime
             var display = name;
             try
             {
-                var description = process.MainModule?.FileVersionInfo.FileDescription;
+                var version = process.MainModule?.FileVersionInfo;
+                var description = version?.FileDescription;
+                if (!string.IsNullOrWhiteSpace(version?.OriginalFilename)) OriginalNames[exe] = version.OriginalFilename.Trim();
                 if (!string.IsNullOrWhiteSpace(description)) display = description.Trim();
             }
             catch

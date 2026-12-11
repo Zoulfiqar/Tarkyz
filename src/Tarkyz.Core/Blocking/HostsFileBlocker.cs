@@ -17,6 +17,9 @@ public class HostsFileBlocker
 
     private readonly string _hostsPath;
 
+    /// <summary>Gives every byte of the user's own lines back unchanged, whatever their encoding.</summary>
+    private static readonly System.Text.Encoding FileEncoding = System.Text.Encoding.Latin1;
+
     public HostsFileBlocker(string? hostsPath = null)
     {
         _hostsPath = hostsPath ?? Path.Combine(
@@ -33,15 +36,15 @@ public class HostsFileBlocker
     public void ApplyBlockedDomains(IEnumerable<string> domains)
     {
         var distinctDomains = domains
-            .Select(NormalizeDomain)
-            .Where(d => d.Length > 0)
+            .Select(DomainName.Clean) // checked here too, as it is written in a system file
+            .OfType<string>()
             .SelectMany(SiteCatalog.Expand)
-            .Where(d => !IsProtectedDomain(d))
+            .Where(d => !DomainName.IsProtected(d))
             .Distinct()
             .ToList();
 
         var existingLines = File.Exists(_hostsPath)
-            ? File.ReadAllLines(_hostsPath).ToList()
+            ? File.ReadAllLines(_hostsPath, FileEncoding).ToList()
             : new List<string>();
 
         var withoutManagedBlock = RemoveManagedBlock(existingLines);
@@ -62,34 +65,10 @@ public class HostsFileBlocker
     {
         if (!File.Exists(_hostsPath)) return;
 
-        var existingLines = File.ReadAllLines(_hostsPath).ToList();
+        var existingLines = File.ReadAllLines(_hostsPath, FileEncoding).ToList();
         var withoutManagedBlock = RemoveManagedBlock(existingLines);
         if (existingLines.SequenceEqual(withoutManagedBlock)) return;
         WriteHostsFileAtomically(withoutManagedBlock);
-    }
-
-    /// <summary>Never redirect Microsoft/Windows Update domains: it could break updates and
-    /// Defender, and it's precisely the pattern Defender flags as hosts-file hijacking.</summary>
-    private static readonly string[] ProtectedSuffixes =
-    {
-        "microsoft.com", "windowsupdate.com", "windows.com", "live.com",
-        "msftconnecttest.com", "office.com", "azure.com"
-    };
-
-    public static bool IsProtectedDomain(string domain) =>
-        ProtectedSuffixes.Any(s => domain == s || domain.EndsWith("." + s));
-
-    /// <summary>Accepts what users naturally type ("https://www.youtube.com/watch") and
-    /// reduces it to the bare domain ("youtube.com").</summary>
-    private static string NormalizeDomain(string input)
-    {
-        var d = input.Trim().ToLowerInvariant();
-        var schemeIndex = d.IndexOf("://", StringComparison.Ordinal);
-        if (schemeIndex >= 0) d = d[(schemeIndex + 3)..];
-        var slashIndex = d.IndexOf('/');
-        if (slashIndex >= 0) d = d[..slashIndex];
-        if (d.StartsWith("www.")) d = d[4..];
-        return d;
     }
 
     private static List<string> RemoveManagedBlock(List<string> lines)
@@ -111,7 +90,11 @@ public class HostsFileBlocker
                 continue;
             }
 
-            if (!insideBlock)
+            // Inside, only lines Tarkyz could have written are dropped: should the end marker be
+            // missing, the user's own lines after it are kept.
+            var start = line.TrimStart();
+            var ours = insideBlock && (start.StartsWith("127.0.0.1\t", StringComparison.Ordinal) || start.StartsWith("::1\t", StringComparison.Ordinal));
+            if (!ours)
                 result.Add(line);
         }
 
@@ -145,7 +128,13 @@ public class HostsFileBlocker
     private void WriteHostsFileAtomically(List<string> lines)
     {
         var tmpPath = _hostsPath + ".tarkyz_tmp";
-        File.WriteAllLines(tmpPath, lines);
+        File.WriteAllLines(tmpPath, lines, FileEncoding);
+
+        if (File.Exists(_hostsPath))
+        {
+            var attributes = File.GetAttributes(_hostsPath);
+            if (attributes.HasFlag(FileAttributes.ReadOnly)) File.SetAttributes(_hostsPath, attributes & ~FileAttributes.ReadOnly);
+        }
 
         // File.Replace keeps a backup and is as close to atomic as Windows allows for this file.
         if (File.Exists(_hostsPath))
@@ -164,7 +153,7 @@ public class HostsFileBlocker
         {
             using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
             {
-                FileName = "ipconfig",
+                FileName = Path.Combine(Environment.SystemDirectory, "ipconfig.exe"),
                 Arguments = "/flushdns",
                 CreateNoWindow = true,
                 UseShellExecute = false

@@ -43,8 +43,7 @@ public class EmergencyManager
 
         created = null;
 
-        var alreadyPending = history.FirstOrDefault(h =>
-            h.RuleId == ruleId && !h.Consumed && h.CodeAvailableUtc.AddHours(1) > DateTime.UtcNow);
+        var alreadyPending = history.FirstOrDefault(h => IsPending(h, ruleId));
         if (alreadyPending != null)
         {
             created = alreadyPending;
@@ -52,15 +51,15 @@ public class EmergencyManager
         }
 
         var usesToday = history.Count(h =>
-            h.RuleId == ruleId && h.Consumed && h.ConsumedUtc > DateTime.UtcNow.AddHours(-24));
+            h.RuleId == ruleId && h.Consumed && h.ConsumedUtc > Clock.UtcNow.AddHours(-24));
         if (usesToday >= settings.MaxUsesPerDay)
             return EmergencyRequestResult.DailyLimitReached;
 
         var unlock = new EmergencyUnlock
         {
             RuleId = ruleId,
-            RequestedUtc = DateTime.UtcNow,
-            CodeAvailableUtc = DateTime.UtcNow.Add(settings.WaitBeforeCodeReveal),
+            RequestedUtc = Clock.UtcNow,
+            CodeAvailableUtc = Clock.UtcNow.Add(settings.WaitBeforeCodeReveal),
             Code = GenerateCode()
         };
 
@@ -76,27 +75,31 @@ public class EmergencyManager
     public EmergencyUnlock? GetPending(string ruleId)
     {
         var history = _store.LoadEmergencyHistory();
-        return history.FirstOrDefault(h => h.RuleId == ruleId && !h.Consumed);
+        return history.FirstOrDefault(h => IsPending(h, ruleId));
     }
 
     public EmergencyConfirmResult ConfirmUnlock(string ruleId, string enteredCode)
     {
         var history = _store.LoadEmergencyHistory();
-        var pending = history.FirstOrDefault(h => h.RuleId == ruleId && !h.Consumed);
+        var pending = history.FirstOrDefault(h => IsPending(h, ruleId));
 
         if (pending == null) return EmergencyConfirmResult.NoPendingRequest;
         if (pending.Consumed) return EmergencyConfirmResult.AlreadyConsumed;
-        if (DateTime.UtcNow < pending.CodeAvailableUtc) return EmergencyConfirmResult.NotReady;
+        if (Clock.UtcNow < pending.CodeAvailableUtc) return EmergencyConfirmResult.NotReady;
 
         if (!string.Equals(pending.Code, enteredCode.Trim(), StringComparison.OrdinalIgnoreCase))
             return EmergencyConfirmResult.WrongCode;
 
         pending.Consumed = true;
-        pending.ConsumedUtc = DateTime.UtcNow;
+        pending.ConsumedUtc = Clock.UtcNow;
         _store.SaveEmergencyHistory(history);
 
         return EmergencyConfirmResult.Success;
     }
+
+    /// <summary>The code can be used for an hour: asking today "just in case" must not open the rule tomorrow.</summary>
+    private static bool IsPending(EmergencyUnlock unlock, string ruleId) =>
+        unlock.RuleId == ruleId && !unlock.Consumed && unlock.CodeAvailableUtc.AddHours(1) > Clock.UtcNow;
 
     private static string GenerateCode()
     {

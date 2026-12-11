@@ -17,7 +17,7 @@ namespace Tarkyz.Service;
 
 /// <summary>
 /// The Service's main loop. Everything that actually enforces a block (hosts file,
-/// process killing, exe hiding) happens here, on a short tick, so that:
+/// process killing) happens here, on a short tick, so that:
 ///   - a newly-started blocked app is killed within ~1 second, not just at rule creation
 ///   - a hand-edit of the hosts file during a strict session is reverted automatically
 ///   - a rule's schedule transitions (active -> inactive) are picked up promptly
@@ -34,7 +34,6 @@ public class Worker : BackgroundService
     private readonly EmergencyManager _emergencyManager;
     private readonly HostsFileBlocker _hostsBlocker;
     private readonly ProcessWatcher _processWatcher;
-    private readonly ExecutableHider _exeHider;
 
     private AppSettings _settings;
 
@@ -48,12 +47,13 @@ public class Worker : BackgroundService
     public Worker(ILogger<Worker> logger)
     {
         _logger = logger;
+        // Rules are changed through the app, not by editing their file.
+        DataFolder.Protect(RuleStore.DefaultFolder);
         _store = new RuleStore();
         _ruleEngine = new RuleEngine(_store);
         _emergencyManager = new EmergencyManager(_store);
         _hostsBlocker = new HostsFileBlocker();
         _processWatcher = new ProcessWatcher();
-        _exeHider = new ExecutableHider();
         _settings = _store.LoadSettings();
     }
 
@@ -63,9 +63,8 @@ public class Worker : BackgroundService
 
         _processWatcher.ProcessBlocked += name => _logger.LogInformation("Blocked launch of {Process}", name);
         _processWatcher.ClosingSoon += OnAppClosingSoon;
-        _processWatcher.Start();
 
-        var pipeServer = new PipeServer(_settings.PipeName, HandleRequestAsync);
+        var pipeServer = new PipeServer(_settings.PipeName, HandleRequestAsync, IsTarkyzApp);
         var pipeTask = pipeServer.RunAsync(stoppingToken);
 
         try
@@ -100,50 +99,87 @@ public class Worker : BackgroundService
     /// Idempotent by design so it can run safely every tick.</summary>
     private void ApplyEnforcementTick()
     {
+        StartWatcher();
         CountWithoutUi();
 
         var rules = _store.LoadRules();
+        var locked = rules.Any(RuleEngine.IsLocked);
+        var clockTrusted = Clock.Guard(locked);
+        if (!clockTrusted && _clockTrusted) _logger.LogWarning("Clock change ignored while a strict rule is locked.");
+        _clockTrusted = clockTrusted;
+        if (locked) KeepWatchdogRunning();
+
         var activeRules = rules.Where(RuleEngine.IsActiveNow).ToList();
-        var activeRuleIds = activeRules.Select(r => r.Id).ToHashSet();
 
         var allBlockedDomains = activeRules.SelectMany(r => r.BlockedDomains).Distinct();
-        _hostsBlocker.ApplyBlockedDomains(allBlockedDomains);
+        try
+        {
+            _hostsBlocker.ApplyBlockedDomains(allBlockedDomains);
+        }
+        catch (Exception ex)
+        {
+            // Apps must still be blocked if, say, an antivirus holds the hosts file.
+            _logger.LogWarning(ex, "Could not update the hosts file.");
+        }
 
         var allBlockedApps = activeRules.SelectMany(r => r.BlockedApps).Distinct();
         _processWatcher.Enforce(allBlockedApps);
 
-        ApplyExecutableHiding(activeRules, activeRuleIds, rules);
     }
 
-    private void ApplyExecutableHiding(List<BlockRule> activeRules, HashSet<string> activeRuleIds, List<BlockRule> allRules)
-    {
-        // Hide exes for every currently-active rule that opted into the fallback.
-        foreach (var rule in activeRules.Where(r => r.AllowHideExecutableFallback))
-        {
-            foreach (var entry in rule.BlockedApps.Where(a => Path.IsPathRooted(a) && !_processWatcher.IsClosing(a)))
-            {
-                try
-                {
-                    _exeHider.Hide(entry, rule.Id);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Could not hide executable {Path} for rule {Rule}", entry, rule.Name);
-                }
-            }
-        }
+    private long _nextWatcherStart;
 
-        // Restore exes for any rule that opted in but is no longer active.
-        foreach (var rule in allRules.Where(r => r.AllowHideExecutableFallback && !activeRuleIds.Contains(r.Id)))
+    /// <summary>WMI may not be ready yet when Windows starts. Until it is, apps are still closed, only
+    /// up to two seconds later.</summary>
+    private void StartWatcher()
+    {
+        if (Environment.TickCount64 < _nextWatcherStart) return;
+        _nextWatcherStart = Environment.TickCount64 + 30_000;
+        try
         {
-            try
-            {
-                _exeHider.RestoreAllForRule(rule.Id);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Could not restore executables for rule {Rule}", rule.Name);
-            }
+            _processWatcher.Start();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not watch new processes; trying again later.");
+        }
+    }
+
+    /// <summary>Only the installed Tarkyz.exe may send requests: its folder is protected by Windows,
+    /// so another program cannot take its place. (Run from a development folder, anything goes.)</summary>
+    private static bool IsTarkyzApp(int processId)
+    {
+        var app = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "App", "Tarkyz.exe"));
+        if (!File.Exists(app)) return true;
+        try
+        {
+            using var process = Process.GetProcessById(processId);
+            return string.Equals(process.MainModule?.FileName, app, StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private bool _clockTrusted = true;
+    private long _lastWatchdogCheck;
+
+    /// <summary>The watchdog restarts this service; while a strict rule is locked, the reverse holds too.
+    /// Installing and uninstalling disable both services first, so this never gets in their way.</summary>
+    private void KeepWatchdogRunning()
+    {
+        var now = Environment.TickCount64;
+        if (now - _lastWatchdogCheck < 10_000) return;
+        _lastWatchdogCheck = now;
+        try
+        {
+            using var watchdog = new System.ServiceProcess.ServiceController("TarkyzWatchdog");
+            if (watchdog.Status == System.ServiceProcess.ServiceControllerStatus.Stopped) watchdog.Start();
+        }
+        catch
+        {
+            // Not installed, or disabled by an administrator.
         }
     }
 
@@ -209,7 +245,7 @@ public class Worker : BackgroundService
     private void Shutdown()
     {
         _processWatcher.Dispose();
-        // Deliberately NOT clearing the hosts file or restoring exes on shutdown:
+        // Deliberately NOT clearing the hosts file on shutdown:
         // if the service crashes or the machine is restarting while a strict rule is
         // active, the block should stay in effect. The next enforcement tick after
         // restart will re-apply (or correctly lift) the right state from rules.json.
@@ -254,7 +290,7 @@ public class Worker : BackgroundService
             IpcCommand.GetPendingEmergencyUnlock when request.RuleId != null => new IpcMessage
             {
                 Command = request.Command,
-                EmergencyUnlock = _emergencyManager.GetPending(request.RuleId)
+                EmergencyUnlock = WithoutEarlyCode(_emergencyManager.GetPending(request.RuleId))
             },
 
             IpcCommand.ConfirmEmergencyUnlock when request.RuleId != null && request.Code != null =>
@@ -268,15 +304,30 @@ public class Worker : BackgroundService
 
     private IpcMessage HandleEmergencyRequest(string ruleId)
     {
+        // Not "just in case": only for a rule that is locked right now.
+        if (!_ruleEngine.GetAll().Any(r => r.Id == ruleId && RuleEngine.IsLocked(r)))
+            return new IpcMessage { Command = IpcCommand.RequestEmergencyUnlock, Success = false, ResultCode = "NotLocked" };
+
         var result = _emergencyManager.RequestUnlock(ruleId, _settings.Emergency, out var unlock);
         return new IpcMessage
         {
             Command = IpcCommand.RequestEmergencyUnlock,
             Success = result == EmergencyRequestResult.Started || result == EmergencyRequestResult.AlreadyPending,
             ResultCode = result.ToString(),
-            EmergencyUnlock = unlock
+            EmergencyUnlock = WithoutEarlyCode(unlock)
         };
     }
+
+    /// <summary>The code only leaves the service once the wait is over.</summary>
+    private static EmergencyUnlock? WithoutEarlyCode(EmergencyUnlock? unlock) =>
+        unlock == null || Clock.UtcNow >= unlock.CodeAvailableUtc
+            ? unlock
+            : new EmergencyUnlock
+            {
+                RuleId = unlock.RuleId,
+                RequestedUtc = unlock.RequestedUtc,
+                CodeAvailableUtc = unlock.CodeAvailableUtc
+            };
 
     private IpcMessage HandleEmergencyConfirm(string ruleId, string code)
     {

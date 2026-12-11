@@ -1,0 +1,12 @@
+<Project>
+  <!-- Les mêmes informations dans tous les fichiers compilés : la signature l'exige. -->
+  <PropertyGroup>
+    <Product>Tarkyz</Product>
+    <Company>Tarkyz</Company>
+    <Copyright>Licence MIT</Copyright>
+    <Version>0.2.0</Version>
+    <!-- Une bibliothèque avec une faille connue empêche la compilation. -->
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <WarningsAsErrors>$(WarningsAsErrors);NU1903;NU1904</WarningsAsErrors>
+  </PropertyGroup>
+</Project>

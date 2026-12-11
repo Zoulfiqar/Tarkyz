@@ -16,5 +16,15 @@ if errorlevel 1 (
     exit /b
 )
 
+echo Tarkyz va :
+echo   - installer deux services Windows qui appliquent tes blocages ;
+echo   - modifier le fichier hosts de Windows pour bloquer les sites ;
+echo   - fermer les applis que tu auras choisi de bloquer ;
+echo   - s'ouvrir a chaque demarrage de session.
+echo.
+echo Pour tout retirer : Parametres, Applications, Tarkyz, Desinstaller.
+echo Ferme cette fenetre pour annuler, ou appuie sur une touche pour installer.
+pause >nul
+
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0installer\install.ps1" -Prebuilt "%~dp0build"
 pause
