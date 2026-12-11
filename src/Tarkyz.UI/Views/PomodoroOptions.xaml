@@ -1,0 +1,74 @@
+<UserControl x:Class="Tarkyz.UI.Views.PomodoroOptions"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fx="clr-namespace:Tarkyz.UI.Controls"
+             PreviewKeyDown="OnPreviewKeyDown" FontFamily="{StaticResource SansFont}">
+    <fx:Glass Style="{StaticResource GlassPanel}" Background="{DynamicResource GlassTintStrong}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="28,24,28,12">
+                    <TextBlock Style="{StaticResource Text.Title}" fx:AsciiFx.DecodeText="> pomodoro" />
+
+                    <TextBlock Style="{StaticResource Text.Label}" Text="rythme" Margin="0,20,0,6" />
+                    <WrapPanel x:Name="PresetPanel" />
+
+                    <UniformGrid Columns="2" Margin="0,8,0,0">
+                        <StackPanel Margin="0,0,8,10">
+                            <TextBlock Style="{StaticResource Text.Label}" Text="focus (min)" Margin="0,0,0,4" />
+                            <TextBox x:Name="FocusBox" MaxLength="3" />
+                        </StackPanel>
+                        <StackPanel Margin="8,0,0,10">
+                            <TextBlock Style="{StaticResource Text.Label}" Text="pause (min)" Margin="0,0,0,4" />
+                            <TextBox x:Name="ShortBox" MaxLength="3" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,8,0">
+                            <TextBlock Style="{StaticResource Text.Label}" Text="longue pause (min)" Margin="0,0,0,4" />
+                            <TextBox x:Name="LongBox" MaxLength="3" />
+                        </StackPanel>
+                        <StackPanel Margin="8,0,0,0">
+                            <TextBlock Style="{StaticResource Text.Label}" Text="focus avant la longue pause" Margin="0,0,0,4" />
+                            <TextBox x:Name="CyclesBox" MaxLength="2" />
+                        </StackPanel>
+                    </UniformGrid>
+
+                    <TextBlock Style="{StaticResource Text.Label}" Text="bloquer pendant le focus" Margin="0,24,0,6" />
+                    <WrapPanel x:Name="RulePanel" />
+                    <TextBlock x:Name="StrictHint" Style="{StaticResource Text.Small}" Foreground="{DynamicResource Berry}" Visibility="Collapsed"
+                               Text="[■] Règle stricte : pas de pause pendant un focus, et le blocage tient jusqu'à la fin même si tu arrêtes le minuteur." />
+
+                    <TextBlock Style="{StaticResource Text.Label}" Text="enchaînement" Margin="0,24,0,8" />
+                    <CheckBox x:Name="AutoBreakBox" Style="{StaticResource AsciiSwitch}" Margin="0,0,0,8">
+                        <TextBlock Style="{StaticResource Text.Body}" Text="Lancer les pauses automatiquement" />
+                    </CheckBox>
+                    <CheckBox x:Name="AutoFocusBox" Style="{StaticResource AsciiSwitch}" Margin="0,0,0,8">
+                        <TextBlock Style="{StaticResource Text.Body}" Text="Relancer le focus après chaque pause" />
+                    </CheckBox>
+
+                    <TextBlock Style="{StaticResource Text.Label}" Text="me prévenir" Margin="0,16,0,8" />
+                    <CheckBox x:Name="SoundBox" Style="{StaticResource AsciiSwitch}" Margin="0,0,0,8">
+                        <TextBlock Style="{StaticResource Text.Body}" Text="Avec un son" />
+                    </CheckBox>
+                    <CheckBox x:Name="NotifyBox" Style="{StaticResource AsciiSwitch}">
+                        <TextBlock Style="{StaticResource Text.Body}" Text="Avec une notification Windows" />
+                    </CheckBox>
+                </StackPanel>
+            </ScrollViewer>
+
+            <Border Grid.Row="1" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="28,14">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="annuler" Margin="0,0,8,0" Click="OnCancelClick" />
+                        <Button Style="{StaticResource Btn.Primary}" Content="&gt; enregistrer" Click="OnSaveClick" />
+                    </StackPanel>
+                    <TextBlock x:Name="ErrorText" Style="{StaticResource Text.Small}" Foreground="{DynamicResource Berry}"
+                               VerticalAlignment="Center" Margin="0,0,16,0" />
+                </DockPanel>
+            </Border>
+        </Grid>
+    </fx:Glass>
+</UserControl>

@@ -1,0 +1,163 @@
+using System;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using Tarkyz.Core.Ipc;
+using Tarkyz.Core.Models;
+using Tarkyz.UI.Controls;
+
+namespace Tarkyz.UI.Views;
+
+/// <summary>
+/// The emergency flow, in three visible steps: request → wait (the meadow slowly lights up
+/// in sun while the countdown runs) → type the revealed code back.
+/// </summary>
+public partial class EmergencyUnlockWindow : Window
+{
+    private readonly BlockRule _rule;
+    private readonly DispatcherTimer _countdownTimer;
+    private EmergencyUnlock? _pending;
+    private bool _codeShown;
+
+    public EmergencyUnlockWindow(BlockRule rule)
+    {
+        InitializeComponent();
+        _rule = rule;
+
+        AsciiFx.SetDecodeText(HeaderText, $"> débloquer « {rule.Name} » ?");
+        RuleNameText.Text = "Cette règle est en Mode Strict et active. Un seul déblocage est possible par 24 h : " +
+                            "l'attente est là pour te laisser le temps d'y repenser.";
+        SetStep(1);
+
+        _countdownTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _countdownTimer.Tick += (_, _) => UpdateCountdown();
+        Closed += (_, _) => _countdownTimer.Stop();
+
+        Loaded += async (_, _) => await RefreshPendingAsync();
+    }
+
+    private async Task RefreshPendingAsync()
+    {
+        var response = await App.ServiceClient.SendAsync(new IpcMessage
+        {
+            Command = IpcCommand.GetPendingEmergencyUnlock,
+            RuleId = _rule.Id
+        });
+
+        if (response == null)
+        {
+            ShowStatus("Le service Tarkyz ne répond pas.");
+            return;
+        }
+
+        _pending = response.EmergencyUnlock;
+        if (_pending != null) StartWaiting();
+    }
+
+    private async void OnRequestClick(object sender, RoutedEventArgs e)
+    {
+        var response = await App.ServiceClient.SendAsync(new IpcMessage
+        {
+            Command = IpcCommand.RequestEmergencyUnlock,
+            RuleId = _rule.Id
+        });
+
+        if (response is not { Success: true, EmergencyUnlock: not null })
+        {
+            ShowStatus(response?.ResultCode switch
+            {
+                "DailyLimitReached" => "Tu as déjà utilisé ton déblocage d'urgence ces dernières 24 h.",
+                null => "Le service Tarkyz ne répond pas.",
+                _ => "Impossible de lancer le déblocage d'urgence."
+            });
+            return;
+        }
+
+        _pending = response.EmergencyUnlock;
+        StartWaiting();
+    }
+
+    private void StartWaiting()
+    {
+        RequestButton.Visibility = Visibility.Collapsed;
+        SetStep(2);
+        ShowStatus("Demande enregistrée. Tu peux fermer cette fenêtre : l'attente continue.");
+        _countdownTimer.Start();
+        UpdateCountdown();
+    }
+
+    private void UpdateCountdown()
+    {
+        if (_pending == null) return;
+
+        var total = _pending.CodeAvailableUtc - _pending.RequestedUtc;
+        var remaining = _pending.CodeAvailableUtc - DateTime.UtcNow;
+        var progress = total.TotalSeconds <= 0 ? 1 : 1 - remaining.TotalSeconds / total.TotalSeconds;
+
+        WaitField.Glow = Math.Clamp(progress, 0, 1);
+        ProgressText.Text = AsciiFx.ProgressBar(progress, 20);
+
+        if (remaining > TimeSpan.Zero)
+        {
+            CountdownText.Text = remaining.ToString(@"mm\:ss");
+            return;
+        }
+
+        _countdownTimer.Stop();
+        CountdownText.Text = "00:00";
+        if (_codeShown) return;
+        _codeShown = true;
+
+        SetStep(3);
+        WaitField.Particles = AsciiParticles.Fireflies;
+        ShowStatus("L'attente est terminée.");
+        AsciiFx.SetDecodeText(RevealedCodeText, _pending.Code);
+        CodeEntryPanel.Visibility = Visibility.Visible;
+        CodeBox.Focus();
+    }
+
+    private async void OnConfirmClick(object sender, RoutedEventArgs e)
+    {
+        var response = await App.ServiceClient.SendAsync(new IpcMessage
+        {
+            Command = IpcCommand.ConfirmEmergencyUnlock,
+            RuleId = _rule.Id,
+            Code = CodeBox.Text.Trim()
+        });
+
+        if (response is { Success: true })
+        {
+            DialogResult = true;
+            Close();
+            return;
+        }
+
+        ShowStatus(response?.ResultCode switch
+        {
+            "WrongCode" => "Ce n'est pas le bon code. Retape-le exactement.",
+            "NotReady" => "L'attente n'est pas encore terminée.",
+            "AlreadyConsumed" => "Ce déblocage a déjà été utilisé.",
+            "NoPendingRequest" => "Aucune demande en cours pour cette règle.",
+            null => "Le service Tarkyz ne répond pas.",
+            _ => "Impossible de confirmer le déblocage."
+        });
+    }
+
+    /// <summary>[x] done, [>] current, [ ] to come.</summary>
+    private void SetStep(int current)
+    {
+        Mark(Step1, "1. demander le déblocage", 1, current);
+        Mark(Step2, "2. attendre", 2, current);
+        Mark(Step3, "3. retaper le code", 3, current);
+    }
+
+    private static void Mark(TextBlock step, string label, int index, int current)
+    {
+        step.Text = (index < current ? "[x] " : index == current ? "[>] " : "[ ] ") + label;
+        step.SetResourceReference(TextBlock.ForegroundProperty,
+            index < current ? "Moss" : index == current ? "Ink" : "InkMuted");
+    }
+
+    private void ShowStatus(string message) => AsciiFx.SetTypeText(StatusText, message);
+}

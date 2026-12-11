@@ -1,0 +1,18 @@
+<Window x:Class="Tarkyz.UI.Views.ClosingWarningWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Tarkyz" Width="380" SizeToContent="Height"
+        WindowStyle="None" ResizeMode="NoResize" Topmost="True" ShowActivated="False" ShowInTaskbar="False"
+        Background="{DynamicResource PaperRaised}" FontFamily="{StaticResource SansFont}">
+    <Border BorderBrush="{DynamicResource Berry}" BorderThickness="1" Padding="18,16">
+        <StackPanel>
+            <TextBlock x:Name="TitleText" Style="{StaticResource Text.Heading}" Foreground="{DynamicResource Berry}" TextWrapping="Wrap" />
+            <TextBlock x:Name="BodyText" Style="{StaticResource Text.Body}" TextWrapping="Wrap" Margin="0,6,0,0" />
+            <TextBlock x:Name="BarText" Style="{StaticResource Text.Label}" Foreground="{DynamicResource Berry}" Margin="0,10,0,0" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+                <Button Content="compris" Margin="0,0,8,0" Click="OnDismissClick" />
+                <Button Style="{StaticResource Btn.Primary}" Content="&gt; fermer maintenant" Click="OnCloseNowClick" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

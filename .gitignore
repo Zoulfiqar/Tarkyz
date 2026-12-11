@@ -1,0 +1,15 @@
+# Seul Tarkyz part en ligne : tout le reste du dossier est ignoré par défaut
+# (image Windows, partage de la VM, autres projets...).
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/Tarkyz.sln
+!/src/
+!/installer/
+
+# Fichiers générés par la compilation ou l'éditeur
+bin/
+obj/
+.vs/
+*.user

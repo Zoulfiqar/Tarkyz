@@ -1,0 +1,87 @@
+<UserControl x:Class="Tarkyz.UI.Views.SidebarPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fx="clr-namespace:Tarkyz.UI.Controls">
+    <UserControl.Resources>
+        <Style x:Key="Side.Title" TargetType="TextBlock" BasedOn="{StaticResource Text.Label}">
+            <Setter Property="Foreground" Value="{DynamicResource OnForestMuted}" />
+            <Setter Property="Margin" Value="2,0,0,6" />
+        </Style>
+        <Style x:Key="Side.Small" TargetType="TextBlock" BasedOn="{StaticResource Text.Small}">
+            <Setter Property="Foreground" Value="{DynamicResource OnForestMuted}" />
+        </Style>
+        <Style x:Key="Side.Box" TargetType="Border">
+            <Setter Property="Background" Value="#18FFFFFF" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="12,10" />
+            <Setter Property="Margin" Value="0,0,0,16" />
+        </Style>
+        <Style x:Key="Side.Button" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Foreground" Value="{DynamicResource OnForest}" />
+            <Setter Property="BorderBrush" Value="#44FFFFFF" />
+            <Setter Property="Padding" Value="4,5" />
+            <Setter Property="fx:AsciiFx.HoverArrow" Value="False" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#2EFFFFFF" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <!-- Maintenant : l'heure, ou le compte à rebours du blocage en cours. -->
+        <TextBlock Style="{StaticResource Side.Title}" Text="◉ maintenant" />
+        <Border Style="{StaticResource Side.Box}">
+            <StackPanel>
+                <TextBlock x:Name="ClockText" Style="{StaticResource Text.Display}" FontSize="32"
+                           Foreground="{DynamicResource OnForest}" />
+                <TextBlock x:Name="StateText" Style="{StaticResource Text.Label}" Foreground="{DynamicResource FieldTipOnForest}"
+                           TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="BarText" Style="{StaticResource Text.Label}" Foreground="{DynamicResource Sun}"
+                           Margin="0,6,0,0" Visibility="Collapsed" />
+            </StackPanel>
+        </Border>
+
+        <!-- Temps d'écran du jour -->
+        <TextBlock Style="{StaticResource Side.Title}" Text="▣ temps d'écran" />
+        <Border Style="{StaticResource Side.Box}" ToolTip="Compté sur ce PC seulement, quand tu l'utilises. Rien n'est envoyé.">
+            <StackPanel>
+                <TextBlock x:Name="ScreenTotalText" Style="{StaticResource Text.Title}" Foreground="{DynamicResource OnForest}" />
+                <TextBlock x:Name="ScreenCompareText" Style="{StaticResource Side.Small}" />
+                <TextBlock x:Name="ScreenGoalText" Style="{StaticResource Text.Label}" Foreground="{DynamicResource Sun}"
+                           Margin="0,6,0,0" Visibility="Collapsed" />
+                <TextBlock x:Name="ScreenAppsText" Style="{StaticResource Text.Label}" FontSize="11" LineHeight="16"
+                           Foreground="{DynamicResource FieldTipOnForest}" Margin="0,8,0,0" Visibility="Collapsed" />
+            </StackPanel>
+        </Border>
+
+        <!-- Pomodoro -->
+        <TextBlock Style="{StaticResource Side.Title}" Text="◔ pomodoro" />
+        <Border Style="{StaticResource Side.Box}">
+            <StackPanel>
+                <Button x:Name="RhythmButton" Style="{StaticResource Side.Button}" BorderThickness="0" Padding="0,2"
+                        HorizontalAlignment="Left" Click="OnNextRhythmClick" ToolTip="Changer de rythme" />
+                <TextBlock x:Name="PomodoroRuleText" Style="{StaticResource Side.Small}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                <UniformGrid Rows="1" Margin="-3,8,-3,0">
+                    <Button x:Name="PlayButton" Style="{StaticResource Side.Button}" Margin="3,0" Click="OnPlayClick" />
+                    <Button x:Name="SkipButton" Style="{StaticResource Side.Button}" Content="passer" Margin="3,0" Click="OnSkipClick" />
+                    <Button x:Name="StopButton" Style="{StaticResource Side.Button}" Content="stop" Margin="3,0" Click="OnStopClick" />
+                    <Button x:Name="OptionsButton" Style="{StaticResource Side.Button}" Content="options" Margin="3,0" Click="OnOptionsClick" />
+                </UniformGrid>
+                <TextBlock x:Name="DoneText" Style="{StaticResource Text.Label}" Foreground="{DynamicResource Sun}" Margin="0,8,0,0" />
+            </StackPanel>
+        </Border>
+
+        <!-- Ma semaine -->
+        <TextBlock Style="{StaticResource Side.Title}" Text="◷ ma semaine" />
+        <Border Style="{StaticResource Side.Box}">
+            <StackPanel>
+                <UniformGrid x:Name="WeekGrid" Rows="1" />
+                <TextBlock x:Name="NextText" Style="{StaticResource Side.Small}" Margin="0,8,0,0" />
+            </StackPanel>
+        </Border>
+
+        <TextBlock x:Name="WatchText" Style="{StaticResource Side.Small}" Margin="2,-6,0,4" />
+    </StackPanel>
+</UserControl>

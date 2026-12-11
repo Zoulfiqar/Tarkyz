@@ -1,0 +1,237 @@
+<Window x:Class="Tarkyz.UI.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:fx="clr-namespace:Tarkyz.UI.Controls"
+        xmlns:views="clr-namespace:Tarkyz.UI.Views"
+        Title="Tarkyz" Height="760" Width="1060" MinHeight="520" MinWidth="820"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource Paper}"
+        FontFamily="{StaticResource SansFont}">
+    <!-- Plus de barre Windows : le décor occupe toute la fenêtre. Le haut sert à la déplacer. -->
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="46" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1"
+                      CornerRadius="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+    <Grid x:Name="Root">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="256" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- ===== Décor : paysage vivant en ASCII, plein cadre (vue floutée à travers le verre) ===== -->
+        <Grid x:Name="Scene" Grid.ColumnSpan="2" ClipToBounds="True">
+            <fx:LivingScene x:Name="Meadow" />
+        </Grid>
+
+        <!-- ===== Barre latérale en verre vert forêt ===== -->
+        <fx:Glass Grid.Column="0" Margin="12,12,0,12" Style="{StaticResource GlassPanel}"
+                  Background="{DynamicResource GlassForest}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="1" Margin="20,14,20,0">
+                    <TextBlock Style="{StaticResource Text.Display}" Foreground="{DynamicResource OnForest}"
+                               fx:AsciiFx.DecodeText="tarkyz" />
+                    <TextBlock x:Name="TaglineText" Style="{StaticResource Text.Label}" Foreground="{DynamicResource OnForestMuted}"
+                               Text="le calme, verrouillé" Margin="2,2,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+
+                <ScrollViewer Grid.Row="3" Margin="12,20,12,0" VerticalScrollBarVisibility="Hidden" Focusable="False">
+                    <views:SidebarPanel x:Name="Sidebar" />
+                </ScrollViewer>
+
+                <StackPanel Grid.Row="4" Margin="10,10,10,12">
+                    <Button Style="{StaticResource Btn.Nav}" Click="OnProfileClick"
+                            Foreground="{DynamicResource OnForestMuted}" Content="◇ mon profil" ToolTip="Prénom, objectifs, règles proposées" />
+                    <Button x:Name="SceneButton" Style="{StaticResource Btn.Nav}" Click="OnNextSceneClick"
+                            Foreground="{DynamicResource OnForestMuted}" ToolTip="Changer de décor" />
+                    <Button x:Name="ThemeButton" Style="{StaticResource Btn.Nav}" Click="OnToggleThemeClick"
+                            Foreground="{DynamicResource OnForestMuted}" Content="◐ thème : clairière" />
+                    <TextBlock x:Name="ServiceGlyph" Margin="10,8,0,0" FontFamily="{StaticResource MonoFont}" FontSize="12"
+                               Foreground="{DynamicResource OnForestMuted}" Text="(…) connexion au service" />
+                </StackPanel>
+            </Grid>
+        </fx:Glass>
+
+        <!-- ===== Zone principale ===== -->
+        <Grid Grid.Column="1" Margin="20,50,20,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <fx:Glass Grid.Row="0" Style="{StaticResource GlassPanel}" Margin="0,0,0,12" Padding="20,16">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="↻" ToolTip="Rafraîchir" Margin="0,0,8,0" Padding="10,6" Click="OnRefreshClick"
+                            fx:AsciiFx.HoverArrow="False" />
+                    <Button Style="{StaticResource Btn.Primary}" Content="+ nouvelle règle" Click="OnAddRuleClick" />
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock x:Name="GreetingText" Style="{StaticResource Text.Title}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="SubtitleText" Style="{StaticResource Text.Label}" Margin="0,4,0,0" />
+                </StackPanel>
+            </DockPanel>
+            </fx:Glass>
+
+            <Border x:Name="ServiceBanner" Grid.Row="1" Background="{DynamicResource BerryTint}" CornerRadius="2"
+                    Padding="14,10" Margin="0,0,0,16" Visibility="Collapsed">
+                <TextBlock x:Name="ServiceStatusText" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Berry}" />
+            </Border>
+
+            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="0,0,0,24">
+                <ItemsControl x:Name="RulesList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <fx:Glass x:Name="Card" Style="{StaticResource GlassPanel}" Margin="0,0,0,10">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+
+                                    <!-- Mode Strict : quelques feuilles tombent au-dessus de la carte. -->
+                                    <fx:AsciiField x:Name="LeafStrip" Grid.Row="0" Height="26" FontSize="11"
+                                                   Density="0" Particles="Leaves" Wind="0.2"
+                                                   ParticleBrush="{DynamicResource Berry}" Visibility="Collapsed" />
+
+                                    <StackPanel Grid.Row="1" Margin="16,14,16,14">
+                                        <DockPanel Margin="0,0,0,10">
+                                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource Text.Label}"
+                                                       Text="{Binding RemainingText}" VerticalAlignment="Center" />
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Style="{StaticResource Text.Heading}" Text="{Binding Name}" VerticalAlignment="Center" />
+                                                <Border x:Name="StatusChip" Style="{StaticResource Chip}" Margin="12,0,0,0">
+                                                    <TextBlock x:Name="StatusText" Style="{StaticResource Chip.Text}"
+                                                               Foreground="{DynamicResource Moss}"
+                                                               fx:AsciiFx.FrameMilliseconds="1100"
+                                                               fx:AsciiFx.Frames="{Binding StatusFrames}" />
+                                                </Border>
+                                            </StackPanel>
+                                        </DockPanel>
+
+                                        <ItemsControl ItemsSource="{Binding Tags}" Margin="0,0,0,2">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Style="{StaticResource Chip}">
+                                                        <TextBlock Style="{StaticResource Chip.Text}" Text="{Binding}" />
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <TextBlock Style="{StaticResource Text.Label}" Foreground="{DynamicResource SunInk}"
+                                                   Text="{Binding FocusBarText}" Margin="0,0,0,10"
+                                                   Visibility="{Binding InFocusSession, Converter={StaticResource BoolToVis}}" />
+
+                                        <TextBlock Style="{StaticResource Text.Label}" Text="{Binding LimitBarText}" Margin="0,0,0,10"
+                                                   Visibility="{Binding HasLimit, Converter={StaticResource BoolToVis}}" />
+
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                                <Button Content="&gt; lancer une session" Margin="8,0,0,0" Tag="{Binding}"
+                                                        Click="OnStartSessionClick"
+                                                        Visibility="{Binding CanStartSession, Converter={StaticResource BoolToVis}}" />
+                                                <Button Content="{Binding EditLabel}" Margin="8,0,0,0" Tag="{Binding}"
+                                                        Click="OnEditRuleClick" />
+                                                <Button Style="{StaticResource Btn.Danger}" Content="× supprimer" Margin="8,0,0,0"
+                                                        Tag="{Binding}" Click="OnDeleteRuleClick"
+                                                        Visibility="{Binding CanDelete, Converter={StaticResource BoolToVis}}" />
+                                                <Button Style="{StaticResource Btn.Danger}" Content="[!] urgence" Margin="8,0,0,0"
+                                                        Tag="{Binding}" Click="OnEmergencyClick"
+                                                        Visibility="{Binding CanRequestEmergency, Converter={StaticResource BoolToVis}}" />
+                                            </StackPanel>
+                                            <TextBlock Style="{StaticResource Text.Label}" Text="{Binding ScheduleText}"
+                                                       VerticalAlignment="Center" />
+                                        </DockPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </fx:Glass>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding StatusKind}" Value="strict">
+                                    <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Berry}" />
+                                    <Setter TargetName="StatusChip" Property="Background" Value="{DynamicResource BerryTint}" />
+                                    <Setter TargetName="StatusText" Property="Foreground" Value="{DynamicResource Berry}" />
+                                    <Setter TargetName="LeafStrip" Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding StatusKind}" Value="inactive">
+                                    <Setter TargetName="StatusChip" Property="Background" Value="Transparent" />
+                                    <Setter TargetName="StatusChip" Property="BorderBrush" Value="{DynamicResource Line}" />
+                                    <Setter TargetName="StatusChip" Property="BorderThickness" Value="1" />
+                                    <Setter TargetName="StatusText" Property="Foreground" Value="{DynamicResource InkMuted}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding StatusKind}" Value="disabled">
+                                    <Setter TargetName="StatusChip" Property="Background" Value="Transparent" />
+                                    <Setter TargetName="StatusChip" Property="BorderBrush" Value="{DynamicResource Line}" />
+                                    <Setter TargetName="StatusChip" Property="BorderThickness" Value="1" />
+                                    <Setter TargetName="StatusText" Property="Foreground" Value="{DynamicResource InkMuted}" />
+                                    <Setter TargetName="StatusText" Property="TextDecorations" Value="Strikethrough" />
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <!-- État vide : une invitation dans la prairie. Le texte reste sur fond uni. -->
+            <fx:Glass x:Name="EmptyState" Grid.Row="2" Style="{StaticResource GlassPanel}" Padding="28"
+                      VerticalAlignment="Center" HorizontalAlignment="Center" Width="420" Visibility="Collapsed" Margin="0,0,0,60">
+            <StackPanel>
+                <TextBlock Style="{StaticResource Text.Heading}" Margin="0,0,0,6" HorizontalAlignment="Center"
+                           fx:AsciiFx.DecodeText="Plante ta première règle." />
+                <TextBlock Style="{StaticResource Text.Small}" TextAlignment="Center"
+                           Text="Une règle bloque des apps et des sites, tout le temps ou selon un planning." />
+                <Button Content="+ créer une règle" HorizontalAlignment="Center" Margin="0,16,0,0" Click="OnAddRuleClick" />
+            </StackPanel>
+            </fx:Glass>
+        </Grid>
+
+        <!-- Éditeur de règle, dans la fenêtre : un panneau de verre glisse par-dessus la liste. -->
+        <Grid x:Name="EditorLayer" Grid.ColumnSpan="2" Visibility="Collapsed" Background="{DynamicResource Scrim}"
+              KeyboardNavigation.TabNavigation="Cycle">
+            <ContentControl x:Name="EditorHost" HorizontalAlignment="Right" Width="560" Margin="12,50,20,12" Focusable="False"
+                            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                <ContentControl.RenderTransform>
+                    <TranslateTransform x:Name="EditorSlide" />
+                </ContentControl.RenderTransform>
+            </ContentControl>
+        </Grid>
+
+        <!-- Premières questions, puis « mon profil ». -->
+        <Grid x:Name="WelcomeLayer" Grid.ColumnSpan="2" Visibility="Collapsed" Background="{DynamicResource Scrim}"
+              KeyboardNavigation.TabNavigation="Cycle">
+            <ContentControl x:Name="WelcomeHost" MaxWidth="660" MaxHeight="600" Margin="20,54,20,20" Focusable="False"
+                            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+        </Grid>
+
+        <!-- Réduire / agrandir / fermer, dans une petite barre de verre au-dessus de tout. -->
+        <fx:Glass Grid.Column="1" Style="{StaticResource GlassPanel}" HorizontalAlignment="Right" VerticalAlignment="Top"
+                  Margin="0,9,20,0" Padding="2" WindowChrome.IsHitTestVisibleInChrome="True">
+            <StackPanel Orientation="Horizontal">
+                <Button Style="{StaticResource Btn.Window}" Content="─" ToolTip="Réduire"
+                        AutomationProperties.Name="Réduire" Click="OnMinimizeClick" />
+                <Button x:Name="MaximizeButton" Style="{StaticResource Btn.Window}" Content="□" ToolTip="Agrandir"
+                        AutomationProperties.Name="Agrandir" Click="OnMaximizeClick" />
+                <Button Style="{StaticResource Btn.WindowClose}" Content="×" ToolTip="Fermer (Tarkyz reste près de l'horloge)"
+                        AutomationProperties.Name="Fermer" Click="OnCloseClick" />
+            </StackPanel>
+        </fx:Glass>
+
+        <!-- Voile ASCII ░▒▓ pendant le changement de thème. -->
+        <TextBlock x:Name="ThemeVeil" Grid.ColumnSpan="2" IsHitTestVisible="False" Visibility="Collapsed"
+                   FontFamily="{StaticResource MonoFont}" FontSize="12" LineHeight="14" LineStackingStrategy="BlockLineHeight"
+                   Foreground="{DynamicResource Moss}" TextWrapping="NoWrap" />
+    </Grid>
+</Window>

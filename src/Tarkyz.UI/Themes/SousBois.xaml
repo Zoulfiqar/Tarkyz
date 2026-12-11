@@ -1,0 +1,30 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Thème sombre « Sous-bois » : voir la charte graphique Tarkyz. -->
+    <SolidColorBrush x:Key="Paper" Color="#14170F" />
+    <SolidColorBrush x:Key="PaperRaised" Color="#1C2016" />
+    <SolidColorBrush x:Key="Ink" Color="#E6E4D3" />
+    <SolidColorBrush x:Key="InkMuted" Color="#A3A891" />
+    <SolidColorBrush x:Key="Line" Color="#343A2B" />
+    <SolidColorBrush x:Key="Moss" Color="#8FBF6A" />
+    <SolidColorBrush x:Key="MossTint" Color="#243320" />
+    <SolidColorBrush x:Key="Forest" Color="#34502C" />
+    <SolidColorBrush x:Key="Bark" Color="#C49A6C" />
+    <SolidColorBrush x:Key="Sun" Color="#E6B862" />
+    <SolidColorBrush x:Key="SunInk" Color="#E6B862" />
+    <SolidColorBrush x:Key="Berry" Color="#E07A6C" />
+    <SolidColorBrush x:Key="BerryTint" Color="#3A1D1A" />
+
+    <!-- Verre : teinte translucide posée sur le décor flouté. -->
+    <SolidColorBrush x:Key="GlassTint" Color="#A81C2016" />
+    <SolidColorBrush x:Key="GlassTintStrong" Color="#DC1C2016" />
+    <SolidColorBrush x:Key="GlassForest" Color="#C81F331A" />
+    <SolidColorBrush x:Key="GlassEdge" Color="#38FFFFFF" />
+    <SolidColorBrush x:Key="Scrim" Color="#8A050804" />
+
+
+    <SolidColorBrush x:Key="OnForest" Color="#F3EFE3" />
+    <SolidColorBrush x:Key="OnForestMuted" Color="#C2CCB2" />
+    <SolidColorBrush x:Key="FieldOnForest" Color="#6F9A5A" />
+    <SolidColorBrush x:Key="FieldTipOnForest" Color="#B5DB94" />
+</ResourceDictionary>

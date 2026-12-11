@@ -1,0 +1,232 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using Tarkyz.Core.Models;
+using Tarkyz.UI.Controls;
+using Tarkyz.UI.ViewModels;
+
+namespace Tarkyz.UI.Views;
+
+/// <summary>The sidebar's panels: what is blocked now, quick focus, the week, and totals.</summary>
+public partial class SidebarPanel : UserControl
+{
+    private static readonly (DayOfWeek Day, string Letter, string Name)[] Week =
+    {
+        (DayOfWeek.Monday, "L", "lundi"), (DayOfWeek.Tuesday, "M", "mardi"), (DayOfWeek.Wednesday, "M", "mercredi"),
+        (DayOfWeek.Thursday, "J", "jeudi"), (DayOfWeek.Friday, "V", "vendredi"), (DayOfWeek.Saturday, "S", "samedi"),
+        (DayOfWeek.Sunday, "D", "dimanche")
+    };
+
+    private IReadOnlyList<RuleCardViewModel> _rules = Array.Empty<RuleCardViewModel>();
+    private DayOfWeek _shownDay;
+
+    /// <summary>The user pressed start (or resume): the window confirms first if the rule is strict.</summary>
+    public event Action? PomodoroStartRequested;
+
+    public event Action? PomodoroOptionsRequested;
+
+    public SidebarPanel()
+    {
+        InitializeComponent();
+        Pomodoro.Changed += ShowPomodoro;
+        Profile.Changed += ShowScreenTime;
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        timer.Tick += (_, _) =>
+        {
+            ShowNow();
+            if (DateTime.Now.DayOfWeek != _shownDay) ShowWeek();
+        };
+        IsVisibleChanged += (_, _) =>
+        {
+            timer.IsEnabled = IsVisible;
+            if (IsVisible) SetRules(_rules);
+        };
+    }
+
+    public void SetRules(IReadOnlyList<RuleCardViewModel> rules)
+    {
+        _rules = rules;
+        ShowPomodoro();
+        ShowWeek();
+
+        var enabled = _rules.Where(r => r.Rule.Enabled).Select(r => r.Rule).ToList();
+        var apps = enabled.SelectMany(r => r.BlockedApps).Select(a => Path.GetFileName(a))
+            .Distinct(StringComparer.OrdinalIgnoreCase).Count();
+        var sites = enabled.SelectMany(r => r.BlockedDomains).Distinct().Count();
+        WatchText.Text = $"■ {apps} appli{(apps > 1 ? "s" : "")} et {sites} site{(sites > 1 ? "s" : "")} dans tes règles";
+        ShowScreenTime();
+    }
+
+    // ---------- screen time ----------
+
+    private void ShowScreenTime()
+    {
+        var total = ScreenTime.TotalOn(DateTime.Today);
+        ScreenTotalText.Text = Duration(total);
+
+        var yesterday = DateTime.Today.AddDays(-1);
+        ScreenCompareText.Text = ScreenTime.HasDataOn(yesterday)
+            ? $"aujourd'hui · hier : {Duration(ScreenTime.TotalOn(yesterday))}"
+            : "aujourd'hui";
+
+        var target = Profile.Current.TargetHours;
+        ScreenGoalText.Visibility = target > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (target > 0)
+        {
+            var over = total - TimeSpan.FromHours(target);
+            ScreenGoalText.Text = over.TotalMinutes >= 1
+                ? $"limite de {target:0} h dépassée de {Duration(over)}"
+                : AsciiFx.ProgressBar(total.TotalHours / target, 14) + $" sur {target:0} h";
+            ScreenGoalText.TextWrapping = TextWrapping.Wrap;
+        }
+
+        var top = ScreenTime.TopApps(DateTime.Today, 3).Where(a => a.Time.TotalMinutes >= 1).ToList();
+        ScreenAppsText.Visibility = top.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (top.Count == 0) return;
+
+        var longest = top[0].Time.TotalSeconds;
+        ScreenAppsText.Text = string.Join("\n", top.Select(a =>
+        {
+            var name = a.App.Length > 11 ? a.App[..10] + "…" : a.App;
+            var cells = Math.Max(1, (int)Math.Round(6 * a.Time.TotalSeconds / longest));
+            return name.PadRight(11) + " " + (new string('#', cells) + new string('·', 6 - cells)) + " " + Duration(a.Time).PadLeft(7);
+        }));
+    }
+
+    private static string Duration(TimeSpan t) =>
+        t.TotalMinutes < 1 ? "0 min"
+        : t.TotalHours < 1 ? $"{(int)t.TotalMinutes} min"
+        : $"{(int)t.TotalHours} h {t.Minutes:00}";
+
+    private void ShowNow()
+    {
+        if (Pomodoro.Phase != PomodoroPhase.Idle)
+        {
+            var remaining = Pomodoro.Remaining;
+            ClockText.Text = $"{(int)remaining.TotalMinutes:00}:{remaining.Seconds:00}";
+            StateText.Text = Pomodoro.PhaseName(Pomodoro.Phase) + (Pomodoro.Running ? string.Empty : " · en attente");
+            BarText.Visibility = Visibility.Visible;
+            BarText.Text = AsciiFx.ProgressBar(Pomodoro.Progress, 20);
+            return;
+        }
+
+        var active = _rules.Where(r => r.IsActiveNow).ToList();
+        // The block that lasts longest tells when things are free again.
+        var main = active.OrderByDescending(r => r.ActiveUntilLocal() ?? DateTime.MaxValue).FirstOrDefault();
+
+        if (main == null)
+        {
+            ClockText.Text = DateTime.Now.ToString("HH:mm");
+            StateText.Text = "aucun blocage en cours";
+            BarText.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var others = active.Count > 1 ? $" +{active.Count - 1}" : string.Empty;
+        StateText.Text = (main.IsLocked ? "[■] " : "(●) ") + main.Name + others;
+
+        if (main.ActiveUntilLocal() is { } end)
+        {
+            var left = end - DateTime.Now;
+            if (left < TimeSpan.Zero) left = TimeSpan.Zero;
+            ClockText.Text = left.TotalHours >= 1
+                ? $"{(int)left.TotalHours}:{left.Minutes:00}:{left.Seconds:00}"
+                : $"{left.Minutes:00}:{left.Seconds:00}";
+        }
+        else
+        {
+            ClockText.Text = DateTime.Now.ToString("HH:mm");
+        }
+
+        BarText.Visibility = main.InFocusSession ? Visibility.Visible : Visibility.Collapsed;
+        if (main.InFocusSession) BarText.Text = AsciiFx.ProgressBar(main.FocusProgress, 20);
+    }
+
+    // ---------- pomodoro ----------
+
+    private void ShowPomodoro()
+    {
+        var s = Pomodoro.Settings;
+        var idle = Pomodoro.Phase == PomodoroPhase.Idle;
+
+        RhythmButton.Content = $"{Pomodoro.PresetName} {s.Focus}/{s.ShortBreak}" + (idle ? "  ▸" : string.Empty);
+        RhythmButton.IsHitTestVisible = idle; // the rhythm does not change mid-way
+        PomodoroRuleText.Text = Pomodoro.Rule is { } rule
+            ? $"bloque : {(rule.StrictMode ? "[■] " : string.Empty)}{rule.Name}"
+            : "sans blocage (voir options)";
+
+        PlayButton.Content = Pomodoro.Running ? "pause" : idle ? "> démarrer" : "reprendre";
+        PlayButton.IsEnabled = !Pomodoro.Running || Pomodoro.CanPause;
+        SkipButton.Visibility = StopButton.Visibility = idle ? Visibility.Collapsed : Visibility.Visible;
+        OptionsButton.Visibility = idle ? Visibility.Visible : Visibility.Collapsed;
+
+        var done = Pomodoro.DoneToday;
+        DoneText.Text = done == 0 ? "○ aucun aujourd'hui" : new string('●', Math.Min(done, 12)) + $" {done} aujourd'hui";
+        ShowNow();
+    }
+
+    private void OnNextRhythmClick(object sender, RoutedEventArgs e)
+    {
+        var index = Array.FindIndex(Pomodoro.Presets, p => p.Name == Pomodoro.PresetName);
+        Pomodoro.UsePreset((index + 1) % Pomodoro.Presets.Length);
+    }
+
+    private void OnPlayClick(object sender, RoutedEventArgs e)
+    {
+        if (Pomodoro.Running) Pomodoro.Pause();
+        else PomodoroStartRequested?.Invoke();
+    }
+
+    private void OnSkipClick(object sender, RoutedEventArgs e) => Pomodoro.Skip();
+
+    private void OnStopClick(object sender, RoutedEventArgs e) => Pomodoro.Stop();
+
+    private void OnOptionsClick(object sender, RoutedEventArgs e) => PomodoroOptionsRequested?.Invoke();
+
+    // ---------- week ----------
+
+    private void ShowWeek()
+    {
+        var now = DateTime.Now;
+        _shownDay = now.DayOfWeek;
+        var planned = _rules.Where(r => r.Rule is { Enabled: true, Schedule.Days.Count: > 0 }).ToList();
+
+        WeekGrid.Children.Clear();
+        foreach (var (day, letter, name) in Week)
+        {
+            var count = planned.Count(r => r.Rule.Schedule!.Days.Contains(day));
+            var cell = new TextBlock
+            {
+                Text = letter + "\n" + (count > 0 ? "■" : "·"),
+                TextAlignment = TextAlignment.Center,
+                ToolTip = count == 0 ? $"{name} : rien de prévu" : $"{name} : {count} blocage{(count > 1 ? "s" : "")} prévu{(count > 1 ? "s" : "")}"
+            };
+            cell.SetResourceReference(StyleProperty, "Text.Label");
+            cell.SetResourceReference(TextBlock.ForegroundProperty,
+                day == now.DayOfWeek ? "Sun" : count > 0 ? "OnForest" : "OnForestMuted");
+            WeekGrid.Children.Add(cell);
+        }
+
+        var next = planned
+            .SelectMany(r => Enumerable.Range(0, 8)
+                .Select(d => now.Date.AddDays(d))
+                .Where(date => r.Rule.Schedule!.Days.Contains(date.DayOfWeek))
+                .Select(date => (r.Name, Start: date + r.Rule.Schedule!.StartTime)))
+            .Where(x => x.Start > now)
+            .OrderBy(x => x.Start)
+            .FirstOrDefault();
+
+        if (next.Name == null)
+        {
+            NextText.Text = "Aucun blocage planifié.";
+            return;
+        }
+        var days = (next.Start.Date - now.Date).Days;
+        var when = days == 0 ? "aujourd'hui" : days == 1 ? "demain" : Week.First(w => w.Day == next.Start.DayOfWeek).Name;
+        NextText.Text = $"À venir : {next.Name}, {when} à {next.Start:HH\\:mm}";
+    }
+}

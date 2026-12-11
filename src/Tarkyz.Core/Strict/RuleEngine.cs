@@ -1,0 +1,202 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.IO;
+using System.Runtime.CompilerServices;
+using Tarkyz.Core.Models;
+using Tarkyz.Core.Storage;
+
+namespace Tarkyz.Core.Strict;
+
+public enum RuleMutationResult
+{
+    Success,
+    DeniedStrictModeActive,
+    NotFound
+}
+
+/// <summary>
+/// Owns rule CRUD and enforces the Strict Mode guarantee: while a rule with StrictMode=true
+/// is currently active (manual session or schedule window), it cannot be disabled, deleted,
+/// or have its StrictMode/BlockedApps/BlockedDomains/Schedule weakened - except through the
+/// EmergencyManager flow. This class is only ever called from the Service process.
+/// </summary>
+public class RuleEngine
+{
+    private readonly RuleStore _store;
+
+    public RuleEngine(RuleStore store)
+    {
+        _store = store;
+    }
+
+    public List<BlockRule> GetAll() => _store.LoadRules();
+
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public BlockRule Create(BlockRule rule)
+    {
+        var rules = _store.LoadRules();
+        // Always assign a fresh id server-side so a client can't create a duplicate of a
+        // locked rule's id and confuse later lookups.
+        rule.Id = Guid.NewGuid().ToString("N");
+        rule.UsedSeconds = 0;
+        rule.UsedDay = null;
+        rules.Add(rule);
+        _store.SaveRules(rules);
+        return rule;
+    }
+
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public RuleMutationResult Delete(string ruleId, bool emergencyOverride = false)
+    {
+        var rules = _store.LoadRules();
+        var rule = rules.FirstOrDefault(r => r.Id == ruleId);
+        if (rule == null) return RuleMutationResult.NotFound;
+
+        if (IsLocked(rule) && !emergencyOverride)
+            return RuleMutationResult.DeniedStrictModeActive;
+
+        rules.Remove(rule);
+        _store.SaveRules(rules);
+        return RuleMutationResult.Success;
+    }
+
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public RuleMutationResult SetEnabled(string ruleId, bool enabled, bool emergencyOverride = false)
+    {
+        var rules = _store.LoadRules();
+        var rule = rules.FirstOrDefault(r => r.Id == ruleId);
+        if (rule == null) return RuleMutationResult.NotFound;
+
+        // Turning a rule ON is always allowed. Turning it OFF while it is actively
+        // locked requires the emergency override.
+        if (!enabled && IsLocked(rule) && !emergencyOverride)
+            return RuleMutationResult.DeniedStrictModeActive;
+
+        rule.Enabled = enabled;
+        if (!enabled)
+        {
+            rule.ManuallyActive = false;
+            rule.ManualSessionEndsUtc = null;
+        }
+
+        _store.SaveRules(rules);
+        return RuleMutationResult.Success;
+    }
+
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public RuleMutationResult StartManualSession(string ruleId, TimeSpan duration)
+    {
+        var rules = _store.LoadRules();
+        var rule = rules.FirstOrDefault(r => r.Id == ruleId);
+        if (rule == null) return RuleMutationResult.NotFound;
+
+        // A shorter session must not be a way to end a locked one early.
+        var ends = DateTime.UtcNow.Add(duration);
+        if (IsLocked(rule) && IsInManualSession(rule)
+            && (rule.ManualSessionEndsUtc == null || rule.ManualSessionEndsUtc > ends))
+            return RuleMutationResult.Success;
+
+        rule.ManuallyActive = true;
+        rule.ManualSessionStartedUtc = DateTime.UtcNow;
+        rule.ManualSessionEndsUtc = ends;
+        _store.SaveRules(rules);
+        return RuleMutationResult.Success;
+    }
+
+    /// <summary>Ends a manual session early; refused while the rule is locked.</summary>
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public RuleMutationResult StopManualSession(string ruleId)
+    {
+        var rules = _store.LoadRules();
+        var rule = rules.FirstOrDefault(r => r.Id == ruleId);
+        if (rule == null) return RuleMutationResult.NotFound;
+        if (IsLocked(rule)) return RuleMutationResult.DeniedStrictModeActive;
+
+        rule.ManuallyActive = false;
+        rule.ManualSessionStartedUtc = null;
+        rule.ManualSessionEndsUtc = null;
+        _store.SaveRules(rules);
+        return RuleMutationResult.Success;
+    }
+
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public RuleMutationResult Update(BlockRule updated, bool emergencyOverride = false)
+    {
+        var rules = _store.LoadRules();
+        var existing = rules.FirstOrDefault(r => r.Id == updated.Id);
+        if (existing == null) return RuleMutationResult.NotFound;
+
+        var index = rules.FindIndex(r => r.Id == updated.Id);
+
+        if (IsLocked(existing) && !emergencyOverride)
+        {
+            // While locked, removing apps/domains is refused outright...
+            var removesSomething =
+                !existing.BlockedApps.All(updated.BlockedApps.Contains) ||
+                !existing.BlockedDomains.All(updated.BlockedDomains.Contains);
+
+            if (removesSomething)
+                return RuleMutationResult.DeniedStrictModeActive;
+
+            // ...and every other field that could end the lock early (StrictMode, Enabled,
+            // Schedule, session end time, hide fallback) is kept as it was. Only the name
+            // and ADDITIONAL apps/domains are taken from the update.
+            existing.Name = updated.Name;
+            existing.BlockedApps = updated.BlockedApps;
+            existing.BlockedDomains = updated.BlockedDomains;
+            _store.SaveRules(rules);
+            return RuleMutationResult.Success;
+        }
+
+        // The time already used today is not the client's to change.
+        updated.UsedSeconds = existing.UsedSeconds;
+        updated.UsedDay = existing.UsedDay;
+        rules[index] = updated;
+        _store.SaveRules(rules);
+        return RuleMutationResult.Success;
+    }
+
+    /// <summary>Counts time spent in some apps towards the daily limits of the rules about them.</summary>
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public void AddUsage(ICollection<string> exeNames, double seconds)
+    {
+        if (seconds <= 0 || exeNames.Count == 0) return;
+
+        var rules = _store.LoadRules();
+        var today = BlockRule.TodayKey();
+        var changed = false;
+        foreach (var rule in rules.Where(r => r.Enabled && r.DailyLimitMinutes != null && !r.LimitReached()))
+        {
+            if (!rule.BlockedApps.Any(a => exeNames.Contains(Path.GetFileName(a), StringComparer.OrdinalIgnoreCase))) continue;
+
+            rule.UsedSeconds = rule.UsedToday().TotalSeconds + seconds; // starts from 0 on a new day
+            rule.UsedDay = today;
+            changed = true;
+        }
+        if (changed) _store.SaveRules(rules);
+    }
+
+    /// <summary>A rule is "locked" when it is Strict AND currently active (so editing/removing
+    /// it right now would defeat the point). A strict rule that is scheduled for later but not
+    /// currently running is not locked yet.</summary>
+    public static bool IsLocked(BlockRule rule) => rule.StrictMode && IsActiveNow(rule);
+
+    public static bool IsActiveNow(BlockRule rule)
+    {
+        if (!rule.Enabled) return false;
+
+        if (IsInManualSession(rule) || rule.LimitReached()) return true;
+
+        // Once a focus session has expired the rule goes back to its schedule (the expired
+        // ManuallyActive flag must not hide the schedule forever).
+        return rule.Schedule?.IsActiveAt(DateTime.Now) ?? false;
+    }
+
+    /// <summary>True while a manual "focus session" is running (no end time = until stopped).</summary>
+    public static bool IsInManualSession(BlockRule rule)
+    {
+        if (!rule.Enabled || !rule.ManuallyActive) return false;
+        return rule.ManualSessionEndsUtc == null || DateTime.UtcNow < rule.ManualSessionEndsUtc;
+    }
+}

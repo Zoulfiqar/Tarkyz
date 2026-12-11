@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>Tarkyz.UI</RootNamespace>
+    <AssemblyName>Tarkyz</AssemblyName>
+    <ApplicationIcon>Tarkyz.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <!-- WinForms is only used for the tray icon (aliased explicitly in App.xaml.cs).
+       Drop its implicit global usings so MessageBox/Button/Application stay the WPF ones. -->
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Tarkyz.Core\Tarkyz.Core.csproj" />
+  </ItemGroup>
+
+</Project>

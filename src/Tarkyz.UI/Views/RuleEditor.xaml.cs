@@ -1,0 +1,356 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using Microsoft.Win32;
+using Tarkyz.Core.Blocking;
+using Tarkyz.Core.Ipc;
+using Tarkyz.Core.Models;
+using Tarkyz.Core.Strict;
+using Tarkyz.UI.Controls;
+
+namespace Tarkyz.UI.Views;
+
+/// <summary>Create / edit a rule, shown as a glass panel inside the main window.</summary>
+public partial class RuleEditor : UserControl
+{
+    private readonly BlockRule _rule;
+    private readonly bool _isNew;
+    private readonly bool _isLocked;
+    private readonly ObservableCollection<string> _apps;
+    private readonly ObservableCollection<string> _domains;
+    private List<AppSuggestion> _catalog = new();
+
+    /// <summary>Raised once, when the panel should go away. True = the rule was saved.</summary>
+    public event Action<bool>? Finished;
+
+    public RuleEditor(BlockRule? existing)
+    {
+        InitializeComponent();
+
+        _isNew = existing == null;
+        _rule = existing ?? new BlockRule { Name = string.Empty };
+        _isLocked = !_isNew && RuleEngine.IsLocked(_rule);
+
+        _apps = new ObservableCollection<string>(_rule.BlockedApps);
+        _domains = new ObservableCollection<string>(_rule.BlockedDomains);
+        AppsList.ItemsSource = _apps;
+        DomainsList.ItemsSource = _domains;
+        _domains.CollectionChanged += (_, _) => ShowQuickSites();
+        ShowQuickSites();
+
+        AsciiFx.SetDecodeText(HeaderText, _isNew ? "> nouvelle règle" : $"> {(_isLocked ? "renforcer" : "modifier")} « {_rule.Name} »");
+        NameBox.Text = _rule.Name;
+        StrictModeBox.IsChecked = _rule.StrictMode;
+        HideFallbackBox.IsChecked = _rule.AllowHideExecutableFallback;
+        LimitBox.Text = _rule.DailyLimitMinutes?.ToString() ?? string.Empty;
+
+        if (_rule.Schedule != null)
+        {
+            foreach (var (toggle, day) in DayToggles()) toggle.IsChecked = _rule.Schedule.Days.Contains(day);
+            StartTimeBox.Text = _rule.Schedule.StartTime.ToString(@"hh\:mm");
+            EndTimeBox.Text = _rule.Schedule.EndTime.ToString(@"hh\:mm");
+        }
+
+        if (_isLocked)
+        {
+            // The service ignores these fields while the rule is locked; say so up front.
+            LockedHint.Visibility = Visibility.Visible;
+            SchedulePanel.IsEnabled = false;
+            LimitPanel.IsEnabled = false;
+            StrictModeBox.IsEnabled = false;
+            HideFallbackBox.IsEnabled = false;
+        }
+
+        Loaded += async (_, _) =>
+        {
+            NameBox.Focus();
+            _catalog = await AppCatalog.ScanAsync();
+            if (AppInput.IsKeyboardFocused) UpdateSuggestions();
+        };
+    }
+
+    private (ToggleButton Toggle, DayOfWeek Day)[] DayToggles() => new[]
+    {
+        (DayMon, DayOfWeek.Monday), (DayTue, DayOfWeek.Tuesday), (DayWed, DayOfWeek.Wednesday),
+        (DayThu, DayOfWeek.Thursday), (DayFri, DayOfWeek.Friday), (DaySat, DayOfWeek.Saturday),
+        (DaySun, DayOfWeek.Sunday)
+    };
+
+    private void OnPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape) return;
+        e.Handled = true;
+        if (SuggestionBox.Visibility == Visibility.Visible) HideSuggestions(); // first Escape closes the list
+        else Finished?.Invoke(false);
+    }
+
+    // ---------- app suggestions ----------
+
+    private void OnAppInputTextChanged(object sender, TextChangedEventArgs e) => UpdateSuggestions();
+
+    private void OnAppInputLostFocus(object sender, KeyboardFocusChangedEventArgs e) => HideSuggestions();
+
+    private void UpdateSuggestions()
+    {
+        var text = AppInput.Text;
+        var matches = AppCatalog.Match(_catalog, text, _apps);
+        if (matches.Count == 0)
+        {
+            HideSuggestions();
+            return;
+        }
+
+        SuggestionList.ItemsSource = matches;
+        // Preselect the best match, unless an exact .exe is being typed: Enter then keeps it as is.
+        SuggestionList.SelectedIndex = text.TrimEnd().EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? -1 : 0;
+        SuggestionBox.Visibility = Visibility.Visible;
+    }
+
+    private void HideSuggestions()
+    {
+        SuggestionBox.Visibility = Visibility.Collapsed;
+        SuggestionList.ItemsSource = null;
+    }
+
+    private void OnSuggestionClick(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not ListBoxItem { DataContext: AppSuggestion app }) return;
+        e.Handled = true;
+        AddApp(app.Exe);
+        AppInput.Focus();
+    }
+
+    private void OnAppInputKeyDown(object sender, KeyEventArgs e)
+    {
+        var open = SuggestionBox.Visibility == Visibility.Visible;
+        switch (e.Key)
+        {
+            case Key.Down when open:
+                SuggestionList.SelectedIndex = Math.Min(SuggestionList.Items.Count - 1, SuggestionList.SelectedIndex + 1);
+                e.Handled = true;
+                break;
+            case Key.Up when open:
+                SuggestionList.SelectedIndex = Math.Max(-1, SuggestionList.SelectedIndex - 1);
+                e.Handled = true;
+                break;
+            case Key.Enter:
+                AddApp(open && SuggestionList.SelectedItem is AppSuggestion app ? app.Exe : AppInput.Text);
+                e.Handled = true;
+                break;
+        }
+    }
+
+    // ---------- apps ----------
+
+    private void OnAddAppClick(object sender, RoutedEventArgs e) => AddApp(AppInput.Text);
+
+    private void AddApp(string raw)
+    {
+        var value = raw.Trim().Trim('"');
+        if (value.Length == 0) return;
+
+        // « Bloc-notes » typed in full means notepad.exe.
+        var known = _catalog.FirstOrDefault(a => a.Name.Equals(value, StringComparison.CurrentCultureIgnoreCase));
+        if (known != null) value = known.Exe;
+        else if (!Path.IsPathRooted(value) && !value.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) value += ".exe";
+
+        if (!_apps.Contains(value, StringComparer.OrdinalIgnoreCase)) _apps.Add(value);
+        AppInput.Clear();
+        HideSuggestions();
+        ClearError();
+    }
+
+    private void OnBrowseExeClick(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Filter = "Exécutables (*.exe)|*.exe",
+            Title = "Choisir une application à bloquer"
+        };
+
+        if (dialog.ShowDialog(Window.GetWindow(this)) == true) AddApp(dialog.FileName);
+    }
+
+    private void OnRemoveAppClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string app }) return;
+        if (_isLocked && _rule.BlockedApps.Contains(app))
+        {
+            ShowError("Règle verrouillée : impossible de retirer une app pendant qu'elle est active.");
+            return;
+        }
+        _apps.Remove(app);
+    }
+
+    // ---------- sites ----------
+
+    private void OnDomainInputKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        AddDomain(DomainInput.Text);
+        e.Handled = true;
+    }
+
+    private void ShowQuickSites() =>
+        QuickSites.ItemsSource = SiteCatalog.Popular.Where(s => !_domains.Contains(s.Domain)).ToList();
+
+    private void OnQuickSiteClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string domain }) _domains.Add(domain);
+    }
+
+    private void OnAddDomainClick(object sender, RoutedEventArgs e) => AddDomain(DomainInput.Text);
+
+    /// <summary>Returns false when the text is not a usable domain (the error is shown).</summary>
+    private bool AddDomain(string raw)
+    {
+        var value = NormalizeDomain(raw);
+        if (value.Length == 0) return true;
+        if (!value.Contains('.')) value = SiteCatalog.FindByName(raw) ?? value; // « youtube » is enough
+        if (HostsFileBlocker.IsProtectedDomain(value))
+        {
+            ShowError("Tarkyz ne bloque pas les sites de Microsoft : Windows en a besoin pour ses mises à jour.");
+            return false;
+        }
+        if (!value.Contains('.'))
+        {
+            ShowError("Un site s'écrit avec son domaine complet, par exemple youtube.com.");
+            return false;
+        }
+
+        if (!_domains.Contains(value)) _domains.Add(value);
+        DomainInput.Clear();
+        ClearError();
+        return true;
+    }
+
+    /// <summary>Accepts a pasted URL: « https://www.youtube.com/watch?v=… » becomes « youtube.com ».</summary>
+    private static string NormalizeDomain(string raw)
+    {
+        var value = raw.Trim().ToLowerInvariant();
+        var scheme = value.IndexOf("://", StringComparison.Ordinal);
+        if (scheme >= 0) value = value[(scheme + 3)..];
+        var cut = value.IndexOfAny(new[] { '/', '?', '#', ':' });
+        if (cut >= 0) value = value[..cut];
+        if (value.StartsWith("www.", StringComparison.Ordinal)) value = value[4..];
+        return value.Trim('.');
+    }
+
+    private void OnRemoveDomainClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string domain }) return;
+        if (_isLocked && _rule.BlockedDomains.Contains(domain))
+        {
+            ShowError("Règle verrouillée : impossible de retirer un site pendant qu'elle est active.");
+            return;
+        }
+        _domains.Remove(domain);
+    }
+
+    private void OnQuickLimitClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Content: string minutes }) LimitBox.Text = minutes;
+    }
+
+    // ---------- save ----------
+
+    private async void OnSaveClick(object sender, RoutedEventArgs e)
+    {
+        // Anything still typed in the inputs counts, so nothing gets silently dropped.
+        AddApp(AppInput.Text);
+        if (!AddDomain(DomainInput.Text)) return;
+
+        if (string.IsNullOrWhiteSpace(NameBox.Text))
+        {
+            ShowError("Donne un nom à la règle.");
+            NameBox.Focus();
+            return;
+        }
+
+        var days = DayToggles().Where(d => d.Toggle.IsChecked == true).Select(d => d.Day).ToList();
+        Schedule? schedule = null;
+        if (days.Count > 0)
+        {
+            if (!TimeSpan.TryParse(StartTimeBox.Text, out var start) || !TimeSpan.TryParse(EndTimeBox.Text, out var end)
+                || start < TimeSpan.Zero || end < TimeSpan.Zero
+                || start >= TimeSpan.FromDays(1) || end >= TimeSpan.FromDays(1) || start == end)
+            {
+                ShowError("Heures invalides : écris-les comme 09:00 et 18:00, avec deux heures différentes.");
+                return;
+            }
+            schedule = new Schedule { Days = days, StartTime = start, EndTime = end };
+        }
+
+        int? limit = null;
+        if (LimitBox.Text.Trim().Length > 0)
+        {
+            if (!int.TryParse(LimitBox.Text.Trim(), out var minutes) || minutes is < 1 or > 1439)
+            {
+                ShowError("La limite s'écrit en minutes, par exemple 30.");
+                return;
+            }
+            if (_apps.Count == 0)
+            {
+                ShowError("La limite compte le temps passé sur des applis : ajoutes-en au moins une.");
+                return;
+            }
+            limit = minutes;
+        }
+
+        // A copy, so the card keeps showing the real rule if the service refuses the change.
+        var updated = new BlockRule
+        {
+            Id = _rule.Id,
+            CreatedUtc = _rule.CreatedUtc,
+            Enabled = _rule.Enabled,
+            ManuallyActive = _rule.ManuallyActive,
+            ManualSessionEndsUtc = _rule.ManualSessionEndsUtc,
+            ManualSessionStartedUtc = _rule.ManualSessionStartedUtc,
+            Name = NameBox.Text.Trim(),
+            BlockedApps = _apps.ToList(),
+            BlockedDomains = _domains.ToList(),
+            StrictMode = StrictModeBox.IsChecked == true,
+            AllowHideExecutableFallback = HideFallbackBox.IsChecked == true,
+            Schedule = schedule,
+            DailyLimitMinutes = limit
+        };
+
+        SaveButton.IsEnabled = false; // a double click must not create the rule twice
+        var response = await App.ServiceClient.SendAsync(new IpcMessage
+        {
+            Command = _isNew ? IpcCommand.CreateRule : IpcCommand.UpdateRule,
+            Rule = updated
+        });
+        SaveButton.IsEnabled = true;
+
+        if (response is { Success: true })
+        {
+            Finished?.Invoke(true);
+            return;
+        }
+
+        ShowError(response?.ResultCode switch
+        {
+            "DeniedStrictModeActive" => "Règle verrouillée : on peut seulement ajouter des apps et des sites. Pour le reste, passe par l'urgence.",
+            "NotFound" => "Cette règle n'existe plus.",
+            _ => "Impossible d'enregistrer : le service Tarkyz ne répond pas."
+        });
+    }
+
+    private void OnCancelClick(object sender, RoutedEventArgs e) => Finished?.Invoke(false);
+
+    // Cleared first so the same message shows again if the same mistake is repeated.
+    private void ClearError() => AsciiFx.SetTypeText(ErrorText, null);
+
+    private void ShowError(string message)
+    {
+        ClearError();
+        AsciiFx.SetTypeText(ErrorText, message);
+    }
+}

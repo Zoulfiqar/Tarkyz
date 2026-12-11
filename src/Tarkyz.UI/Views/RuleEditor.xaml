@@ -1,0 +1,202 @@
+<UserControl x:Class="Tarkyz.UI.Views.RuleEditor"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fx="clr-namespace:Tarkyz.UI.Controls"
+             PreviewKeyDown="OnPreviewKeyDown"
+             FontFamily="{StaticResource SansFont}">
+    <fx:Glass Style="{StaticResource GlassPanel}" Background="{DynamicResource GlassTintStrong}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="28,24,28,12">
+                    <TextBlock x:Name="HeaderText" Style="{StaticResource Text.Title}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                    <TextBlock x:Name="LockedHint" Style="{StaticResource Text.Small}" Foreground="{DynamicResource Berry}"
+                               Margin="0,0,0,8" Visibility="Collapsed"
+                               Text="[■] Règle verrouillée : tu peux ajouter des apps et des sites, pas en retirer ni changer le planning." />
+
+                    <!-- Nom -->
+                    <TextBlock Style="{StaticResource Text.Label}" Text="nom" Margin="0,16,0,6" />
+                    <TextBox x:Name="NameBox" FontFamily="{StaticResource SansFont}" FontSize="14" />
+
+                    <!-- Applications -->
+                    <TextBlock Style="{StaticResource Text.Label}" Text="▲ applications" Margin="0,20,0,6" />
+                    <ItemsControl x:Name="AppsList" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Chip}" Padding="8,2,2,2">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Style="{StaticResource Chip.Text}" Text="{Binding}" ToolTip="{Binding}"
+                                                   MaxWidth="260" TextTrimming="CharacterEllipsis" />
+                                        <Button Style="{StaticResource Btn.Bare}" Content="×" Tag="{Binding}"
+                                                Click="OnRemoveAppClick" ToolTip="Retirer" Margin="4,0,0,0" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="&gt; parcourir" Margin="8,0,0,0" Click="OnBrowseExeClick" />
+                        <Button DockPanel.Dock="Right" Content="+" Margin="8,0,0,0" Padding="12,6" Click="OnAddAppClick"
+                                fx:AsciiFx.HoverArrow="False" ToolTip="Ajouter" />
+                        <TextBox x:Name="AppInput" PreviewKeyDown="OnAppInputKeyDown" TextChanged="OnAppInputTextChanged"
+                                 LostKeyboardFocus="OnAppInputLostFocus"
+                                 ToolTip="Commence à écrire un nom (steam, discord…), puis choisis avec ↑ ↓ et Entrée" />
+                    </DockPanel>
+                    <Border x:Name="SuggestionBox" Visibility="Collapsed" Margin="0,4,0,0" CornerRadius="2"
+                            Background="{DynamicResource PaperRaised}" BorderBrush="{DynamicResource Moss}" BorderThickness="1">
+                        <ListBox x:Name="SuggestionList" Focusable="False" Background="Transparent" BorderThickness="0" Padding="0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem" BasedOn="{StaticResource SuggestionItem}">
+                                    <EventSetter Event="PreviewMouseLeftButtonDown" Handler="OnSuggestionClick" />
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel>
+                                        <Grid DockPanel.Dock="Left" Width="20" Height="20" Margin="0,0,10,0">
+                                            <TextBlock x:Name="NoIcon" Style="{StaticResource Text.Label}" Text="▲" Visibility="Collapsed"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            <Image Source="{Binding Icon}" />
+                                        </Grid>
+                                        <TextBlock DockPanel.Dock="Right" Style="{StaticResource Text.Label}" VerticalAlignment="Center"
+                                                   Margin="12,0,0,0">
+                                            <Run Text="{Binding Exe, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Hint, Mode=OneWay}" />
+                                        </TextBlock>
+                                        <TextBlock Style="{StaticResource Text.Body}" TextWrapping="NoWrap" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" Text="{Binding Name, Mode=OneWay}" />
+                                    </DockPanel>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
+                                            <Setter TargetName="NoIcon" Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Border>
+
+                    <!-- Sites -->
+                    <TextBlock Style="{StaticResource Text.Label}" Text="◆ sites" Margin="0,20,0,6" />
+                    <ItemsControl x:Name="DomainsList" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Chip}" Padding="8,2,2,2">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Style="{StaticResource Chip.Text}" Text="{Binding}" />
+                                        <Button Style="{StaticResource Btn.Bare}" Content="×" Tag="{Binding}"
+                                                Click="OnRemoveDomainClick" ToolTip="Retirer" Margin="4,0,0,0" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="+" Margin="8,0,0,0" Padding="12,6" Click="OnAddDomainClick"
+                                fx:AsciiFx.HoverArrow="False" ToolTip="Ajouter" />
+                        <TextBox x:Name="DomainInput" KeyDown="OnDomainInputKeyDown" ToolTip="Un nom (youtube) ou une adresse (exemple.com), puis Entrée" />
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Text.Small}" Text="Ajout rapide :" Margin="0,10,0,6" />
+                    <ItemsControl x:Name="QuickSites" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Content="{Binding Name}" Tag="{Binding Domain}" ToolTip="{Binding Domain}"
+                                        Padding="8,4" Margin="0,0,6,6" fx:AsciiFx.HoverArrow="False" Click="OnQuickSiteClick" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- Limite par jour -->
+                    <TextBlock Style="{StaticResource Text.Label}" Text="◔ limite par jour (optionnel)" Margin="0,20,0,6" />
+                    <StackPanel x:Name="LimitPanel">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBox x:Name="LimitBox" Width="72" MaxLength="4" ToolTip="Laisse vide pour ne pas mettre de limite" />
+                            <TextBlock Style="{StaticResource Text.Label}" Text="min" VerticalAlignment="Center" Margin="8,0,12,0" />
+                            <Button Content="15" Padding="10,5" Margin="0,0,6,0" fx:AsciiFx.HoverArrow="False" Click="OnQuickLimitClick" />
+                            <Button Content="30" Padding="10,5" Margin="0,0,6,0" fx:AsciiFx.HoverArrow="False" Click="OnQuickLimitClick" />
+                            <Button Content="60" Padding="10,5" Margin="0,0,6,0" fx:AsciiFx.HoverArrow="False" Click="OnQuickLimitClick" />
+                            <Button Content="120" Padding="10,5" fx:AsciiFx.HoverArrow="False" Click="OnQuickLimitClick" />
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource Text.Small}" Margin="0,6,0,0"
+                                   Text="Compte le temps passé sur les applis de la règle, toutes ensemble. Une fois la limite atteinte, la règle bloque tout, sites compris, jusqu'à minuit." />
+                    </StackPanel>
+
+                    <!-- Planning -->
+                    <TextBlock Style="{StaticResource Text.Label}" Text="◷ planning (optionnel)" Margin="0,20,0,6" />
+                    <StackPanel x:Name="SchedulePanel">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <ToggleButton x:Name="DayMon" Style="{StaticResource DayToggle}" Content="L" ToolTip="Lundi" />
+                            <ToggleButton x:Name="DayTue" Style="{StaticResource DayToggle}" Content="M" ToolTip="Mardi" />
+                            <ToggleButton x:Name="DayWed" Style="{StaticResource DayToggle}" Content="M" ToolTip="Mercredi" />
+                            <ToggleButton x:Name="DayThu" Style="{StaticResource DayToggle}" Content="J" ToolTip="Jeudi" />
+                            <ToggleButton x:Name="DayFri" Style="{StaticResource DayToggle}" Content="V" ToolTip="Vendredi" />
+                            <ToggleButton x:Name="DaySat" Style="{StaticResource DayToggle}" Content="S" ToolTip="Samedi" />
+                            <ToggleButton x:Name="DaySun" Style="{StaticResource DayToggle}" Content="D" ToolTip="Dimanche" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Text.Label}" Text="de" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBox x:Name="StartTimeBox" Width="72" Text="09:00" />
+                            <TextBlock Style="{StaticResource Text.Label}" Text="à" VerticalAlignment="Center" Margin="12,0,8,0" />
+                            <TextBox x:Name="EndTimeBox" Width="72" Text="18:00" />
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource Text.Small}" Margin="0,6,0,0"
+                                   Text="Sans jour coché, la règle ne s'active que par une session focus ou par sa limite. Une plage comme 22:00 à 06:00 passe minuit." />
+                    </StackPanel>
+
+                    <!-- Mode Strict -->
+                    <Border Background="{DynamicResource BerryTint}" CornerRadius="2" Padding="14,12" Margin="0,24,0,10">
+                        <CheckBox x:Name="StrictModeBox" Style="{StaticResource AsciiSwitch}" Foreground="{DynamicResource Berry}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Text.Heading}" Foreground="{DynamicResource Berry}" Text="[■] mode strict" />
+                                <TextBlock Style="{StaticResource Text.Small}" Foreground="{DynamicResource Berry}" Margin="0,2,0,0"
+                                           Text="Pendant que la règle est active, impossible de la supprimer, de la désactiver ou d'en retirer quoi que ce soit, sauf par le déblocage d'urgence." />
+                            </StackPanel>
+                        </CheckBox>
+                    </Border>
+
+                    <!-- Option avancée -->
+                    <Border Padding="14,4">
+                        <CheckBox x:Name="HideFallbackBox" Style="{StaticResource AsciiSwitch}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Text.Body}" Text="Masquer l'exécutable si l'app résiste" />
+                                <TextBlock Style="{StaticResource Text.Small}" Margin="0,2,0,0"
+                                           Text="Option avancée : renomme temporairement le .exe pendant le blocage. Passe par « parcourir » pour donner le chemin complet." />
+                            </StackPanel>
+                        </CheckBox>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Pied : erreur éventuelle + actions -->
+            <Border Grid.Row="1" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="28,14">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="annuler" Margin="0,0,8,0" Click="OnCancelClick" />
+                        <Button x:Name="SaveButton" Style="{StaticResource Btn.Primary}" Content="&gt; enregistrer" Click="OnSaveClick" />
+                    </StackPanel>
+                    <TextBlock x:Name="ErrorText" Style="{StaticResource Text.Small}" Foreground="{DynamicResource Berry}"
+                               VerticalAlignment="Center" Margin="0,0,16,0" />
+                </DockPanel>
+            </Border>
+        </Grid>
+    </fx:Glass>
+</UserControl>

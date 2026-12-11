@@ -1,0 +1,55 @@
+<Window x:Class="Tarkyz.UI.Views.EmergencyUnlockWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:fx="clr-namespace:Tarkyz.UI.Controls"
+        Title="Tarkyz · déblocage d'urgence" Height="600" Width="480" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource Paper}"
+        FontFamily="{StaticResource SansFont}">
+    <StackPanel Margin="28,24">
+        <TextBlock x:Name="HeaderText" Style="{StaticResource Text.Title}" Margin="0,0,0,6" />
+        <TextBlock x:Name="RuleNameText" Style="{StaticResource Text.Small}" Margin="0,0,0,20" />
+
+        <!-- Les trois étapes -->
+        <StackPanel Margin="0,0,0,18">
+            <TextBlock x:Name="Step1" Style="{StaticResource Text.Label}" FontSize="13" Margin="0,0,0,6" Text="[ ] 1. demander le déblocage" />
+            <TextBlock x:Name="Step2" Style="{StaticResource Text.Label}" FontSize="13" Margin="0,0,0,6" Text="[ ] 2. attendre" />
+            <TextBlock x:Name="Step3" Style="{StaticResource Text.Label}" FontSize="13" Text="[ ] 3. retaper le code" />
+        </StackPanel>
+
+        <!-- Attente : la prairie s'éclaire au fil des minutes, le texte reste sur fond uni. -->
+        <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,16">
+            <StackPanel>
+                <fx:AsciiField x:Name="WaitField" Height="92" FontSize="11" GrassHeight="0.9" Seed="5"
+                               Foreground="{DynamicResource InkMuted}" TipBrush="{DynamicResource Moss}"
+                               AccentBrush="{DynamicResource Sun}" ParticleBrush="{DynamicResource Sun}" />
+                <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="16,12">
+                    <StackPanel>
+                        <TextBlock x:Name="CountdownText" FontFamily="{StaticResource MonoFont}" FontSize="32" FontWeight="Medium"
+                                   Foreground="{DynamicResource SunInk}" HorizontalAlignment="Center" Text="--:--" />
+                        <TextBlock x:Name="ProgressText" Style="{StaticResource Text.Label}" Foreground="{DynamicResource SunInk}"
+                                   HorizontalAlignment="Center" Margin="0,4,0,0" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Border>
+
+        <TextBlock x:Name="StatusText" Style="{StaticResource Text.Small}" Margin="0,0,0,14" MinHeight="34" />
+
+        <Button x:Name="RequestButton" Style="{StaticResource Btn.Danger}" Content="[!] demander le déblocage"
+                HorizontalAlignment="Left" Click="OnRequestClick" />
+
+        <StackPanel x:Name="CodeEntryPanel" Visibility="Collapsed">
+            <TextBlock Style="{StaticResource Text.Label}" Text="ton code" Margin="0,0,0,4" />
+            <TextBlock x:Name="RevealedCodeText" FontFamily="{StaticResource MonoFont}" FontSize="26" FontWeight="Medium"
+                       Foreground="{DynamicResource Berry}" Margin="0,0,0,12" />
+            <TextBlock Style="{StaticResource Text.Small}" Margin="0,0,0,6"
+                       Text="Retape-le pour confirmer que tu veux vraiment débloquer cette règle." />
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Danger}" Content="&gt; confirmer"
+                        Margin="8,0,0,0" Click="OnConfirmClick" />
+                <TextBox x:Name="CodeBox" FontSize="18" />
+            </DockPanel>
+        </StackPanel>
+    </StackPanel>
+</Window>
