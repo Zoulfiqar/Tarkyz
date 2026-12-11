@@ -27,7 +27,7 @@
 |---|---|
 | 🚪 **Ferme les distractions** | Choisis des applis et des sites : ils ne s'ouvrent plus. Si l'appli est déjà ouverte, tu as une minute pour enregistrer ton travail. |
 | ⏳ **Dose au lieu d'interdire** | « 30 minutes de Discord par jour », et pas une de plus. Le compteur repart à minuit. |
-| 🌿 **Une page à la place de l'erreur** | Avec l'extension pour Edge et Firefox (bientôt dans les boutiques), un site bloqué laisse place à ton décor et au temps qu'il reste. |
+| 🌿 **Une page à la place de l'erreur** | Avec l'extension pour Edge, Chrome et Firefox, un site bloqué laisse place à ton décor et au temps qu'il reste. |
 | 🗓️ **Suit ton rythme** | Le soir, le matin, la semaine : chaque règle a ses jours et ses heures. |
 | 🍅 **Pomodoro** | Quatre rythmes, ou le tien. Les distractions se coupent pendant le focus et reviennent à la pause. |
 | 📊 **Bilan de la semaine** | Ton temps d'écran jour par jour, tes focus, et ta série de jours sous ta limite. |
@@ -50,6 +50,26 @@ Pas de photo ni de vidéo : tout est dessiné en direct avec des lettres et des 
 3. Double-clique sur **Installer Tarkyz** et accepte la demande de Windows.
 
 Tarkyz s'ouvre, et tu le retrouves ensuite dans le menu Démarrer.
+
+<details>
+<summary><b>🌿 Ajouter l'extension à ton navigateur (facultatif)</b></summary>
+<br>
+
+Elle est installée avec Tarkyz, dans `C:\Program Files\Tarkyz\Extension`. Elle n'est pas encore dans les boutiques : on l'ajoute à la main, une seule fois.
+
+**Edge ou Chrome**
+1. Ouvre `edge://extensions` (ou `chrome://extensions`).
+2. Active le **Mode développeur**.
+3. Clique sur **Charger l'extension décompressée** et choisis le dossier `C:\Program Files\Tarkyz\Extension`.
+
+Elle se met à jour toute seule avec Tarkyz. Le navigateur peut te rappeler qu'une extension en mode développeur est active : c'est normal.
+
+**Firefox**
+1. Ouvre `about:debugging#/runtime/this-firefox`.
+2. Clique sur **Charger un module complémentaire temporaire** et choisis `manifest.json` dans le même dossier.
+
+Firefox la retire à chaque fermeture : il faut la recharger au prochain lancement.
+</details>
 
 > [!IMPORTANT]
 > Tarkyz n'est pas encore signé. Si **Contrôle intelligent des applications** (*Smart App Control*) est activé sur ton PC, Windows l'empêchera de démarrer. Le désactiver réduit la protection de ton PC : essaie plutôt Tarkyz dans une machine virtuelle en attendant.

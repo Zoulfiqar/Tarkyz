@@ -245,7 +245,8 @@ if ($hasScreen) {
 }
 
 Write-Host "`n=== Navigateurs"
-$extension = (Resolve-Path "$PSScriptRoot\..\..\extension").Path
+$extension = "$installDir\Extension"
+Check "L'extension est installee avec Tarkyz" 1 { Test-Path "$extension\manifest.json" }
 Check "Le lien avec les navigateurs repond" 1 {
     # Comme le ferait Edge : lancer Tarkyz, et lire ce qu'il ecrit.
     $start = New-Object Diagnostics.ProcessStartInfo $app, "chrome-extension://essai/"
@@ -326,9 +327,9 @@ function Test-Browser([string]$name, [string]$driver, [string]$portOption, [int]
 }
 
 if ($hasScreen) {
-    powershell -NoProfile -ExecutionPolicy Bypass -File "$extension\preparer.ps1" | Out-Host
+    powershell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\..\..\extension\preparer.ps1" | Out-Host
     $xpi = "$work\tarkyz.xpi"
-    Copy-Item "$extension\..\dist\tarkyz-firefox.zip" $xpi
+    Copy-Item "$PSScriptRoot\..\..\dist\tarkyz-firefox.zip" $xpi
     Test-Browser "Edge" "$env:EDGEWEBDRIVER\msedgedriver.exe" "--port=9515" 9515 @{
         browserName = "MicrosoftEdge"
         "ms:edgeOptions" = @{ args = @("--headless=new", "--no-first-run", "--load-extension=$extension", "--disable-features=DisableLoadExtensionCommandLineSwitch") }
