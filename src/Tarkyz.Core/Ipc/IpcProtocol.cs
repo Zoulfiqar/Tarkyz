@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Tarkyz.Core.Blocking;
 using Tarkyz.Core.Models;
 
 namespace Tarkyz.Core.Ipc;
@@ -17,7 +18,8 @@ public enum IpcCommand
     Ping,
     // Sent as numbers: new commands go at the end.
     StopManualSession,
-    ReportUsage
+    ReportUsage,
+    GetBlockedSites
 }
 
 /// <summary>Single envelope type exchanged over the named pipe in both directions.
@@ -52,6 +54,9 @@ public class IpcMessage
 
     /// <summary>With GetRules: open apps about to be closed, so the UI can warn the user.</summary>
     public List<AppClosing>? Closing { get; set; }
+
+    /// <summary>With GetBlockedSites: for the browser extension.</summary>
+    public List<BlockedSite>? Sites { get; set; }
 }
 
 public class AppClosing

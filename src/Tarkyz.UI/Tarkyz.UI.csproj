@@ -7,6 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
+    <StartupObject>Tarkyz.UI.Program</StartupObject>
     <RootNamespace>Tarkyz.UI</RootNamespace>
     <AssemblyName>Tarkyz</AssemblyName>
     <ApplicationIcon>Tarkyz.ico</ApplicationIcon>

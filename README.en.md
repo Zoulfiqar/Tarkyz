@@ -21,6 +21,7 @@ Tarkyz is a free, open source app and website blocker for Windows 10 and 11. Its
 |---|---|
 | 🚪 **Blocks apps and websites** | They no longer open. If an app is already open, you get one minute to save your work. |
 | ⏳ **Daily limits** | "30 minutes of Discord a day", and not one more. The counter resets at midnight. |
+| 🌿 **A page instead of an error** | With the Edge and Firefox extension (coming soon to the stores), a blocked site shows your scene and the time left. |
 | 🗓️ **Schedules** | Each rule has its own days and hours. |
 | 🍅 **Pomodoro** | Distractions are blocked during focus and come back for the break. |
 | 📊 **Weekly report** | Screen time day by day, focus sessions, and your streak. Stored on your PC only. |

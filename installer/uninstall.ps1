@@ -72,6 +72,9 @@ ipconfig /flushdns | Out-Null
 Remove-Item "$([Environment]::GetFolderPath('CommonStartup'))\Tarkyz.lnk" -ErrorAction SilentlyContinue
 Remove-Item "$([Environment]::GetFolderPath('CommonPrograms'))\Tarkyz.lnk" -ErrorAction SilentlyContinue
 Remove-Item "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Tarkyz" -Recurse -ErrorAction SilentlyContinue
+foreach ($browser in "Microsoft\Edge", "Google\Chrome", "Mozilla") {
+    Remove-Item "HKLM:\SOFTWARE\$browser\NativeMessagingHosts\com.tarkyz.navigateur" -Recurse -ErrorAction SilentlyContinue
+}
 Remove-Folder $installDir
 if ($deleteData) {
     Remove-Folder "$env:ProgramData\Tarkyz"

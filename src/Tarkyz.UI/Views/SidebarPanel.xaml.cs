@@ -120,7 +120,7 @@ public partial class SidebarPanel : UserControl
 
         var active = _rules.Where(r => r.IsActiveNow).ToList();
         // The block that lasts longest tells when things are free again.
-        var main = active.OrderByDescending(r => r.ActiveUntilLocal() ?? DateTime.MaxValue).FirstOrDefault();
+        var main = active.OrderByDescending(r => Tarkyz.Core.Strict.RuleEngine.ActiveUntil(r.Rule) ?? DateTime.MaxValue).FirstOrDefault();
 
         if (main == null)
         {
@@ -133,7 +133,7 @@ public partial class SidebarPanel : UserControl
         var others = active.Count > 1 ? $" +{active.Count - 1}" : string.Empty;
         StateText.Text = (main.IsLocked ? "[■] " : "(●) ") + main.Name + others;
 
-        if (main.ActiveUntilLocal() is { } end)
+        if (Tarkyz.Core.Strict.RuleEngine.ActiveUntil(main.Rule) is { } end)
         {
             var left = end - DateTime.Now;
             if (left < TimeSpan.Zero) left = TimeSpan.Zero;

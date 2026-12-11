@@ -215,6 +215,29 @@ public class RuleEngine
         return rule.Schedule?.IsActiveAt(Clock.Now) ?? false;
     }
 
+    /// <summary>Local time when the block in progress ends (null: no known end).</summary>
+    public static DateTime? ActiveUntil(BlockRule rule)
+    {
+        var inSession = IsInManualSession(rule);
+        if (inSession && rule.ManualSessionEndsUtc == null) return null; // open-ended session
+
+        var now = Clock.Now;
+        var sessionEnd = inSession ? rule.ManualSessionEndsUtc?.ToLocalTime() : null;
+        var scheduleEnd = rule.Schedule is { } s && s.IsActiveAt(now) ? ScheduleEnd(s, now) : (DateTime?)null;
+        var limitEnd = rule.LimitReached() ? now.Date.AddDays(1) : (DateTime?)null;
+
+        // They can overlap: the rule stays active until the latest (null when there is none).
+        return new[] { sessionEnd, scheduleEnd, limitEnd }.Max();
+    }
+
+    private static DateTime ScheduleEnd(Schedule s, DateTime now)
+    {
+        var todayEnd = now.Date + s.EndTime;
+        if (s.StartTime <= s.EndTime) return todayEnd;
+        // Overnight window: before midnight it ends tomorrow morning, after midnight today.
+        return now.TimeOfDay >= s.StartTime ? todayEnd.AddDays(1) : todayEnd;
+    }
+
     /// <summary>True while a manual "focus session" is running (no end time = until stopped).</summary>
     public static bool IsInManualSession(BlockRule rule)
     {

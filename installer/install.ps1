@@ -99,6 +99,22 @@ $lnk = $shell.CreateShortcut("$([Environment]::GetFolderPath('CommonPrograms'))\
 $lnk.TargetPath = "$installDir\App\Tarkyz.exe"
 $lnk.Save()
 
+# L'extension de navigateur a le droit de demander a Tarkyz quels sites sont bloques, et rien d'autre.
+$bridge = "$installDir\Navigateur"
+New-Item -ItemType Directory -Force $bridge | Out-Null
+$hostName = "com.tarkyz.navigateur"
+$common = [ordered]@{ name = $hostName; description = "Tarkyz"; path = "$installDir\App\Tarkyz.exe"; type = "stdio" }
+$manifests = @{
+    "chromium.json" = $common + @{ allowed_origins = @("chrome-extension://lpiecbkneelkjkfjkbpaelcdlomlkcma/") }
+    "firefox.json"  = $common + @{ allowed_extensions = @("tarkyz@zoulfiqar.github.io") }
+}
+foreach ($file in $manifests.Keys) { [IO.File]::WriteAllText("$bridge\$file", (ConvertTo-Json $manifests[$file])) }
+foreach ($browser in @("Microsoft\Edge", "chromium.json"), @("Google\Chrome", "chromium.json"), @("Mozilla", "firefox.json")) {
+    $key = "HKLM:\SOFTWARE\$($browser[0])\NativeMessagingHosts\$hostName"
+    New-Item $key -Force | Out-Null
+    Set-Item $key -Value "$bridge\$($browser[1])"
+}
+
 # Tarkyz apparait dans Parametres > Applications, avec son bouton Desinstaller.
 Copy-Item "$PSScriptRoot\uninstall.ps1", "$PSScriptRoot\mise-a-jour.ps1" $installDir -Force
 $version = (Get-Item "$installDir\App\Tarkyz.exe").VersionInfo.ProductVersion.Split("+")[0]

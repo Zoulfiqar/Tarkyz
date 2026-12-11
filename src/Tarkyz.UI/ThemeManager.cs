@@ -67,7 +67,7 @@ public static class ThemeManager
         ThemeChanged?.Invoke();
     }
 
-    private static string? ReadPreference()
+    internal static string? ReadPreference()
     {
         try
         {
@@ -81,7 +81,7 @@ public static class ThemeManager
         }
     }
 
-    private static SceneKind ReadScene()
+    internal static SceneKind ReadScene()
     {
         try
         {

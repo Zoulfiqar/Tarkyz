@@ -37,6 +37,10 @@ public static class SiteCatalog
         return site == null ? new[] { domain } : site.AlsoBlock.Prepend(domain);
     }
 
+    /// <summary>« youtube.com » → « YouTube ». Any other domain is its own name.</summary>
+    public static string NameOf(string domain) =>
+        Popular.FirstOrDefault(s => s.Domain == domain || s.AlsoBlock.Contains(domain))?.Name ?? domain;
+
     /// <summary>« youtube » or « prime video » → the matching domain, or null.</summary>
     public static string? FindByName(string text)
     {

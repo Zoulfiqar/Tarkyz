@@ -1,0 +1,62 @@
+/* Mêmes couleurs que l'appli : Themes/*.xaml et ScenePalette.cs. */
+:root {
+  color-scheme: light;
+  --paper: #F3EFE3; --raised: #FBF8EF; --ink: #1F2A1C; --muted: #5B6352; --line: #CFC8B2; --accent: #3F6B35; --sun: #8A5A12;
+  --glass: 88%;
+}
+:root[data-scene="water"] { --paper: #EAF3F3; --raised: #F5FBFA; --ink: #12292F; --muted: #4A6268; --line: #BCD0D2; --accent: #17697A; }
+:root[data-scene="clouds"] { --paper: #EDF2F7; --raised: #F8FBFE; --ink: #1B2733; --muted: #526070; --line: #C3D0DC; --accent: #2B639A; }
+:root[data-scene="stars"] { --paper: #F3EDF3; --raised: #FBF7FB; --ink: #2A2036; --muted: #625670; --line: #D2C6D6; --accent: #6B4A94; }
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #14170F; --raised: #1C2016; --ink: #E6E4D3; --muted: #A3A891; --line: #343A2B; --accent: #8FBF6A; --sun: #E6B862;
+}
+:root[data-theme="dark"][data-scene="water"] { --paper: #0B1519; --raised: #102026; --ink: #DDEBEA; --muted: #94ABB0; --line: #26393F; --accent: #5FC0C4; }
+:root[data-theme="dark"][data-scene="clouds"] { --paper: #10141C; --raised: #181D28; --ink: #E1E6EE; --muted: #9CA6B6; --line: #2E3644; --accent: #8FB4DE; }
+:root[data-theme="dark"][data-scene="stars"] { --paper: #0E0D18; --raised: #171626; --ink: #E8E4F0; --muted: #A39DB8; --line: #302D45; --accent: #B39DE6; }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #14170F; --raised: #1C2016; --ink: #E6E4D3; --muted: #A3A891; --line: #343A2B; --accent: #8FBF6A; --sun: #E6B862;
+  }
+  :root:not([data-theme="light"])[data-scene="water"] { --paper: #0B1519; --raised: #102026; --ink: #DDEBEA; --muted: #94ABB0; --line: #26393F; --accent: #5FC0C4; }
+  :root:not([data-theme="light"])[data-scene="clouds"] { --paper: #10141C; --raised: #181D28; --ink: #E1E6EE; --muted: #9CA6B6; --line: #2E3644; --accent: #8FB4DE; }
+  :root:not([data-theme="light"])[data-scene="stars"] { --paper: #0E0D18; --raised: #171626; --ink: #E8E4F0; --muted: #A39DB8; --line: #302D45; --accent: #B39DE6; }
+}
+
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--paper); color: var(--ink); font: 16px/1.5 "Segoe UI", system-ui, sans-serif; }
+
+.marque, .detail, .reste, .objectif, .bouton, .lien, .etat a { font-family: "Cascadia Mono", Consolas, monospace; }
+.marque { color: var(--accent); font-size: 14px; letter-spacing: .04em; }
+
+.page { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+#decor { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.carte {
+  position: relative; width: min(560px, 100%); padding: 36px 40px 32px; border-radius: 4px;
+  background: color-mix(in srgb, var(--raised) var(--glass), transparent);
+  border: 1px solid color-mix(in srgb, var(--raised) 60%, var(--line));
+  box-shadow: 0 16px 48px rgb(0 0 0 / .28);
+  backdrop-filter: blur(14px);
+}
+.carte h1 { margin: 10px 0 14px; font-size: clamp(26px, 5vw, 36px); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; text-wrap: balance; }
+.detail { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.reste { margin-top: 6px; color: var(--sun); font-size: 15px; font-weight: 600; }
+.mot { margin-top: 22px; font-size: 18px; }
+.objectif { margin-top: 4px; color: var(--muted); font-size: 13px; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+.bouton {
+  padding: 9px 16px; border: 1px solid var(--line); border-radius: 3px; background: transparent;
+  color: var(--ink); font-size: 14px; text-decoration: none; cursor: pointer;
+}
+.bouton:hover { border-color: var(--accent); color: var(--accent); }
+.principal { background: var(--accent); border-color: var(--accent); color: var(--raised); }
+.principal:hover { color: var(--raised); filter: brightness(1.08); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.etat { width: 290px; padding: 18px 20px; font-size: 14px; }
+.etat .lien { margin: 8px 0 4px; font-weight: 600; font-size: 13px; }
+.etat a { display: inline-block; margin-top: 12px; color: var(--accent); font-size: 13px; }

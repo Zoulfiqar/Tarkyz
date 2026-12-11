@@ -260,6 +260,13 @@ public class Worker : BackgroundService
 
             IpcCommand.GetRules => BuildRulesResponse(),
 
+            // For the browser extension: unlike GetRules, does not mean that the app is open.
+            IpcCommand.GetBlockedSites => new IpcMessage
+            {
+                Command = request.Command,
+                Sites = BlockedSite.From(_ruleEngine.GetAll())
+            },
+
             IpcCommand.CreateRule when request.Rule != null => new IpcMessage
             {
                 Command = request.Command,
