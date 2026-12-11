@@ -27,6 +27,7 @@
 |---|---|
 | 🚪 **Ferme les distractions** | Choisis des applis et des sites : ils ne s'ouvrent plus. Si l'appli est déjà ouverte, tu as une minute pour enregistrer ton travail. |
 | ⏳ **Dose au lieu d'interdire** | « 30 minutes de Discord par jour », et pas une de plus. Le compteur repart à minuit. |
+| 🌿 **Une page à la place de l'erreur** | Avec l'extension pour Edge et Firefox (bientôt dans les boutiques), un site bloqué laisse place à ton décor et au temps qu'il reste. |
 | 🗓️ **Suit ton rythme** | Le soir, le matin, la semaine : chaque règle a ses jours et ses heures. |
 | 🍅 **Pomodoro** | Quatre rythmes, ou le tien. Les distractions se coupent pendant le focus et reviennent à la pause. |
 | 📊 **Bilan de la semaine** | Ton temps d'écran jour par jour, tes focus, et ta série de jours sous ta limite. |
@@ -67,7 +68,7 @@ Tarkyz n'est pas encore signé. Une demande est en préparation : signature grat
 - **Committers and reviewers:** [Zoulfiqar](https://github.com/Zoulfiqar)
 - **Approvers:** [Zoulfiqar](https://github.com/Zoulfiqar)
 - **Privacy policy:** This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
-- **System changes:** Tarkyz installs two Windows services, edits the hosts file to block websites, closes the apps chosen by the user, and starts with the Windows session. The installer says so before it starts, and uninstalling from Windows Settings removes everything.
+- **System changes:** Tarkyz installs two Windows services, edits the hosts file to block websites, closes the apps chosen by the user, starts with the Windows session, and lets the optional Tarkyz extension for Edge, Chrome and Firefox ask it which websites are blocked. The installer says so before it starts, and uninstalling from Windows Settings removes everything.
 
 ## 🤔 Questions fréquentes
 

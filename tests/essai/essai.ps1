@@ -244,6 +244,76 @@ if ($hasScreen) {
     if (Test-Path "$local\erreurs.txt") { Get-Content "$local\erreurs.txt" | Out-Host }
 }
 
+Write-Host "`n=== Navigateurs"
+$extension = (Resolve-Path "$PSScriptRoot\..\..\extension").Path
+Check "Le lien avec les navigateurs repond" 1 {
+    # Comme le ferait Edge : lancer Tarkyz, et lire ce qu'il ecrit.
+    $start = New-Object Diagnostics.ProcessStartInfo $app, "chrome-extension://essai/"
+    $start.UseShellExecute = $false; $start.RedirectStandardInput = $true; $start.RedirectStandardOutput = $true
+    $bridge = [Diagnostics.Process]::Start($start)
+    try {
+        $read = { param($count)
+            $bytes = New-Object byte[] $count; $at = 0
+            while ($at -lt $count) {
+                $task = $bridge.StandardOutput.BaseStream.ReadAsync($bytes, $at, $count - $at)
+                if (-not $task.Wait(20000) -or $task.Result -eq 0) { throw "pas de reponse" }
+                $at += $task.Result
+            }
+            , $bytes }
+        $length = [BitConverter]::ToInt32((& $read 4), 0)
+        $message = [Text.Encoding]::UTF8.GetString((& $read $length)) | ConvertFrom-Json
+        $bridge.StandardInput.Close()
+        $message.service -and ($message.sites | Where-Object { $_.domain -eq "reddit.com" -and $_.strict }) -and $bridge.WaitForExit(10000)
+    }
+    finally { if (-not $bridge.HasExited) { $bridge.Kill() } }
+}
+
+function Test-Browser([string]$name, [string]$driver, [string]$portOption, [int]$port, [hashtable]$capabilities, [string]$scheme, [string]$addon) {
+    if (-not (Test-Path $driver)) { Write-Host "::warning title=Essai Tarkyz::$name n'est pas pilotable sur cette machine : extension non essayee."; return }
+    $process = Start-Process $driver -ArgumentList $portOption -PassThru -WindowStyle Hidden
+    $script:base = "http://127.0.0.1:$port"
+    $session = $null
+    function Send([string]$method, [string]$path, $body) {
+        $options = @{ Method = $method; Uri = "$script:base$path"; TimeoutSec = 60 }
+        if ($null -ne $body) { $options.Body = [Text.Encoding]::UTF8.GetBytes((ConvertTo-Json $body -Depth 8)); $options.ContentType = "application/json" }
+        (Invoke-RestMethod @options).value
+    }
+    try {
+        Start-Sleep -Seconds 3
+        $session = "/session/" + (Send POST "/session" @{ capabilities = @{ alwaysMatch = $capabilities } }).sessionId
+        if ($addon) { Send POST "$session/moz/addon/install" @{ path = $addon; temporary = $true } | Out-Null }
+        Start-Sleep -Seconds 5
+        $text = { Send POST "$session/execute/sync" @{ script = "return document.body.innerText"; args = @() } }
+        Check "$name montre la page de Tarkyz a la place du site" 40 {
+            try { Send POST "$session/url" @{ url = "https://www.reddit.com/r/test" } | Out-Null } catch { }
+            Start-Sleep -Seconds 2
+            (Send GET "$session/url").StartsWith($scheme)
+        }
+        Check "$name dit quel site est bloque" 15 { (& $text) -like "*Reddit est bloqu*mode strict*" }
+        try { [IO.File]::WriteAllBytes("$shots\page-$name.png", [Convert]::FromBase64String((Send GET "$session/screenshot"))) } catch { }
+        Set-Rules @()
+        Check "$name dit quand le site est libre" 20 { (& $text) -like "*Reddit est libre*" }
+    }
+    catch { $script:failures += "Essai de $name"; Write-Host "::error title=Essai Tarkyz::Essai de $name interrompu : $($_.Exception.Message -replace '[\r\n]+', ' ')" }
+    finally {
+        if ($session) { try { Send DELETE $session | Out-Null } catch { } }
+        Stop-Process $process -Force -ErrorAction SilentlyContinue
+        Set-Rules @(New-Rule -Sites "reddit.com" -Session -Strict)   # comme avant
+        Start-Sleep -Seconds 4
+    }
+}
+
+if ($hasScreen) {
+    powershell -NoProfile -ExecutionPolicy Bypass -File "$extension\preparer.ps1" | Out-Host
+    $xpi = "$work\tarkyz.xpi"
+    Copy-Item "$extension\..\dist\tarkyz-firefox.zip" $xpi
+    Test-Browser "Edge" "$env:EDGEWEBDRIVER\msedgedriver.exe" "--port=9515" 9515 @{
+        browserName = "MicrosoftEdge"
+        "ms:edgeOptions" = @{ args = @("--headless=new", "--no-first-run", "--load-extension=$extension", "--disable-features=DisableLoadExtensionCommandLineSwitch") }
+    } "chrome-extension://" ""
+    Test-Browser "Firefox" "$env:GECKOWEBDRIVER\geckodriver.exe" "--port 4444" 4444 @{ browserName = "firefox"; "moz:firefoxOptions" = @{ args = @("-headless") } } "moz-extension://" $xpi
+}
+
 Write-Host "`n=== Mise a jour et desinstallation"
 $here = (Get-Item $app).VersionInfo.ProductVersion
 $code = Invoke-Script "$installDir\mise-a-jour.ps1" @()
@@ -266,6 +336,7 @@ Check "Les services sont retires" 20 { -not (Get-Service Tarkyz* -ErrorAction Si
 Check "Les fichiers sont retires" 1 { -not (Test-Path $installDir) -and -not (Test-Path $data) -and -not (Test-Path $local) }
 Check "Les raccourcis sont retires" 1 { -not (Test-Path "$([Environment]::GetFolderPath('CommonStartup'))\Tarkyz.lnk") -and -not (Test-Path "$([Environment]::GetFolderPath('CommonPrograms'))\Tarkyz.lnk") }
 Check "Tarkyz n'est plus dans Parametres > Applications" 1 { -not (Test-Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Tarkyz") }
+Check "Les navigateurs ne connaissent plus Tarkyz" 1 { -not (Test-Path "HKLM:\SOFTWARE\Microsoft\Edge\NativeMessagingHosts\com.tarkyz.navigateur") -and -not (Test-Path "HKLM:\SOFTWARE\Mozilla\NativeMessagingHosts\com.tarkyz.navigateur") }
 Check "Le fichier hosts est intact" 1 { (Get-HostsText).TrimEnd() -eq $hostsBefore }
 
 $total = $script:passed + $script:failures.Count

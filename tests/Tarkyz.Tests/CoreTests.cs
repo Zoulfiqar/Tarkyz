@@ -318,6 +318,49 @@ public class EmergencyTests : InFolder
     }
 }
 
+public class BlockedSiteTests
+{
+    private static BlockRule Session(string name, DateTime? ends, params string[] domains) => new()
+    {
+        Name = name, BlockedDomains = domains.ToList(), ManuallyActive = true, ManualSessionEndsUtc = ends
+    };
+
+    [Fact]
+    public void OtherAddressesOfASiteKeepItsName()
+    {
+        var sites = BlockedSite.From(new[] { Session("Focus", null, "youtube.com", "exemple.fr") });
+        Assert.Equal("YouTube", sites.Single(s => s.Domain == "youtu.be").Name);
+        Assert.Equal("exemple.fr", sites.Single(s => s.Domain == "exemple.fr").Name);
+    }
+
+    [Fact]
+    public void TheLongestRuleIsNamedAndOnlyOnce()
+    {
+        var soon = DateTime.UtcNow.AddMinutes(10);
+        var later = DateTime.UtcNow.AddMinutes(50);
+        var site = Assert.Single(BlockedSite.From(new[]
+        {
+            Session("courte", soon, "reddit.com"), Session("longue", later, "reddit.com"),
+        }), s => s.Domain == "reddit.com");
+        Assert.Equal("longue", site.Rule);
+        Assert.Equal(later, site.UntilUtc!.Value, TimeSpan.FromSeconds(1));
+    }
+
+    [Fact]
+    public void InactiveRulesAndProtectedSitesAreLeftOut()
+    {
+        var over = Session("finie", DateTime.UtcNow.AddMinutes(-1), "reddit.com");
+        Assert.Empty(BlockedSite.From(new[] { over, Session("non", null, "microsoft.com") }));
+    }
+
+    [Fact]
+    public void ASpentDailyLimitLastsUntilMidnight()
+    {
+        var rule = new BlockRule { DailyLimitMinutes = 1, UsedSeconds = 60, UsedDay = BlockRule.TodayKey() };
+        Assert.Equal(Clock.Now.Date.AddDays(1), RuleEngine.ActiveUntil(rule));
+    }
+}
+
 public class ReleaseTests
 {
     private const string Page = "https://github.com/Zoulfiqar/Tarkyz/releases/tag/";

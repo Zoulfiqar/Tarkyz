@@ -1,0 +1,98 @@
+"use strict";
+
+const WORDS = [
+  "Respire, tu t'en sors très bien.",
+  "Cette envie va passer. Elles passent toutes.",
+  "Tu t'étais promis du temps pour toi. Le voilà.",
+  "Le site sera encore là plus tard. Ton temps, non.",
+  "Bois un verre d'eau, étire-toi, et on repart.",
+  "Encore un petit effort, l'herbe pousse."
+];
+
+const $ = (id) => document.getElementById(id);
+const address = readAddress();
+let site = null;
+let seen = null; // le nom du site, une fois vu bloqué
+
+/** Seule une adresse web est acceptée : jamais de « javascript: » ou de fichier. */
+function readAddress() {
+  try {
+    const url = new URL(decodeURIComponent(location.hash.slice(1)));
+    return url.protocol === "http:" || url.protocol === "https:" ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+function show(id, text) {
+  $(id).textContent = text;
+  $(id).hidden = !text;
+}
+
+function remaining() {
+  if (!site?.until) return "";
+  const minutes = Math.ceil((site.until - Date.now()) / 60000);
+  if (minutes <= 0) return "";
+  const end = new Date(site.until);
+  const clock = end.getHours() === 0 && end.getMinutes() === 0
+    ? "minuit"
+    : end.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  const left = minutes < 60 ? `${minutes} min`
+    : `${Math.floor(minutes / 60)} h${minutes % 60 ? " " + String(minutes % 60).padStart(2, "0") : ""}`;
+  return minutes < 18 * 60 ? `◷ encore ${left}, jusqu'à ${clock}` : `◷ encore ${left}`;
+}
+
+function render(state) {
+  if (state.theme) document.documentElement.dataset.theme = state.theme;
+  else delete document.documentElement.dataset.theme;
+  document.documentElement.dataset.scene = state.scene ?? "grass";
+  window.setScene(state.scene ?? "grass", isDark());
+
+  const host = address?.hostname.replace(/\.$/, "") ?? "";
+  const bare = host.replace(/^(www|m)\./, "");
+  site = state.sites.find((s) => s.domain === host || s.domain === bare) ?? null;
+  const name = site?.name ?? seen ?? (bare || "Ce site");
+
+  if (site) {
+    seen = name;
+    document.title = `${name} est bloqué par Tarkyz`;
+    show("titre", `${name} est bloqué par Tarkyz`);
+    show("detail", `Règle « ${site.rule} »${site.strict ? " · [■] mode strict" : ""}`);
+    show("reste", remaining());
+    show("mot", WORDS[Math.floor(Date.now() / 600000) % WORDS.length]);
+    show("objectif", state.goal ? `Ton objectif : ${state.goal}` : "");
+  } else {
+    document.title = `${name} est libre`;
+    show("titre", `${name} est libre`);
+    show("detail", state.link === "ok" ? "Plus rien ne le bloque en ce moment." : "Tarkyz ne répond plus pour l'instant.");
+    show("reste", "");
+    show("mot", seen && state.link === "ok" ? "Bravo, tu as tenu ! 🌻" : "");
+    show("objectif", "");
+  }
+
+  $("ouvrir").hidden = Boolean(site) || !address;
+  if (address) $("ouvrir").href = address.href;
+}
+
+function isDark() {
+  const theme = document.documentElement.dataset.theme;
+  return theme ? theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+}
+
+async function refresh() {
+  const { state } = await chrome.storage.session.get("state");
+  render(state ?? { link: "absent", sites: [] });
+}
+
+$("fermer").addEventListener("click", async () => {
+  const tab = await chrome.tabs.getCurrent();
+  const others = await chrome.tabs.query({ currentWindow: true });
+  // Fermer le seul onglet fermerait toute la fenêtre : on en ouvre un neuf avant.
+  if (others.length < 2) await chrome.tabs.create({});
+  chrome.tabs.remove(tab.id);
+});
+
+chrome.storage.session.onChanged.addListener(refresh);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", refresh);
+setInterval(() => { if (site) show("reste", remaining()); }, 10000);
+refresh();

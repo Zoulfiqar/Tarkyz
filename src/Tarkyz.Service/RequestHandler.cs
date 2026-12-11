@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Tarkyz.Core.Blocking;
 using Tarkyz.Core.Ipc;
 using Tarkyz.Core.Models;
 using Tarkyz.Core.Strict;
@@ -49,6 +50,13 @@ public class RequestHandler
             IpcCommand.Ping => new IpcMessage { Command = request.Command, Success = true },
 
             IpcCommand.GetRules => BuildRulesResponse(),
+
+            // For the browser extension: unlike GetRules, does not mean that the app is open.
+            IpcCommand.GetBlockedSites => new IpcMessage
+            {
+                Command = request.Command,
+                Sites = BlockedSite.From(_ruleEngine.GetAll())
+            },
 
             IpcCommand.CreateRule when request.Rule != null => new IpcMessage
             {

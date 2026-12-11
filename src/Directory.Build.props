@@ -4,7 +4,7 @@
     <Product>Tarkyz</Product>
     <Company>Tarkyz</Company>
     <Copyright>Licence MIT</Copyright>
-    <Version>0.3.0</Version>
+    <Version>0.4.0</Version>
     <!-- Une bibliothèque avec une faille connue empêche la compilation. -->
     <NuGetAuditMode>all</NuGetAuditMode>
     <WarningsAsErrors>$(WarningsAsErrors);NU1903;NU1904</WarningsAsErrors>

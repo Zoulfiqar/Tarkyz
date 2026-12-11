@@ -218,6 +218,19 @@ public class RequestHandlerTests : InFolder
     }
 
     [Fact]
+    public void TheExtensionGetsTheBlockedSitesWithoutCountingAsTheApp()
+    {
+        var rule = _engine.Create(new BlockRule { Name = "Focus", BlockedDomains = new List<string> { "reddit.com" } });
+        _engine.StartManualSession(rule.Id, TimeSpan.FromHours(1));
+        var before = _handler.LastUiPoll;
+
+        var answer = Send(new IpcMessage { Command = IpcCommand.GetBlockedSites });
+
+        Assert.Equal("Focus", answer.Sites!.Single(s => s.Domain == "reddit.com").Rule);
+        Assert.Equal(before, _handler.LastUiPoll);
+    }
+
+    [Fact]
     public void BeforeTheAppAsksItCountsAsNotRunning() =>
         Assert.True(_ticks - _handler.LastUiPoll > 30_000);
 

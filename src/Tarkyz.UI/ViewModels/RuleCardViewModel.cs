@@ -76,7 +76,7 @@ public class RuleCardViewModel : INotifyPropertyChanged
     {
         get
         {
-            if (!IsActiveNow || ActiveUntilLocal() is not { } end) return string.Empty;
+            if (!IsActiveNow || RuleEngine.ActiveUntil(Rule) is not { } end) return string.Empty;
             var left = end - DateTime.Now;
             if (left <= TimeSpan.Zero) return string.Empty;
             return left.TotalMinutes < 60
@@ -127,29 +127,6 @@ public class RuleCardViewModel : INotifyPropertyChanged
 
     /// <summary>Re-evaluates every computed property (time-based states change on their own).</summary>
     public void Refresh() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
-
-    /// <summary>When the block in progress ends (null: no known end).</summary>
-    public DateTime? ActiveUntilLocal()
-    {
-        var sessionEnd = RuleEngine.IsInManualSession(Rule) ? Rule.ManualSessionEndsUtc?.ToLocalTime() : null;
-        if (RuleEngine.IsInManualSession(Rule) && sessionEnd == null) return null; // open-ended session
-
-        var now = DateTime.Now;
-        var scheduleEnd = Rule.Schedule is { } s && s.IsActiveAt(now) ? ScheduleEnd(s, now) : (DateTime?)null;
-
-        var limitEnd = Rule.LimitReached() ? now.Date.AddDays(1) : (DateTime?)null;
-
-        // They can overlap: the rule stays active until the latest (null when there is none).
-        return new[] { sessionEnd, scheduleEnd, limitEnd }.Max();
-    }
-
-    private static DateTime ScheduleEnd(Schedule s, DateTime now)
-    {
-        var todayEnd = now.Date + s.EndTime;
-        if (s.StartTime <= s.EndTime) return todayEnd;
-        // Overnight window: before midnight it ends tomorrow morning, after midnight today.
-        return now.TimeOfDay >= s.StartTime ? todayEnd.AddDays(1) : todayEnd;
-    }
 
     private static string DaysText(List<DayOfWeek> days)
     {

@@ -1,5 +1,9 @@
 # 📜 Journal des versions
 
+## 0.4 · à venir
+
+- 🌿 Extension pour Edge et Firefox : une page Tarkyz à la place du message d'erreur, quand un site est bloqué
+
 ## 0.3 · décembre 2026
 
 - ⬆️ Mise à jour en un clic, depuis la colonne de gauche
