@@ -283,16 +283,17 @@ function Test-Browser([string]$name, [string]$driver, [string]$portOption, [int]
         $session = "/session/" + (Send POST "/session" @{ capabilities = @{ alwaysMatch = $capabilities } }).sessionId
         if ($addon) { Send POST "$session/moz/addon/install" @{ path = $addon; temporary = $true } | Out-Null }
         Start-Sleep -Seconds 5
-        $text = { Send POST "$session/execute/sync" @{ script = "return document.body.innerText"; args = @() } }
+        # Le titre, car Firefox interdit aux essais de lire le contenu des pages d'extension.
+        $title = { Send GET "$session/title" }
         Check "$name montre la page de Tarkyz a la place du site" 40 {
             try { Send POST "$session/url" @{ url = "https://www.reddit.com/r/test" } | Out-Null } catch { }
             Start-Sleep -Seconds 2
             (Send GET "$session/url").StartsWith($scheme)
         }
-        Check "$name dit quel site est bloque" 15 { (& $text) -like "*Reddit est bloqu*mode strict*" }
+        Check "$name dit quel site est bloque" 15 { (& $title) -like "Reddit est bloqu*" }
         try { [IO.File]::WriteAllBytes("$shots\page-$name.png", [Convert]::FromBase64String((Send GET "$session/screenshot"))) } catch { }
         Set-Rules @()
-        Check "$name dit quand le site est libre" 20 { (& $text) -like "*Reddit est libre*" }
+        Check "$name dit quand le site est libre" 20 { (& $title) -eq "Reddit est libre" }
     }
     catch { $script:failures += "Essai de $name"; Write-Host "::error title=Essai Tarkyz::Essai de $name interrompu : $($_.Exception.Message -replace '[\r\n]+', ' ')" }
     finally {
