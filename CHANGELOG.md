@@ -2,7 +2,7 @@
 
 ## 0.4 · à venir
 
-- 🌿 Extension pour Edge et Firefox : une page Tarkyz à la place du message d'erreur, quand un site est bloqué
+- 🌿 Extension pour Edge, Chrome et Firefox : une page Tarkyz à la place du message d'erreur, quand un site est bloqué. Elle s'installe avec Tarkyz, à ajouter à ton navigateur depuis `C:\Program Files\Tarkyz\Extension`
 
 ## 0.3 · décembre 2026
 

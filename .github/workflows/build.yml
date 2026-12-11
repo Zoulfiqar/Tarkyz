@@ -38,6 +38,7 @@ jobs:
           New-Item -ItemType Directory -Force paquet/installer | Out-Null
           Copy-Item installer/*.ps1 paquet/installer
           Copy-Item "installer/Installer Tarkyz.cmd" paquet
+          Copy-Item extension paquet/extension -Recurse -Exclude *.ps1
 
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:

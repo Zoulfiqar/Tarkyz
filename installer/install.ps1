@@ -108,6 +108,11 @@ $manifests = @{
     "chromium.json" = $common + @{ allowed_origins = @("chrome-extension://lpiecbkneelkjkfjkbpaelcdlomlkcma/") }
     "firefox.json"  = $common + @{ allowed_extensions = @("tarkyz@zoulfiqar.github.io") }
 }
+# L'extension elle-meme : on l'ajoute a son navigateur depuis ce dossier, qui suit les mises a jour.
+if (Test-Path "$root\extension\manifest.json") {
+    Remove-Folder "$installDir\Extension"
+    Copy-Item "$root\extension" "$installDir\Extension" -Recurse -Exclude "*.ps1"
+}
 foreach ($file in $manifests.Keys) { [IO.File]::WriteAllText("$bridge\$file", (ConvertTo-Json $manifests[$file])) }
 foreach ($browser in @("Microsoft\Edge", "chromium.json"), @("Google\Chrome", "chromium.json"), @("Mozilla", "firefox.json")) {
     $key = "HKLM:\SOFTWARE\$($browser[0])\NativeMessagingHosts\$hostName"
@@ -131,5 +136,6 @@ foreach ($value in @{
 foreach ($flag in "NoModify", "NoRepair") { New-ItemProperty $key -Name $flag -Value 1 -PropertyType DWord -Force | Out-Null }
 
 Write-Host "Tarkyz est installe. Il s'ouvre, et tu le retrouveras dans le menu Demarrer." -ForegroundColor Green
+if (Test-Path "$installDir\Extension") { Write-Host "Extension pour ton navigateur, a ajouter si tu veux : $installDir\Extension" }
 # Par l'explorateur : l'appli s'ouvre ainsi sans droits administrateur.
 Start-Process explorer.exe "`"$installDir\App\Tarkyz.exe`""

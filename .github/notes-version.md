@@ -4,6 +4,8 @@
 2. Clic droit, puis **Extraire tout**.
 3. Double-clique sur **Installer Tarkyz**.
 
+L'extension pour ton navigateur, facultative, est installée dans `C:\Program Files\Tarkyz\Extension` : [voici comment l'ajouter](https://github.com/Zoulfiqar/Tarkyz#-linstaller).
+
 Pour le retirer : **Paramètres → Applications → Tarkyz**.
 
 > [!IMPORTANT]
