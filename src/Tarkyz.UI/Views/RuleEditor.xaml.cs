@@ -46,7 +46,8 @@ public partial class RuleEditor : UserControl
         _domains.CollectionChanged += (_, _) => ShowQuickSites();
         ShowQuickSites();
 
-        AsciiFx.SetDecodeText(HeaderText, _isNew ? "> nouvelle règle" : $"> {(_isLocked ? "renforcer" : "modifier")} « {_rule.Name} »");
+        AsciiFx.SetDecodeText(HeaderText, _isNew ? "> nouvelle règle"
+            : Lang.Pick($"> {(_isLocked ? "renforcer" : "modifier")} « {_rule.Name} »", $"> {(_isLocked ? "strengthen" : "edit")} “{_rule.Name}”"));
         NameBox.Text = _rule.Name;
         StrictModeBox.IsChecked = _rule.StrictMode;
         LimitBox.Text = _rule.DailyLimitMinutes?.ToString() ?? string.Empty;
@@ -180,8 +181,8 @@ public partial class RuleEditor : UserControl
     {
         var dialog = new OpenFileDialog
         {
-            Filter = "Exécutables (*.exe)|*.exe",
-            Title = "Choisir une application à bloquer"
+            Filter = Lang.T("Exécutables (*.exe)|*.exe"),
+            Title = Lang.T("Choisir une application à bloquer")
         };
 
         if (dialog.ShowDialog(Window.GetWindow(this)) == true) AddApp(dialog.FileName);
@@ -214,7 +215,7 @@ public partial class RuleEditor : UserControl
     /// <summary>In exam mode, the same list holds the sites that stay open.</summary>
     private void ShowExam()
     {
-        SitesLabel.Text = IsExam ? "◇ sites autorisés (tout le reste est bloqué)" : "◆ sites";
+        SitesLabel.Text = Lang.T(IsExam ? "◇ sites autorisés (tout le reste est bloqué)" : "◆ sites");
         ExamHint.Visibility = IsExam ? Visibility.Visible : Visibility.Collapsed;
     }
 

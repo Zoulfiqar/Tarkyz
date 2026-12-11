@@ -219,8 +219,12 @@ public class Worker : BackgroundService
         if (Environment.TickCount64 - _requests.LastUiPoll < 15_000) return;
 
         var seconds = (int)ProcessWatcher.WarningDelay.TotalSeconds;
-        SessionMessage.Show(sessionId,
-            $"{Path.GetFileNameWithoutExtension(exe)} va se fermer dans {seconds} secondes. Enregistre ton travail.", seconds);
+        var name = Path.GetFileNameWithoutExtension(exe);
+        // The service has no user language of its own: Windows' language decides.
+        var french = System.Globalization.CultureInfo.InstalledUICulture.TwoLetterISOLanguageName == "fr";
+        SessionMessage.Show(sessionId, french
+            ? $"{name} va se fermer dans {seconds} secondes. Enregistre ton travail."
+            : $"{name} will close in {seconds} seconds. Save your work.", seconds);
     }
 
     /// <summary>Quitting the UI must not be a way around daily limits: without it, an app counts

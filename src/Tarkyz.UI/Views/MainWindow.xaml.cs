@@ -143,12 +143,13 @@ public partial class MainWindow : Window
 
         var active = _rules.Count(vm => vm.IsActiveNow);
         var subtitle = _rules.Count == 0
-            ? "aucune règle pour l'instant"
+            ? Lang.T("aucune règle pour l'instant")
             : active switch
             {
-                0 => $"{_rules.Count} règle{(_rules.Count > 1 ? "s" : "")}, aucune active en ce moment",
-                1 => "1 active en ce moment",
-                _ => $"{active} actives en ce moment"
+                0 => Lang.Pick($"{_rules.Count} règle{(_rules.Count > 1 ? "s" : "")}, aucune active en ce moment",
+                    $"{_rules.Count} rule{(_rules.Count > 1 ? "s" : "")}, none active right now"),
+                1 => Lang.T("1 active en ce moment"),
+                _ => Lang.Pick($"{active} actives en ce moment", $"{active} active right now")
             };
         if (subtitle != _lastSubtitle)
         {
@@ -181,7 +182,7 @@ public partial class MainWindow : Window
             var left = vm.Rule.DailyLimitMinutes!.Value - vm.Rule.UsedToday().TotalMinutes;
             if (vm.Rule.DailyLimitMinutes <= 5 || left is <= 0 or > 5 || vm.IsActiveNow) continue;
             if (_limitNotices.Add(vm.Rule.Id + BlockRule.TodayKey()))
-                App.Notify(vm.Name, "Plus que 5 minutes aujourd'hui. Commence à finir ce que tu fais.");
+                App.Notify(vm.Name, Lang.T("Plus que 5 minutes aujourd'hui. Commence à finir ce que tu fais."));
         }
     }
 
@@ -193,16 +194,15 @@ public partial class MainWindow : Window
         if (reachable)
         {
             ServiceBanner.Visibility = Visibility.Collapsed;
-            ServiceGlyph.Text = "(●) service actif";
+            ServiceGlyph.Text = Lang.T("(●) service actif");
             ServiceGlyph.SetResourceReference(TextBlock.ForegroundProperty, "FieldTipOnForest");
         }
         else
         {
             ServiceBanner.Visibility = Visibility.Visible;
             AsciiFx.SetTypeText(ServiceStatusText,
-                "Le service Tarkyz ne répond pas. Les blocages ne s'appliquent pas tant qu'il est arrêté. " +
-                "Vérifie que TarkyzService est démarré.");
-            ServiceGlyph.Text = "(×) service injoignable";
+                "Le service Tarkyz ne répond pas. Les blocages ne s'appliquent pas tant qu'il est arrêté. Vérifie que TarkyzService est démarré.");
+            ServiceGlyph.Text = Lang.T("(×) service injoignable");
             ServiceGlyph.SetResourceReference(TextBlock.ForegroundProperty, "Sun");
             EmptyState.Visibility = Visibility.Collapsed;
         }
@@ -257,7 +257,7 @@ public partial class MainWindow : Window
     {
         if (sender is not Button { Tag: RuleCardViewModel vm }) return;
 
-        if (!await AskAsync($"Supprimer « {vm.Name} » ?", "La règle disparaît, et ce qu'elle bloquait redevient libre.",
+        if (!await AskAsync(Lang.Pick($"Supprimer « {vm.Name} » ?", $"Delete “{vm.Name}”?"), "La règle disparaît, et ce qu'elle bloquait redevient libre.",
                 "× supprimer", danger: true)) return;
 
         var response = await App.ServiceClient.SendAsync(new IpcMessage
@@ -303,9 +303,9 @@ public partial class MainWindow : Window
     {
         if (_question != null) return false;
 
-        ConfirmTitle.Text = title;
-        ConfirmText.Text = text;
-        ConfirmYes.Content = yes;
+        ConfirmTitle.Text = Lang.T(title);
+        ConfirmText.Text = Lang.T(text);
+        ConfirmYes.Content = Lang.T(yes);
         ConfirmYes.SetResourceReference(StyleProperty, danger ? "Btn.Danger" : "Btn.Primary");
         _question = new TaskCompletionSource<bool>();
         ConfirmLayer.Visibility = Visibility.Visible;
@@ -340,7 +340,8 @@ public partial class MainWindow : Window
         if (Pomodoro.Phase == PomodoroPhase.Idle && Pomodoro.Rule is { Enabled: true, StrictMode: true } rule)
         {
             if (!await AskAsync("Démarrer en mode strict ?",
-                    $"« {rule.Name} » est stricte : pendant chaque focus de {Pomodoro.Settings.Focus} minutes, tu ne pourras pas arrêter le blocage, sauf urgence.",
+                    Lang.Pick($"« {rule.Name} » est stricte : pendant chaque focus de {Pomodoro.Settings.Focus} minutes, tu ne pourras pas arrêter le blocage, sauf urgence.",
+                        $"“{rule.Name}” is strict: during each {Pomodoro.Settings.Focus}-minute focus, you won't be able to stop the block, except through the emergency unlock."),
                     "> démarrer", danger: false)) return;
         }
         Pomodoro.Start();
@@ -376,8 +377,8 @@ public partial class MainWindow : Window
     {
         var version = Updates.Available;
         UpdateButton.Content = version == null
-            ? "↑ mise à jour"
-            : $"↑ version {Tarkyz.Core.Updates.Release.Name(version)} disponible";
+            ? Lang.T("↑ mise à jour")
+            : Lang.Pick($"↑ version {Tarkyz.Core.Updates.Release.Name(version)} disponible", $"↑ version {Tarkyz.Core.Updates.Release.Name(version)} available");
         UpdateButton.SetResourceReference(ForegroundProperty, version == null ? "OnForestMuted" : "Sun");
     }
 
@@ -406,7 +407,7 @@ public partial class MainWindow : Window
         if (AsciiFx.GetDecodeText(GreetingText) != greeting) AsciiFx.SetDecodeText(GreetingText, greeting);
 
         var goals = Profile.Current.GoalsText();
-        TaglineText.Text = goals.Length == 0 ? "le calme, verrouillé" : goals;
+        TaglineText.Text = goals.Length == 0 ? Lang.T("le calme, verrouillé") : goals;
     }
 
     private async Task StartSessionAsync(RuleCardViewModel vm, int minutes)
@@ -452,8 +453,8 @@ public partial class MainWindow : Window
         // Windows pushes a maximized window's border off screen; keep the content inside.
         Root.Margin = new Thickness(maximized ? 7 : 0);
         MaximizeButton.Content = maximized ? "❐" : "□";
-        MaximizeButton.ToolTip = maximized ? "Restaurer" : "Agrandir";
-        System.Windows.Automation.AutomationProperties.SetName(MaximizeButton, maximized ? "Restaurer" : "Agrandir");
+        MaximizeButton.ToolTip = Lang.T(maximized ? "Restaurer" : "Agrandir");
+        System.Windows.Automation.AutomationProperties.SetName(MaximizeButton, Lang.T(maximized ? "Restaurer" : "Agrandir"));
     }
 
     // ---------- scene ----------
@@ -471,13 +472,13 @@ public partial class MainWindow : Window
 
     private void UpdateSceneLabel()
     {
-        SceneButton.Content = ThemeManager.SceneFollowsClock ? "◷ décor : selon l'heure" : ThemeManager.Scene switch
+        SceneButton.Content = Lang.T(ThemeManager.SceneFollowsClock ? "◷ décor : selon l'heure" : ThemeManager.Scene switch
         {
             SceneKind.Water => "≈ décor : eau",
             SceneKind.Clouds => "░ décor : nuages",
             SceneKind.Stars => "* décor : étoiles",
             _ => "/ décor : prairie"
-        };
+        });
     }
 
     // ---------- theme ----------
@@ -533,8 +534,10 @@ public partial class MainWindow : Window
         timer.Start();
     }
 
+    private void OnLanguageClick(object sender, RoutedEventArgs e) => ((App)Application.Current).SwitchLanguage();
+
     private void UpdateThemeLabel()
     {
-        ThemeButton.Content = (ThemeManager.IsDark ? "◑" : "◐") + $" thème : {ThemeManager.DisplayName}";
+        ThemeButton.Content = (ThemeManager.IsDark ? "◑" : "◐") + Lang.T(" thème : ") + ThemeManager.DisplayName;
     }
 }

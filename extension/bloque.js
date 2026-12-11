@@ -1,12 +1,19 @@
 "use strict";
 
-const WORDS = [
+const WORDS = FRENCH ? [
   "Respire, tu t'en sors très bien.",
   "Cette envie va passer. Elles passent toutes.",
   "Tu t'étais promis du temps pour toi. Le voilà.",
   "Le site sera encore là plus tard. Ton temps, non.",
   "Bois un verre d'eau, étire-toi, et on repart.",
   "Encore un petit effort, l'herbe pousse."
+] : [
+  "Breathe, you're doing great.",
+  "This urge will pass. They all do.",
+  "You promised yourself some time. Here it is.",
+  "The site will still be there later. Your time won't.",
+  "Drink a glass of water, stretch, and off we go.",
+  "One more little effort, the grass is growing."
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -37,11 +44,11 @@ function remaining() {
   if (minutes <= 0) return "";
   const end = new Date(block.until);
   const clock = end.getHours() === 0 && end.getMinutes() === 0
-    ? "minuit"
-    : end.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    ? t("minuit", "midnight")
+    : end.toLocaleTimeString(t("fr-FR", "en-GB"), { hour: "2-digit", minute: "2-digit" });
   const left = minutes < 60 ? `${minutes} min`
     : `${Math.floor(minutes / 60)} h${minutes % 60 ? " " + String(minutes % 60).padStart(2, "0") : ""}`;
-  return minutes < 18 * 60 ? `◷ encore ${left}, jusqu'à ${clock}` : `◷ encore ${left}`;
+  return minutes < 18 * 60 ? t(`◷ encore ${left}, jusqu'à ${clock}`, `◷ ${left} left, until ${clock}`) : t(`◷ encore ${left}`, `◷ ${left} left`);
 }
 
 function render(state) {
@@ -55,33 +62,38 @@ function render(state) {
   site = findSiteByHost(state.sites, host);
   const exam = !site && address && examBlocks(state.exam, address.href) ? state.exam : null;
   block = site ?? exam;
-  const name = site?.name ?? seen ?? (bare || "Ce site");
+  const name = site?.name ?? seen ?? (bare || t("Ce site", "This site"));
   showAllowed(exam);
 
   if (site) {
     seen = name;
-    document.title = `${name} est bloqué par Tarkyz`;
-    show("titre", `${name} est bloqué par Tarkyz`);
-    show("detail", `Règle « ${site.rule} »${site.limit ? ` · limite de ${site.limit} min atteinte` : ""}${site.strict ? " · [■] mode strict" : ""}`);
+    document.title = t(`${name} est bloqué par Tarkyz`, `${name} is blocked by Tarkyz`);
+    show("titre", document.title);
+    show("detail", t(`Règle « ${site.rule} »`, `Rule “${site.rule}”`)
+      + (site.limit ? t(` · limite de ${site.limit} min atteinte`, ` · ${site.limit} min limit reached`) : "")
+      + (site.strict ? t(" · [■] mode strict", " · [■] strict mode") : ""));
     show("reste", remaining());
     show("mot", WORDS[Math.floor(Date.now() / 600000) % WORDS.length]);
-    show("objectif", state.goal ? `Ton objectif : ${state.goal}` : "");
+    show("objectif", state.goal ? t(`Ton objectif : ${state.goal}`, `Your goal: ${state.goal}`) : "");
     show("tentatives", attemptsText(name));
   } else if (exam) {
     seen = name;
-    document.title = `${name} est fermé pendant l'examen`;
-    show("titre", `${name} est fermé pendant l'examen`);
-    show("detail", `Mode examen · règle « ${exam.rule} »${exam.strict ? " · [■] mode strict" : ""} · seuls ces sites sont ouverts :`);
+    document.title = t(`${name} est fermé pendant l'examen`, `${name} is closed during the exam`);
+    show("titre", document.title);
+    show("detail", t(`Mode examen · règle « ${exam.rule} »`, `Exam mode · rule “${exam.rule}”`)
+      + (exam.strict ? t(" · [■] mode strict", " · [■] strict mode") : "")
+      + t(" · seuls ces sites sont ouverts :", " · only these sites are open:"));
     show("reste", remaining());
     show("mot", WORDS[Math.floor(Date.now() / 600000) % WORDS.length]);
-    show("objectif", state.goal ? `Ton objectif : ${state.goal}` : "");
+    show("objectif", state.goal ? t(`Ton objectif : ${state.goal}`, `Your goal: ${state.goal}`) : "");
     show("tentatives", "");
   } else {
-    document.title = `${name} est libre`;
-    show("titre", `${name} est libre`);
-    show("detail", state.link === "ok" ? "Plus rien ne le bloque en ce moment." : "Tarkyz ne répond plus pour l'instant.");
+    document.title = t(`${name} est libre`, `${name} is free`);
+    show("titre", document.title);
+    show("detail", state.link === "ok" ? t("Plus rien ne le bloque en ce moment.", "Nothing blocks it right now.")
+      : t("Tarkyz ne répond plus pour l'instant.", "Tarkyz isn't answering for now."));
     show("reste", "");
-    show("mot", seen && state.link === "ok" ? "Bravo, tu as tenu ! 🌻" : "");
+    show("mot", seen && state.link === "ok" ? t("Bravo, tu as tenu ! 🌻", "Well done, you held on! 🌻") : "");
     show("objectif", "");
     show("tentatives", "");
   }
@@ -95,7 +107,10 @@ function attemptsText(name) {
   const count = attempts[name] ?? 0;
   if (count === 0) return "";
   const total = Object.values(attempts).reduce((sum, n) => sum + n, 0);
-  const others = total > count ? ` · ${total} sur tous les sites` : "";
+  const others = total > count ? t(` · ${total} sur tous les sites`, ` · ${total} across all sites`) : "";
+  if (!FRENCH) {
+    return count === 1 ? `1st attempt today${others}` : `Attempt no. ${count} today, and you're holding on 💪${others}`;
+  }
   return count === 1
     ? `1ʳᵉ tentative aujourd'hui${others}`
     : `${count}ᵉ tentative aujourd'hui, et tu tiens bon 💪${others}`;
@@ -145,4 +160,5 @@ chrome.storage.session.onChanged.addListener(refresh);
 chrome.storage.local.onChanged.addListener(refresh);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", refresh);
 setInterval(() => { if (block) show("reste", remaining()); }, 10000);
+translatePage();
 refresh();

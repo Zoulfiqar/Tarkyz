@@ -55,6 +55,8 @@
                             Foreground="{DynamicResource OnForestMuted}" Content="◐ thème : clairière" />
                     <Button x:Name="UpdateButton" Style="{StaticResource Btn.Nav}" Click="OnUpdateClick"
                             Foreground="{DynamicResource OnForestMuted}" Content="↑ mise à jour" ToolTip="Chercher une nouvelle version de Tarkyz" />
+                    <Button x:Name="LanguageButton" Style="{StaticResource Btn.Nav}" Click="OnLanguageClick"
+                            Foreground="{DynamicResource OnForestMuted}" Content="⇄ english" ToolTip="Passer Tarkyz en anglais" />
                     <TextBlock x:Name="ServiceGlyph" Margin="10,8,0,0" FontFamily="{StaticResource MonoFont}" FontSize="12"
                                Foreground="{DynamicResource OnForestMuted}" Text="(…) connexion au service" />
                 </StackPanel>

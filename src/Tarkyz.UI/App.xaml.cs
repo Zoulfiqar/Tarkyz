@@ -18,6 +18,7 @@ public partial class App : Application
 
     private WinForms.NotifyIcon? _trayIcon;
     private EventWaitHandle? _showRequest;
+    private RegisteredWaitHandle? _showWait;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -31,12 +32,13 @@ public partial class App : Application
             Shutdown();
             return;
         }
-        ThreadPool.RegisterWaitForSingleObject(_showRequest,
+        _showWait = ThreadPool.RegisterWaitForSingleObject(_showRequest,
             (_, _) => Dispatcher.BeginInvoke(new Action(ShowMainWindow)), null, Timeout.Infinite, executeOnlyOnce: false);
 
         DispatcherUnhandledException += OnUnexpectedError;
 
         ThemeManager.ApplySavedOrSystemTheme();
+        Lang.TranslateWindows();
         SetupTrayIcon();
         Profile.Load();
         ScreenTime.Start();
@@ -71,7 +73,7 @@ public partial class App : Application
         if (MainWindow is { IsLoaded: true } || _started) return;
 
         // It could not even start.
-        MessageBox.Show("Tarkyz n'a pas pu s'ouvrir. Le détail est dans %LocalAppData%\\Tarkyz\\erreurs.txt.", "Tarkyz");
+        MessageBox.Show(Lang.T("Tarkyz n'a pas pu s'ouvrir. Le détail est dans %LocalAppData%\\Tarkyz\\erreurs.txt."), "Tarkyz");
         ExitApp();
     }
 
@@ -91,8 +93,8 @@ public partial class App : Application
         profile.NoticeDay = today;
         Profile.Save(profile);
         var name = profile.Name.Length > 0 ? $", {profile.Name}" : string.Empty;
-        Notify($"{profile.TargetHours:0} h aujourd'hui{name}",
-            "Tu as atteint la limite que tu t'es fixée. Une pause ?");
+        Notify(Lang.Pick($"{profile.TargetHours:0} h aujourd'hui{name}", $"{profile.TargetHours:0} h today{name}"),
+            Lang.T("Tu as atteint la limite que tu t'es fixée. Une pause ?"));
     }
 
     protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
@@ -117,8 +119,8 @@ public partial class App : Application
         };
 
         var menu = new WinForms.ContextMenuStrip();
-        menu.Items.Add("Ouvrir Tarkyz", null, (_, _) => ShowMainWindow());
-        menu.Items.Add("Quitter l'appli (le service continue de tourner)", null, (_, _) => ExitApp());
+        menu.Items.Add(Lang.T("Ouvrir Tarkyz"), null, (_, _) => ShowMainWindow());
+        menu.Items.Add(Lang.T("Quitter l'appli (le service continue de tourner)"), null, (_, _) => ExitApp());
         _trayIcon.ContextMenuStrip = menu;
 
         _trayIcon.DoubleClick += (_, _) => ShowMainWindow();
@@ -160,6 +162,19 @@ public partial class App : Application
     {
         IsExiting = true;
         Shutdown();
+    }
+
+    /// <summary>Opens Tarkyz again in the other language: every text is written once, at the start.</summary>
+    public void SwitchLanguage()
+    {
+        Lang.Choose(!Lang.English);
+        if (Environment.ProcessPath is not { } exe) return;
+        _showWait?.Unregister(null); // the new one must not find this one still running
+        _showRequest?.Dispose();
+        _showRequest = null;
+        try { System.Diagnostics.Process.Start(exe); }
+        catch { return; }
+        ExitApp();
     }
 
     protected override void OnExit(ExitEventArgs e)

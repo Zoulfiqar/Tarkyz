@@ -13,7 +13,7 @@ namespace Tarkyz.UI.Views;
 public partial class WeekReport : UserControl
 {
     private const double ChartHeight = 160;
-    private static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
+    private static CultureInfo French => Lang.Culture;
 
     public event Action? Finished;
 
@@ -34,13 +34,13 @@ public partial class WeekReport : UserControl
         var average = Average(days);
         var before = Average(days.Select(d => d.AddDays(-7)).ToArray());
 
-        var hello = name.Length > 0 ? $"{name}, voilà tes sept derniers jours." : "Voilà tes sept derniers jours.";
+        var hello = name.Length > 0 ? Lang.Pick($"{name}, voilà tes sept derniers jours.", $"{name}, here are your last seven days.") : Lang.T("Voilà tes sept derniers jours.");
         if (average is { } now && before is { } then && then.TotalMinutes >= 1)
         {
             var change = now - then;
-            hello += Math.Abs(change.TotalMinutes) < 5 ? " Comme la semaine d'avant."
-                : change < TimeSpan.Zero ? $" {Duration(-change)} de moins par jour que la semaine d'avant : bravo."
-                : $" {Duration(change)} de plus par jour que la semaine d'avant.";
+            hello += Math.Abs(change.TotalMinutes) < 5 ? Lang.T(" Comme la semaine d'avant.")
+                : change < TimeSpan.Zero ? Lang.Pick($" {Duration(-change)} de moins par jour que la semaine d'avant : bravo.", $" {Duration(-change)} less a day than the week before: well done.")
+                : Lang.Pick($" {Duration(change)} de plus par jour que la semaine d'avant.", $" {Duration(change)} more a day than the week before.");
         }
         IntroText.Text = hello;
 
@@ -48,19 +48,19 @@ public partial class WeekReport : UserControl
 
         var focus = days.Sum(Pomodoro.DoneOn);
         FocusText.Text = focus.ToString();
-        FocusLabel.Text = focus > 1 ? "focus terminés" : "focus terminé";
+        FocusLabel.Text = Lang.T(focus > 1 ? "focus terminés" : "focus terminé");
 
         var target = Profile.Current.TargetHours;
         if (target <= 0)
         {
             StreakText.Text = "–";
-            StreakLabel.Text = "sans limite fixée (voir mon profil)";
+            StreakLabel.Text = Lang.T("sans limite fixée (voir mon profil)");
         }
         else
         {
             var streak = Streak(target);
             StreakText.Text = streak.ToString();
-            StreakLabel.Text = streak > 1 ? "jours de suite sous ta limite" : "jour de suite sous ta limite";
+            StreakLabel.Text = Lang.T(streak > 1 ? "jours de suite sous ta limite" : "jour de suite sous ta limite");
         }
     }
 
@@ -108,7 +108,7 @@ public partial class WeekReport : UserControl
             bar.SetResourceReference(Border.BackgroundProperty, "Moss");
             column.Children.Add(bar);
 
-            var sentence = $"{day.ToString("dddd d MMMM", French)} : {(known ? Duration(time) : "rien")}";
+            var sentence = $"{day.ToString("dddd d MMMM", French)} : {(known ? Duration(time) : Lang.T("rien"))}";
             // The whole column answers the mouse, not just the bar.
             var cell = new Grid { Background = Brushes.Transparent, ToolTip = sentence };
             ToolTipService.SetInitialShowDelay(cell, 150);
@@ -116,7 +116,7 @@ public partial class WeekReport : UserControl
             cell.Children.Add(column);
             Bars.Children.Add(cell);
 
-            var label = Label(today ? "auj." : day.ToString("ddd", French).TrimEnd('.'), "Text.Label", HorizontalAlignment.Center, new Thickness(0));
+            var label = Label(today ? Lang.T("auj.") : day.ToString("ddd", French).TrimEnd('.'), "Text.Label", HorizontalAlignment.Center, new Thickness(0));
             if (today)
             {
                 label.FontWeight = FontWeights.Bold;
@@ -129,7 +129,7 @@ public partial class WeekReport : UserControl
         TargetLine.Visibility = TargetLabel.Visibility = Visibility.Visible;
         TargetLine.Margin = new Thickness(0, 0, 0, target * scale);
         TargetLabel.Margin = new Thickness(8, 0, 0, target * scale - 8);
-        TargetLabel.Text = $"limite {target:0} h";
+        TargetLabel.Text = Lang.Pick($"limite {target:0} h", $"{target:0} h limit");
     }
 
     private void ShowApps(DateTime[] days)
@@ -157,7 +157,7 @@ public partial class WeekReport : UserControl
 
     private static TextBlock Label(string text, string style, HorizontalAlignment alignment, Thickness margin)
     {
-        var block = new TextBlock { Text = text, HorizontalAlignment = alignment, Margin = margin };
+        var block = new TextBlock { Text = Lang.T(text), HorizontalAlignment = alignment, Margin = margin };
         block.SetResourceReference(StyleProperty, style);
         return block;
     }

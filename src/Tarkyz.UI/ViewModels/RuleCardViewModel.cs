@@ -25,7 +25,7 @@ public class RuleCardViewModel : INotifyPropertyChanged
     public IReadOnlyList<string> Tags => Rule.BlockedApps
         .Select(a => "▲ " + Path.GetFileName(a))
         .Concat(Rule.BlockedDomains.Select(d => "◆ " + d))
-        .Concat(Rule.AllowedDomains.Select(d => "◇ seulement " + d))
+        .Concat(Rule.AllowedDomains.Select(d => Lang.T("◇ seulement ") + d))
         .ToList();
 
     public bool HasTags => Rule.BlockedApps.Count + Rule.BlockedDomains.Count + Rule.AllowedDomains.Count > 0;
@@ -45,15 +45,15 @@ public class RuleCardViewModel : INotifyPropertyChanged
     {
         "strict" => "[■] strict",
         "active" => "(●) active§(◉) active",
-        "inactive" => HasLimit ? "(◔) limite" : "( ) inactive",
-        _ => "(-) désactivée"
+        "inactive" => HasLimit ? Lang.T("(◔) limite") : "( ) inactive",
+        _ => Lang.T("(-) désactivée")
     };
 
     public string ScheduleText
     {
         get
         {
-            if (Rule.Schedule is not { Days.Count: > 0 } s) return HasLimit ? "◔ limite par jour" : "pas de planning";
+            if (Rule.Schedule is not { Days.Count: > 0 } s) return Lang.T(HasLimit ? "◔ limite par jour" : "pas de planning");
             return $"◷ {DaysText(s.Days)} · {s.StartTime:hh\\:mm}-{s.EndTime:hh\\:mm}";
         }
     }
@@ -68,8 +68,8 @@ public class RuleCardViewModel : INotifyPropertyChanged
             var limit = Rule.DailyLimitMinutes!.Value;
             var used = Rule.UsedToday().TotalMinutes;
             return used >= limit
-                ? $"{AsciiFx.ProgressBar(1, 16)} limite de {limit} min atteinte · retour à minuit"
-                : $"{AsciiFx.ProgressBar(used / limit, 16)} {(int)used} min sur {limit} aujourd'hui";
+                ? AsciiFx.ProgressBar(1, 16) + Lang.Pick($" limite de {limit} min atteinte · retour à minuit", $" {limit} min limit reached · back at midnight")
+                : AsciiFx.ProgressBar(used / limit, 16) + Lang.Pick($" {(int)used} min sur {limit} aujourd'hui", $" {(int)used} of {limit} min today");
         }
     }
 
@@ -81,8 +81,8 @@ public class RuleCardViewModel : INotifyPropertyChanged
             var left = end - DateTime.Now;
             if (left <= TimeSpan.Zero) return string.Empty;
             return left.TotalMinutes < 60
-                ? $"fin dans {Math.Ceiling(left.TotalMinutes)} min"
-                : $"fin dans {(int)left.TotalHours} h {left.Minutes:00}";
+                ? Lang.Pick($"fin dans {Math.Ceiling(left.TotalMinutes)} min", $"ends in {Math.Ceiling(left.TotalMinutes)} min")
+                : Lang.Pick($"fin dans {(int)left.TotalHours} h {left.Minutes:00}", $"ends in {(int)left.TotalHours} h {left.Minutes:00}");
         }
     }
 
@@ -107,7 +107,7 @@ public class RuleCardViewModel : INotifyPropertyChanged
         {
             if (!InFocusSession) return string.Empty;
             var left = Rule.ManualSessionEndsUtc!.Value - DateTime.UtcNow;
-            return $"{AsciiFx.ProgressBar(FocusProgress, 16)} session focus · {Math.Ceiling(left.TotalMinutes)} min";
+            return AsciiFx.ProgressBar(FocusProgress, 16) + Lang.Pick($" session focus · {Math.Ceiling(left.TotalMinutes)} min", $" focus session · {Math.Ceiling(left.TotalMinutes)} min");
         }
     }
 
@@ -116,7 +116,7 @@ public class RuleCardViewModel : INotifyPropertyChanged
     public bool CanStartSession => Rule.Enabled && !IsActiveNow;
     public bool CanDelete => !IsLocked;
     public bool CanRequestEmergency => IsLocked;
-    public string EditLabel => IsLocked ? "> renforcer" : "> modifier";
+    public string EditLabel => Lang.T(IsLocked ? "> renforcer" : "> modifier");
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -132,10 +132,10 @@ public class RuleCardViewModel : INotifyPropertyChanged
     private static string DaysText(List<DayOfWeek> days)
     {
         var set = days.ToHashSet();
-        if (set.Count == 7) return "tous les jours";
+        if (set.Count == 7) return Lang.T("tous les jours");
         var weekdays = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday };
-        if (set.Count == 5 && weekdays.All(set.Contains)) return "lun-ven";
-        if (set.Count == 2 && set.Contains(DayOfWeek.Saturday) && set.Contains(DayOfWeek.Sunday)) return "week-end";
+        if (set.Count == 5 && weekdays.All(set.Contains)) return Lang.T("lun-ven");
+        if (set.Count == 2 && set.Contains(DayOfWeek.Saturday) && set.Contains(DayOfWeek.Sunday)) return Lang.T("week-end");
 
         var order = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday };
         var names = new Dictionary<DayOfWeek, string>
@@ -143,6 +143,6 @@ public class RuleCardViewModel : INotifyPropertyChanged
             [DayOfWeek.Monday] = "lun", [DayOfWeek.Tuesday] = "mar", [DayOfWeek.Wednesday] = "mer",
             [DayOfWeek.Thursday] = "jeu", [DayOfWeek.Friday] = "ven", [DayOfWeek.Saturday] = "sam", [DayOfWeek.Sunday] = "dim"
         };
-        return string.Join(" ", order.Where(set.Contains).Select(d => names[d]));
+        return string.Join(" ", order.Where(set.Contains).Select(d => Lang.T(names[d])));
     }
 }

@@ -114,7 +114,7 @@ public sealed class Profile
     private static Proposal Make(string name, string why, List<Distraction> what, DayOfWeek[]? days, double start, double end) =>
         new(new BlockRule
         {
-            Name = name,
+            Name = Lang.T(name),
             BlockedDomains = what.Where(d => d.Domain != null).Select(d => d.Domain!).ToList(),
             BlockedApps = what.SelectMany(d => d.Apps).ToList(),
             Schedule = days == null ? null : new Schedule
@@ -123,7 +123,7 @@ public sealed class Profile
                 StartTime = TimeSpan.FromHours(start),
                 EndTime = TimeSpan.FromHours(end)
             }
-        }, why);
+        }, Lang.T(why));
 
     // ---------- storage ----------
 
@@ -170,11 +170,11 @@ public sealed class Profile
     public Profile Copy() => JsonSerializer.Deserialize<Profile>(JsonSerializer.Serialize(this))!;
 
     public string GoalsText() =>
-        string.Join(" · ", AllGoals.Where(g => Goals.Contains(g.Key)).Select(g => g.Short));
+        string.Join(" · ", AllGoals.Where(g => Goals.Contains(g.Key)).Select(g => Lang.T(g.Short)));
 
     public string Greeting()
     {
-        var hello = DateTime.Now.Hour is >= 18 or < 5 ? "bonsoir" : "bonjour";
+        var hello = Lang.T(DateTime.Now.Hour is >= 18 or < 5 ? "bonsoir" : "bonjour");
         return Name.Length == 0 ? hello : $"{hello}, {Name}";
     }
 }

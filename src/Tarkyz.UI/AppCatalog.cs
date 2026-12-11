@@ -55,7 +55,7 @@ public static class AppCatalog
         var thread = new Thread(() =>
         {
             try { done.SetResult(Scan()); }
-            catch { done.SetResult(WellKnown.Select(a => new AppSuggestion(a.Name, a.Exe, "courante", null)).ToList()); }
+            catch { done.SetResult(WellKnown.Select(a => new AppSuggestion(a.Name, a.Exe, Lang.T("courante"), null)).ToList()); }
         })
         { IsBackground = true, Name = "Tarkyz app scan" };
         thread.SetApartmentState(ApartmentState.STA); // shortcuts are read through a COM object
@@ -104,7 +104,7 @@ public static class AppCatalog
 
         ReadStartMenu(Add);
         ReadOpenApps(Add);
-        foreach (var (name, exe) in WellKnown) Add(name, exe, "courante", null);
+        foreach (var (name, exe) in WellKnown) Add(name, exe, Lang.T("courante"), null);
 
         return found.Values.ToList();
     }
@@ -136,7 +136,7 @@ public static class AppCatalog
                         // the process to block is the second one.
                         var started = Regex.Match(arguments, @"--processStart[ =]+""?([^""\s]+\.exe)", RegexOptions.IgnoreCase);
                         var exe = started.Success ? Path.GetFileName(started.Groups[1].Value) : Path.GetFileName(target);
-                        add(Path.GetFileNameWithoutExtension(link), exe, "installée", target);
+                        add(Path.GetFileNameWithoutExtension(link), exe, Lang.T("installée"), target);
                     }
                     catch
                     {
@@ -172,7 +172,7 @@ public static class AppCatalog
                     {
                         // Elevated processes hide their path; the process name is enough.
                     }
-                    add(name, process.ProcessName + ".exe", "ouverte", path);
+                    add(name, process.ProcessName + ".exe", Lang.T("ouverte"), path);
                 }
                 catch
                 {

@@ -6,6 +6,7 @@
   <title>Bloqué par Tarkyz</title>
   <link rel="icon" href="icones/32.png">
   <link rel="stylesheet" href="style.css">
+  <script src="langue.js" defer></script>
   <script src="decor.js" defer></script>
   <script src="adresses.js" defer></script>
   <script src="bloque.js" defer></script>
@@ -14,7 +15,7 @@
   <canvas id="decor" aria-hidden="true"></canvas>
   <main class="carte">
     <p class="marque">tarkyz</p>
-    <h1 id="titre">Bloqué par Tarkyz</h1>
+    <h1 id="titre" data-en="Blocked by Tarkyz">Bloqué par Tarkyz</h1>
     <p id="detail" class="detail"></p>
     <p id="reste" class="reste" hidden></p>
     <ul id="autorises" class="autorises" hidden></ul>
@@ -22,8 +23,8 @@
     <p id="objectif" class="objectif" hidden></p>
     <p id="tentatives" class="tentatives" hidden></p>
     <div class="actions">
-      <a id="ouvrir" class="bouton principal" hidden>&gt; ouvrir le site</a>
-      <button id="fermer" class="bouton" type="button">fermer l'onglet</button>
+      <a id="ouvrir" class="bouton principal" data-en="> open the site" hidden>&gt; ouvrir le site</a>
+      <button id="fermer" class="bouton" type="button" data-en="close the tab">fermer l'onglet</button>
     </div>
   </main>
 </body>

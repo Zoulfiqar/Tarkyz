@@ -15,7 +15,7 @@ public partial class UpdatePanel : UserControl
     public UpdatePanel()
     {
         InitializeComponent();
-        InstalledText.Text = $"version {Release.Name(Updates.Installed)} installée";
+        InstalledText.Text = Lang.Pick($"version {Release.Name(Updates.Installed)} installée", $"version {Release.Name(Updates.Installed)} installed");
         AutoBox.IsChecked = Updates.Auto;
         Loaded += async (_, _) =>
         {
@@ -37,7 +37,7 @@ public partial class UpdatePanel : UserControl
         }
         else if (Updates.Available is { } version)
         {
-            Show($"Tarkyz {Release.Name(version)} est là",
+            Show(Lang.Pick($"Tarkyz {Release.Name(version)} est là", $"Tarkyz {Release.Name(version)} is here"),
                 Updates.CanInstall
                     ? "Tes règles et ton temps d'écran sont gardés. Windows te demandera ton accord, puis Tarkyz se ferme et se rouvre tout seul."
                     : "Télécharge-la depuis la page de la version.");
@@ -52,8 +52,8 @@ public partial class UpdatePanel : UserControl
 
     private void Show(string title, string text)
     {
-        StatusTitle.Text = title;
-        StatusText.Text = text;
+        StatusTitle.Text = Lang.T(title);
+        StatusText.Text = Lang.T(text);
         InstallButton.Visibility = PageButton.Visibility = Visibility.Collapsed;
     }
 
@@ -61,9 +61,9 @@ public partial class UpdatePanel : UserControl
 
     private void OnInstallClick(object sender, RoutedEventArgs e)
     {
-        StatusText.Text = Updates.Install()
+        StatusText.Text = Lang.T(Updates.Install()
             ? "Une fenêtre s'est ouverte et s'occupe de tout. Tarkyz se rouvrira à la fin."
-            : "La mise à jour a été annulée. Rien n'a changé.";
+            : "La mise à jour a été annulée. Rien n'a changé.");
     }
 
     private void OnPageClick(object sender, RoutedEventArgs e)

@@ -97,13 +97,13 @@ public static class Pomodoro
 
     public static string PresetName =>
         Presets.FirstOrDefault(p => p.Focus == Settings.Focus && p.ShortBreak == Settings.ShortBreak
-                                    && p.LongBreak == Settings.LongBreak && p.Cycles == Settings.Cycles).Name ?? "perso";
+                                    && p.LongBreak == Settings.LongBreak && p.Cycles == Settings.Cycles).Name is { } name ? Lang.T(name) : Lang.T("perso");
 
     public static string PhaseName(PomodoroPhase phase) => phase switch
     {
         PomodoroPhase.Focus => $"focus {Cycle}/{Settings.Cycles}",
-        PomodoroPhase.ShortBreak => "pause",
-        PomodoroPhase.LongBreak => "longue pause",
+        PomodoroPhase.ShortBreak => Lang.T("pause"),
+        PomodoroPhase.LongBreak => Lang.T("longue pause"),
         _ => string.Empty
     };
 
@@ -201,9 +201,10 @@ public static class Pomodoro
         if (Settings.Notify)
         {
             Announced?.Invoke(
-                ended == PomodoroPhase.Focus ? "Focus terminé, bravo" : "La pause est finie",
-                $"{(run ? "C'est parti" : "Prêt")} : {PhaseName(next)}, {(int)Length(next).TotalMinutes} min."
-                + (run ? string.Empty : " Clique sur reprendre dans Tarkyz."));
+                Lang.T(ended == PomodoroPhase.Focus ? "Focus terminé, bravo" : "La pause est finie"),
+                Lang.Pick($"{(run ? "C'est parti" : "Prêt")} : {PhaseName(next)}, {(int)Length(next).TotalMinutes} min.",
+                    $"{(run ? "Here we go" : "Ready")}: {PhaseName(next)}, {(int)Length(next).TotalMinutes} min.")
+                + (run ? string.Empty : Lang.T(" Clique sur reprendre dans Tarkyz.")));
         }
     }
 
@@ -259,7 +260,7 @@ public static class Pomodoro
             Command = IpcCommand.StartManualSession,
             RuleId = rule.Id,
             DurationMinutes = Math.Max(1, (int)Math.Ceiling(Remaining.TotalMinutes))
-        }, failure: "Le blocage n'a pas pu démarrer : le service Tarkyz ne répond pas.");
+        }, failure: Lang.T("Le blocage n'a pas pu démarrer : le service Tarkyz ne répond pas."));
     }
 
     /// <summary>The service refuses this for a locked strict rule, which then ends on its own.</summary>

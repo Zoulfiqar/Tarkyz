@@ -198,13 +198,13 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <ContentPresenter Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0" />
-                        <TextBlock x:Name="Knob" Grid.Column="1" Text="[ non ]" VerticalAlignment="Center"
+                        <TextBlock x:Name="Knob" Grid.Column="1" Text="{DynamicResource SwitchOff}" VerticalAlignment="Center"
                                    FontFamily="{StaticResource MonoFont}" FontSize="13" FontWeight="Medium"
                                    Foreground="{DynamicResource InkMuted}" />
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Knob" Property="Text" Value="[ oui ]" />
+                            <Setter TargetName="Knob" Property="Text" Value="{DynamicResource SwitchOn}" />
                             <Setter TargetName="Knob" Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">

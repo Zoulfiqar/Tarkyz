@@ -8,13 +8,17 @@ async function refresh() {
   const names = [...new Set(state.sites.map((site) => site.name))];
   const open = [...new Set((state.exam?.allowed ?? []).map((site) => site.name))];
   const [link, text] = {
-    ok: ["(●) reliée à Tarkyz", state.exam
-      ? `Mode examen : seuls ${open.slice(0, 6).join(", ")}${open.length > 6 ? "…" : ""} ${open.length === 1 ? "est ouvert" : "sont ouverts"}.`
+    ok: [t("(●) reliée à Tarkyz", "(●) linked to Tarkyz"), state.exam
+      ? t(`Mode examen : seuls ${list(open, 6)} ${open.length === 1 ? "est ouvert" : "sont ouverts"}.`,
+        `Exam mode: only ${list(open, 6)} ${open.length === 1 ? "is" : "are"} open.`)
       : names.length === 0
-      ? "Aucun site bloqué en ce moment. Profite !"
-      : `${names.length === 1 ? "Bloqué" : "Bloqués"} en ce moment : ${names.slice(0, 8).join(", ")}${names.length > 8 ? "…" : ""}`],
-    service: ["(×) service injoignable", "Tarkyz est installé, mais son moteur ne répond pas."],
-    absent: ["(×) Tarkyz introuvable", "Cette extension accompagne l'appli Tarkyz pour Windows (0.4 ou plus récente)."]
+      ? t("Aucun site bloqué en ce moment. Profite !", "No site blocked right now. Enjoy!")
+      : t(`${names.length === 1 ? "Bloqué" : "Bloqués"} en ce moment : ${list(names, 8)}`, `Blocked right now: ${list(names, 8)}`)],
+    service: [t("(×) service injoignable", "(×) service unreachable"),
+      t("Tarkyz est installé, mais son moteur ne répond pas.", "Tarkyz is installed, but its engine isn't answering.")],
+    absent: [t("(×) Tarkyz introuvable", "(×) Tarkyz not found"),
+      t("Cette extension accompagne l'appli Tarkyz pour Windows (0.4 ou plus récente).",
+        "This extension goes with the Tarkyz app for Windows (0.4 or newer).")]
   }[state.link];
 
   document.getElementById("lien").textContent = link;
@@ -29,11 +33,18 @@ async function refresh() {
     .slice(0, 6)
     .map((site) => {
       const item = document.createElement("li");
-      item.textContent = `◔ ${site.name} : ${Math.floor(site.used / 60)} min sur ${site.limit} aujourd'hui`;
+      item.textContent = t(`◔ ${site.name} : ${Math.floor(site.used / 60)} min sur ${site.limit} aujourd'hui`,
+        `◔ ${site.name}: ${Math.floor(site.used / 60)} of ${site.limit} min today`);
       return item;
     }));
   limits.hidden = limits.children.length === 0;
 }
 
+/** Les premiers noms, puis « … » s'il y en a plus. */
+function list(names, most) {
+  return names.slice(0, most).join(", ") + (names.length > most ? "…" : "");
+}
+
 chrome.storage.session.onChanged.addListener(refresh);
+translatePage();
 refresh();

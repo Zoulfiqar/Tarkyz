@@ -16,9 +16,10 @@ public partial class SidebarPanel : UserControl
 {
     private static readonly (DayOfWeek Day, string Letter, string Name)[] Week =
     {
-        (DayOfWeek.Monday, "L", "lundi"), (DayOfWeek.Tuesday, "M", "mardi"), (DayOfWeek.Wednesday, "M", "mercredi"),
-        (DayOfWeek.Thursday, "J", "jeudi"), (DayOfWeek.Friday, "V", "vendredi"), (DayOfWeek.Saturday, "S", "samedi"),
-        (DayOfWeek.Sunday, "D", "dimanche")
+        (DayOfWeek.Monday, Lang.Pick("L", "M"), Lang.T("lundi")), (DayOfWeek.Tuesday, Lang.Pick("M", "T"), Lang.T("mardi")),
+        (DayOfWeek.Wednesday, Lang.Pick("M", "W"), Lang.T("mercredi")), (DayOfWeek.Thursday, Lang.Pick("J", "T"), Lang.T("jeudi")),
+        (DayOfWeek.Friday, Lang.Pick("V", "F"), Lang.T("vendredi")), (DayOfWeek.Saturday, "S", Lang.T("samedi")),
+        (DayOfWeek.Sunday, Lang.Pick("D", "S"), Lang.T("dimanche"))
     };
 
     private IReadOnlyList<RuleCardViewModel> _rules = Array.Empty<RuleCardViewModel>();
@@ -59,7 +60,8 @@ public partial class SidebarPanel : UserControl
         var apps = enabled.SelectMany(r => r.BlockedApps).Select(a => Path.GetFileName(a))
             .Distinct(StringComparer.OrdinalIgnoreCase).Count();
         var sites = enabled.SelectMany(r => r.BlockedDomains).Distinct().Count();
-        WatchText.Text = $"■ {apps} appli{(apps > 1 ? "s" : "")} et {sites} site{(sites > 1 ? "s" : "")} dans tes règles";
+        WatchText.Text = Lang.Pick($"■ {apps} appli{(apps > 1 ? "s" : "")} et {sites} site{(sites > 1 ? "s" : "")} dans tes règles",
+            $"■ {apps} app{(apps != 1 ? "s" : "")} and {sites} site{(sites != 1 ? "s" : "")} in your rules");
         ShowScreenTime();
     }
 
@@ -72,8 +74,8 @@ public partial class SidebarPanel : UserControl
 
         var yesterday = DateTime.Today.AddDays(-1);
         ScreenCompareText.Text = ScreenTime.HasDataOn(yesterday)
-            ? $"aujourd'hui · hier : {Duration(ScreenTime.TotalOn(yesterday))}"
-            : "aujourd'hui";
+            ? Lang.Pick($"aujourd'hui · hier : {Duration(ScreenTime.TotalOn(yesterday))}", $"today · yesterday: {Duration(ScreenTime.TotalOn(yesterday))}")
+            : Lang.T("aujourd'hui");
 
         var target = Profile.Current.TargetHours;
         ScreenGoalText.Visibility = target > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -81,8 +83,8 @@ public partial class SidebarPanel : UserControl
         {
             var over = total - TimeSpan.FromHours(target);
             ScreenGoalText.Text = over.TotalMinutes >= 1
-                ? $"limite de {target:0} h dépassée de {Duration(over)}"
-                : AsciiFx.ProgressBar(total.TotalHours / target, 14) + $" sur {target:0} h";
+                ? Lang.Pick($"limite de {target:0} h dépassée de {Duration(over)}", $"{target:0} h limit passed by {Duration(over)}")
+                : AsciiFx.ProgressBar(total.TotalHours / target, 14) + Lang.Pick($" sur {target:0} h", $" of {target:0} h");
             ScreenGoalText.TextWrapping = TextWrapping.Wrap;
         }
 
@@ -112,7 +114,7 @@ public partial class SidebarPanel : UserControl
         {
             var remaining = Pomodoro.Remaining;
             ClockText.Text = $"{(int)remaining.TotalMinutes:00}:{remaining.Seconds:00}";
-            StateText.Text = Pomodoro.PhaseName(Pomodoro.Phase) + (Pomodoro.Running ? string.Empty : " · en attente");
+            StateText.Text = Pomodoro.PhaseName(Pomodoro.Phase) + (Pomodoro.Running ? string.Empty : Lang.T(" · en attente"));
             BarText.Visibility = Visibility.Visible;
             BarText.Text = AsciiFx.ProgressBar(Pomodoro.Progress, 20);
             return;
@@ -125,7 +127,7 @@ public partial class SidebarPanel : UserControl
         if (main == null)
         {
             ClockText.Text = DateTime.Now.ToString("HH:mm");
-            StateText.Text = "aucun blocage en cours";
+            StateText.Text = Lang.T("aucun blocage en cours");
             BarText.Visibility = Visibility.Collapsed;
             return;
         }
@@ -160,22 +162,22 @@ public partial class SidebarPanel : UserControl
         RhythmButton.Content = $"{Pomodoro.PresetName} {s.Focus}/{s.ShortBreak}" + (idle ? "  ▸" : string.Empty);
         RhythmButton.IsHitTestVisible = idle; // the rhythm does not change mid-way
         PomodoroRuleText.Text = Pomodoro.Rule is { } rule
-            ? $"bloque : {(rule.StrictMode ? "[■] " : string.Empty)}{rule.Name}"
-            : "sans blocage (voir options)";
+            ? Lang.T("bloque : ") + (rule.StrictMode ? "[■] " : string.Empty) + rule.Name
+            : Lang.T("sans blocage (voir options)");
 
-        PlayButton.Content = Pomodoro.Running ? "pause" : idle ? "> démarrer" : "reprendre";
+        PlayButton.Content = Lang.T(Pomodoro.Running ? "pause" : idle ? "> démarrer" : "reprendre");
         PlayButton.IsEnabled = !Pomodoro.Running || Pomodoro.CanPause;
         SkipButton.Visibility = StopButton.Visibility = idle ? Visibility.Collapsed : Visibility.Visible;
         OptionsButton.Visibility = idle ? Visibility.Visible : Visibility.Collapsed;
 
         var done = Pomodoro.DoneToday;
-        DoneText.Text = done == 0 ? "○ aucun aujourd'hui" : new string('●', Math.Min(done, 12)) + $" {done} aujourd'hui";
+        DoneText.Text = done == 0 ? Lang.T("○ aucun aujourd'hui") : new string('●', Math.Min(done, 12)) + Lang.Pick($" {done} aujourd'hui", $" {done} today");
         ShowNow();
     }
 
     private void OnNextRhythmClick(object sender, RoutedEventArgs e)
     {
-        var index = Array.FindIndex(Pomodoro.Presets, p => p.Name == Pomodoro.PresetName);
+        var index = Array.FindIndex(Pomodoro.Presets, p => Lang.T(p.Name) == Pomodoro.PresetName);
         Pomodoro.UsePreset((index + 1) % Pomodoro.Presets.Length);
     }
 
@@ -207,7 +209,8 @@ public partial class SidebarPanel : UserControl
             {
                 Text = letter + "\n" + (count > 0 ? "■" : "·"),
                 TextAlignment = TextAlignment.Center,
-                ToolTip = count == 0 ? $"{name} : rien de prévu" : $"{name} : {count} blocage{(count > 1 ? "s" : "")} prévu{(count > 1 ? "s" : "")}"
+                ToolTip = count == 0 ? Lang.Pick($"{name} : rien de prévu", $"{name}: nothing planned")
+                    : Lang.Pick($"{name} : {count} blocage{(count > 1 ? "s" : "")} prévu{(count > 1 ? "s" : "")}", $"{name}: {count} block{(count > 1 ? "s" : "")} planned")
             };
             cell.SetResourceReference(StyleProperty, "Text.Label");
             cell.SetResourceReference(TextBlock.ForegroundProperty,
@@ -226,11 +229,11 @@ public partial class SidebarPanel : UserControl
 
         if (next.Name == null)
         {
-            NextText.Text = "Aucun blocage planifié.";
+            NextText.Text = Lang.T("Aucun blocage planifié.");
             return;
         }
         var days = (next.Start.Date - now.Date).Days;
-        var when = days == 0 ? "aujourd'hui" : days == 1 ? "demain" : Week.First(w => w.Day == next.Start.DayOfWeek).Name;
-        NextText.Text = $"À venir : {next.Name}, {when} à {next.Start:HH\\:mm}";
+        var when = days == 0 ? Lang.T("aujourd'hui") : days == 1 ? Lang.T("demain") : Week.First(w => w.Day == next.Start.DayOfWeek).Name;
+        NextText.Text = Lang.Pick($"À venir : {next.Name}, {when} à {next.Start:HH\\:mm}", $"Coming up: {next.Name}, {when} at {next.Start:HH\\:mm}");
     }
 }

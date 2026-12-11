@@ -29,9 +29,8 @@ public partial class EmergencyPanel : UserControl
         InitializeComponent();
         _rule = rule;
 
-        AsciiFx.SetDecodeText(HeaderText, $"> débloquer « {rule.Name} » ?");
-        RuleNameText.Text = "Cette règle est en Mode Strict et active. Un seul déblocage est possible par 24 h : " +
-                            "l'attente est là pour te laisser le temps d'y repenser.";
+        AsciiFx.SetDecodeText(HeaderText, Lang.Pick($"> débloquer « {rule.Name} » ?", $"> unlock “{rule.Name}”?"));
+        RuleNameText.Text = Lang.T("Cette règle est en Mode Strict et active. Un seul déblocage est possible par 24 h : l'attente est là pour te laisser le temps d'y repenser.");
         SetStep(1);
 
         _countdownTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -194,9 +193,9 @@ public partial class EmergencyPanel : UserControl
     /// <summary>[x] done, [>] current, [ ] to come.</summary>
     private void SetStep(int current)
     {
-        Mark(Step1, "1. demander le déblocage", 1, current);
-        Mark(Step2, "2. attendre", 2, current);
-        Mark(Step3, "3. retaper le code", 3, current);
+        Mark(Step1, Lang.T("1. demander le déblocage"), 1, current);
+        Mark(Step2, Lang.T("2. attendre"), 2, current);
+        Mark(Step3, Lang.T("3. retaper le code"), 3, current);
     }
 
     private static void Mark(TextBlock step, string label, int index, int current)

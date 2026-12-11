@@ -59,7 +59,7 @@ public static class AsciiFx
         "DecodeText", typeof(string), typeof(AsciiFx), new PropertyMetadata(null, OnDecodeTextChanged));
 
     public static string? GetDecodeText(DependencyObject d) => (string?)d.GetValue(DecodeTextProperty);
-    public static void SetDecodeText(DependencyObject d, string? value) => d.SetValue(DecodeTextProperty, value);
+    public static void SetDecodeText(DependencyObject d, string? value) => d.SetValue(DecodeTextProperty, value == null ? null : Lang.T(value));
 
     private static void OnDecodeTextChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -98,7 +98,7 @@ public static class AsciiFx
         "TypeText", typeof(string), typeof(AsciiFx), new PropertyMetadata(null, OnTypeTextChanged));
 
     public static string? GetTypeText(DependencyObject d) => (string?)d.GetValue(TypeTextProperty);
-    public static void SetTypeText(DependencyObject d, string? value) => d.SetValue(TypeTextProperty, value);
+    public static void SetTypeText(DependencyObject d, string? value) => d.SetValue(TypeTextProperty, value == null ? null : Lang.T(value));
 
     private static void OnTypeTextChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {

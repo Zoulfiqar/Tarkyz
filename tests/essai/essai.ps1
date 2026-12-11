@@ -253,7 +253,7 @@ if ($hasScreen) {
         Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
         $window = [Windows.Automation.AutomationElement]::FromHandle((Get-Process Tarkyz).MainWindowHandle)
         $window.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition) |
-            Where-Object { $_.Current.Name -like "*service actif*" }
+            Where-Object { $_.Current.Name -like "*service actif*" -or $_.Current.Name -like "*service running*" }
     }
     Start-Sleep -Seconds 4
     Save-Screenshot "2-accueil"
@@ -329,11 +329,11 @@ function Test-Browser([string]$name, [string]$driver, [string]$portOption, [int]
             Start-Sleep -Seconds 2
             (Send GET "$session/url").StartsWith($scheme)
         }
-        if (-not $addon) { Check "$name compte les tentatives" 5 { (Send POST "$session/execute/sync" @{ script = "return document.body.innerText"; args = @() }) -like "*tentative aujourd*" } }
-        Check "$name dit quel site est bloque" 15 { $now = & $title; if ($now -like "Reddit est bloqu*") { $true } else { throw "titre : $now" } }
+        if (-not $addon) { Check "$name compte les tentatives" 5 { (Send POST "$session/execute/sync" @{ script = "return document.body.innerText"; args = @() }) -match "tentative aujourd|attempt today" } }
+        Check "$name dit quel site est bloque" 15 { $now = & $title; if ($now -like "Reddit est bloqu*" -or $now -like "Reddit is blocked*") { $true } else { throw "titre : $now" } }
         try { [IO.File]::WriteAllBytes("$shots\page-$name.png", [Convert]::FromBase64String((Send GET "$session/screenshot"))) } catch { }
         Set-Rules @()
-        Check "$name dit quand le site est libre" 20 { $now = & $title; if ($now -eq "Reddit est libre") { $true } else { throw "titre : $now" } }
+        Check "$name dit quand le site est libre" 20 { $now = & $title; if ($now -eq "Reddit est libre" -or $now -eq "Reddit is free") { $true } else { throw "titre : $now" } }
     }
     catch { $script:failures += "Essai de $name"; Write-Host "::error title=Essai Tarkyz::Essai de $name interrompu : $($_.Exception.Message -replace '[\r\n]+', ' ')" }
     finally {

@@ -44,7 +44,7 @@ public static class ThemeManager
     };
 
     /// <summary>What the theme button shows: « clairière », « lagon », « nuit étoilée »…</summary>
-    public static string DisplayName => ScenePalette.NameOf(Scene, IsDark);
+    public static string DisplayName => Lang.T(ScenePalette.NameOf(Scene, IsDark));
 
     public static string Current { get; private set; } = Light;
 

@@ -33,6 +33,7 @@
 | 🍅 **Pomodoro** | Quatre rythmes, ou le tien. Les distractions se coupent pendant le focus et reviennent à la pause. |
 | 📊 **Bilan de la semaine** | Ton temps d'écran jour par jour, tes focus, et ta série de jours sous ta limite. |
 | 👋 **Fait connaissance** | Au premier lancement, cinq questions, et Tarkyz te propose des règles qui te ressemblent. |
+| 🇬🇧 **Parle anglais aussi** | Tarkyz suit la langue de Windows. Un clic dans la colonne de gauche, et il passe du français à l'anglais. |
 | ⬆️ **Reste à jour en un clic** | Une nouvelle version ? Tarkyz la télécharge, la vérifie et l'installe. Tes règles ne bougent pas. |
 | 🔒 **Tient bon quand tu craques** | Le mode strict connaît tes ruses et les a déjà déjouées. Pour une vraie urgence, une sortie existe… après 15 minutes d'attente. |
 

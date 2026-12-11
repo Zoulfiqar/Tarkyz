@@ -31,7 +31,7 @@ public partial class PomodoroOptions : UserControl
         NotifyBox.IsChecked = s.Notify;
 
         foreach (var p in Pomodoro.Presets)
-            PresetPanel.Children.Add(Choice($"{p.Name} {p.Focus}/{p.ShortBreak}", () => Fill(p.Focus, p.ShortBreak, p.LongBreak, p.Cycles)));
+            PresetPanel.Children.Add(Choice($"{Lang.T(p.Name)} {p.Focus}/{p.ShortBreak}", () => Fill(p.Focus, p.ShortBreak, p.LongBreak, p.Cycles)));
         ShowRules();
     }
 
@@ -46,7 +46,7 @@ public partial class PomodoroOptions : UserControl
     private void ShowRules()
     {
         RulePanel.Children.Clear();
-        AddRule(null, "rien (minuteur seul)");
+        AddRule(null, Lang.T("rien (minuteur seul)"));
         foreach (var rule in _rules) AddRule(rule.Id, (rule.StrictMode ? "[■] " : string.Empty) + rule.Name);
         StrictHint.Visibility = _rules.Any(r => r.Id == _ruleId && r.StrictMode) ? Visibility.Visible : Visibility.Collapsed;
 
@@ -75,12 +75,12 @@ public partial class PomodoroOptions : UserControl
         if (!Read(FocusBox, 1, 240, out var focus) || !Read(ShortBox, 1, 120, out var shortBreak)
             || !Read(LongBox, 1, 240, out var longBreak))
         {
-            ErrorText.Text = "Les durées s'écrivent en minutes : 240 au plus, et 120 pour la pause.";
+            ErrorText.Text = Lang.T("Les durées s'écrivent en minutes : 240 au plus, et 120 pour la pause.");
             return;
         }
         if (!Read(CyclesBox, 1, 12, out var cycles))
         {
-            ErrorText.Text = "Choisis entre 1 et 12 focus avant la longue pause.";
+            ErrorText.Text = Lang.T("Choisis entre 1 et 12 focus avant la longue pause.");
             return;
         }
 

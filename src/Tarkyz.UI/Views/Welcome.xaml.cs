@@ -44,7 +44,7 @@ public partial class Welcome : UserControl
     {
         InitializeComponent();
         _existing = existingRules.ToHashSet(StringComparer.CurrentCultureIgnoreCase);
-        SkipButton.Content = _first ? "passer" : "annuler";
+        SkipButton.Content = Lang.T(_first ? "passer" : "annuler");
         Loaded += (_, _) => ShowStep();
     }
 
@@ -55,7 +55,7 @@ public partial class Welcome : UserControl
         ErrorText.Visibility = Visibility.Collapsed;
         StepText.Text = new string('●', _step) + new string('○', StepCount - _step);
         BackButton.Visibility = _step > 1 ? Visibility.Visible : Visibility.Collapsed;
-        NextButton.Content = _step < StepCount ? "> continuer" : "> c'est parti";
+        NextButton.Content = Lang.T(_step < StepCount ? "> continuer" : "> c'est parti");
 
         switch (_step)
         {
@@ -70,7 +70,7 @@ public partial class Welcome : UserControl
     private void Ask(string question, string help)
     {
         AsciiFx.SetDecodeText(QuestionText, question);
-        HelpText.Text = help;
+        HelpText.Text = Lang.T(help);
     }
 
     // ---------- 1. name ----------
@@ -81,7 +81,7 @@ public partial class Welcome : UserControl
             "Quelques questions pour que Tarkyz te ressemble. Tes réponses restent sur ce PC.");
 
         var box = new TextBox { Text = _profile.Name, MaxLength = 24, FontSize = 18, Padding = new Thickness(12, 10, 12, 10) };
-        System.Windows.Automation.AutomationProperties.SetName(box, "Ton prénom");
+        System.Windows.Automation.AutomationProperties.SetName(box, Lang.T("Ton prénom"));
         box.TextChanged += (_, _) => _profile.Name = box.Text.Trim();
         box.KeyDown += (_, e) =>
         {
@@ -98,7 +98,7 @@ public partial class Welcome : UserControl
 
     private void ShowGoals()
     {
-        Ask(_profile.Name.Length > 0 ? $"Qu'est-ce que tu veux changer, {_profile.Name} ?" : "Qu'est-ce que tu veux changer ?",
+        Ask(_profile.Name.Length > 0 ? Lang.Pick($"Qu'est-ce que tu veux changer, {_profile.Name} ?", $"What would you like to change, {_profile.Name}?") : "Qu'est-ce que tu veux changer ?",
             "Choisis tout ce qui te parle.");
 
         var panel = new WrapPanel();
@@ -118,8 +118,10 @@ public partial class Welcome : UserControl
             var (now, target) = (_profile.GuessedHours, _profile.TargetHours);
             result.Text = now <= 0 ? string.Empty
                 : target > 0 && target < now
-                    ? $"En passant à {target:0} h, tu récupères environ {Math.Round((now - target) * 365 / 24):0} jours entiers par an."
-                    : $"Cela fait environ {Math.Round(now * 365 / 24):0} jours entiers par an.";
+                    ? Lang.Pick($"En passant à {target:0} h, tu récupères environ {Math.Round((now - target) * 365 / 24):0} jours entiers par an.",
+                        $"Going down to {target:0} h, you get back about {Math.Round((now - target) * 365 / 24):0} whole days a year.")
+                    : Lang.Pick($"Cela fait environ {Math.Round(now * 365 / 24):0} jours entiers par an.",
+                        $"That is about {Math.Round(now * 365 / 24):0} whole days a year.");
         }
 
         Body.Children.Add(OneOf(Guesses, () => _profile.GuessedHours, h => _profile.GuessedHours = h, Update));
@@ -160,7 +162,7 @@ public partial class Welcome : UserControl
             return;
         }
 
-        Ask(_profile.Name.Length > 0 ? $"Voilà tes règles, {_profile.Name}." : "Voilà tes règles.",
+        Ask(_profile.Name.Length > 0 ? Lang.Pick($"Voilà tes règles, {_profile.Name}.", $"Here are your rules, {_profile.Name}.") : "Voilà tes règles.",
             "Garde celles qui te plaisent. Tu pourras les modifier ou les supprimer quand tu veux.");
 
         foreach (var (rule, why) in _proposals)
@@ -168,7 +170,7 @@ public partial class Welcome : UserControl
             var label = new StackPanel();
             label.Children.Add(Text("Text.Heading", rule.Name, new Thickness(0)));
             label.Children.Add(Text("Text.Small", why, new Thickness(0, 2, 0, 0)));
-            label.Children.Add(Text("Text.Small", "Bloque : " + What(rule), new Thickness(0, 2, 0, 0)));
+            label.Children.Add(Text("Text.Small", Lang.T("Bloque : ") + What(rule), new Thickness(0, 2, 0, 0)));
             if (rule.Schedule?.IsActiveAt(DateTime.Now) == true)
             {
                 var soon = Text("Text.Small", "Elle commence tout de suite : les applis ouvertes se ferment après une minute.", new Thickness(0, 2, 0, 0));
@@ -201,7 +203,7 @@ public partial class Welcome : UserControl
 
     private static TextBlock Text(string style, string text, Thickness margin)
     {
-        var block = new TextBlock { Text = text };
+        var block = new TextBlock { Text = Lang.T(text) };
         block.SetResourceReference(StyleProperty, style);
         block.Margin = margin;
         return block;
@@ -210,7 +212,7 @@ public partial class Welcome : UserControl
     private ToggleButton Choice(string label) => new()
     {
         Style = (Style)FindResource("Choice"),
-        Content = new TextBlock { Text = label, Margin = new Thickness(14, 0, 14, 0) }
+        Content = new TextBlock { Text = Lang.T(label), Margin = new Thickness(14, 0, 14, 0) }
     };
 
     /// <summary>A choice that adds its key to the list, or takes it away.</summary>
@@ -301,9 +303,9 @@ public partial class Welcome : UserControl
             return;
         }
 
-        ErrorText.Text = "Le service Tarkyz ne répond pas : les règles n'ont pas toutes été créées. Tes réponses sont gardées ; réessaie, ou ferme et reviens par « mon profil ».";
+        ErrorText.Text = Lang.T("Le service Tarkyz ne répond pas : les règles n'ont pas toutes été créées. Tes réponses sont gardées ; réessaie, ou ferme et reviens par « mon profil ».");
         ErrorText.Visibility = Visibility.Visible;
-        SkipButton.Content = "fermer";
+        SkipButton.Content = Lang.T("fermer");
     }
 
     private void OnSkipClick(object sender, RoutedEventArgs e)

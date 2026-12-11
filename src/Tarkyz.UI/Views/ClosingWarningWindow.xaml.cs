@@ -48,8 +48,8 @@ public partial class ClosingWarningWindow : Window
     {
         var left = Math.Max(0, (int)Math.Ceiling((_deadline - Environment.TickCount64) / 1000.0));
         BodyText.Text = _names.Count > 1
-            ? $"Ces applis vont se fermer dans {left} s. Enregistre ton travail."
-            : $"Cette appli va se fermer dans {left} s. Enregistre ton travail.";
+            ? Lang.Pick($"Ces applis vont se fermer dans {left} s. Enregistre ton travail.", $"These apps will close in {left} s. Save your work.")
+            : Lang.Pick($"Cette appli va se fermer dans {left} s. Enregistre ton travail.", $"This app will close in {left} s. Save your work.");
 
         const int cells = 30;
         var full = Math.Clamp((int)Math.Round(cells * left / ProcessWatcher.WarningDelay.TotalSeconds), 0, cells);
