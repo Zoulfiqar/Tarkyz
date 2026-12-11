@@ -2,7 +2,8 @@
 
 // Écoute Tarkyz, qui dit quels sites sont bloqués, et montre bloque.html à leur place.
 // Le vrai blocage est fait par Windows : sans cette extension, les sites restent bloqués.
-// Rien n'est envoyé nulle part, pas même à Tarkyz.
+// Rien n'est envoyé nulle part, pas même à Tarkyz. Seul le nombre de tentatives par site
+// est gardé, dans ce navigateur, une semaine.
 
 // Firefox charge adresses.js avant ce fichier (manifest.json) ; Chrome et Edge, ici.
 if (typeof importScripts === "function") importScripts("adresses.js");
@@ -41,11 +42,34 @@ function connect() {
   });
 }
 
+const lastAttempt = new Map(); // onglet → la dernière adresse comptée, et quand
+let counting = Promise.resolve();
+
+/** Une tentative de plus sur ce site aujourd'hui. Une même ouverture, vue deux fois, compte une fois. */
+function countAttempt(site, tabId, address) {
+  const now = Date.now();
+  const last = lastAttempt.get(tabId);
+  lastAttempt.set(tabId, { address, at: now });
+  if (last && last.address === address && now - last.at < 5000) return counting;
+
+  // L'une après l'autre : deux onglets ouverts ensemble comptent bien pour deux.
+  counting = counting.then(async () => {
+    const { attempts = {} } = await chrome.storage.local.get("attempts");
+    const day = (attempts[todayKey()] ??= {});
+    day[site.name] = (day[site.name] ?? 0) + 1;
+    for (const old of Object.keys(attempts).sort().slice(0, -KEEP_DAYS)) delete attempts[old];
+    await chrome.storage.local.set({ attempts });
+  }).catch(() => { /* compter n'est pas indispensable */ });
+  return counting;
+}
+
 async function onNavigation(details) {
   if (details.frameId !== 0 || details.tabId < 0) return;
   if (details.documentLifecycle === "prerender") return; // pas encore à l'écran
   await ready;
-  if (!findSite(state.sites, details.url)) return;
+  const site = findSite(state.sites, details.url);
+  if (!site) return;
+  await countAttempt(site, details.tabId, details.url);
   try {
     await chrome.tabs.update(details.tabId, { url: chrome.runtime.getURL("bloque.html") + "#" + encodeURIComponent(details.url) });
   } catch {
@@ -55,6 +79,7 @@ async function onNavigation(details) {
 
 chrome.webNavigation.onBeforeNavigate.addListener(onNavigation);
 chrome.webNavigation.onErrorOccurred.addListener(onNavigation);
+chrome.tabs.onRemoved.addListener((tabId) => lastAttempt.delete(tabId));
 chrome.alarms.onAlarm.addListener(connect);
 chrome.runtime.onStartup.addListener(connect);
 chrome.runtime.onInstalled.addListener(connect);

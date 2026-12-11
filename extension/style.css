@@ -47,6 +47,7 @@ body { background: var(--paper); color: var(--ink); font: 16px/1.5 "Segoe UI", s
 .reste { margin-top: 6px; color: var(--sun); font-size: 15px; font-weight: 600; }
 .mot { margin-top: 22px; font-size: 18px; }
 .objectif { margin-top: 4px; color: var(--muted); font-size: 13px; }
+.tentatives { margin-top: 14px; color: var(--accent); font-family: "Cascadia Mono", Consolas, monospace; font-size: 13px; font-weight: 600; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
 .bouton {
   padding: 9px 16px; border: 1px solid var(--line); border-radius: 3px; background: transparent;

@@ -25,4 +25,12 @@ function findSiteByHost(sites, hostname) {
   return best;
 }
 
-if (typeof module !== "undefined") module.exports = { findSite, findSiteByHost };
+/** « 2026-12-11 », le jour sur ce PC. */
+function todayKey(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+/** Le nombre de tentatives est gardé sur ce PC seulement, et 7 jours au plus. */
+const KEEP_DAYS = 7;
+
+if (typeof module !== "undefined") module.exports = { findSite, findSiteByHost, todayKey, KEEP_DAYS };

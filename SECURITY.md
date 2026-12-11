@@ -30,7 +30,7 @@ Tarkyz repose sur un principe : **l'interface n'a aucun pouvoir, et le service n
 
 Zéro compte, zéro serveur, zéro télémétrie. Tarkyz ne va sur Internet que pour chercher une mise à jour, et seulement si tu le demandes. Le meilleur moyen de ne jamais perdre tes données, c'est de ne jamais les prendre.
 
-**Et l'extension de navigateur ?** Elle compare l'adresse que tu ouvres à la liste des sites bloqués, dans ton navigateur, et l'oublie aussitôt. Elle n'envoie rien, ne lit pas le contenu des pages, et ne peut changer aucune règle : Tarkyz lui parle, mais ne l'écoute pas.
+**Et l'extension de navigateur ?** Elle compare l'adresse que tu ouvres à la liste des sites bloqués, dans ton navigateur, et l'oublie aussitôt. Elle garde seulement, dans ton navigateur, combien de fois tu as tenté d'ouvrir chaque site bloqué, sur 7 jours. Elle n'envoie rien, ne lit pas le contenu des pages, et ne peut changer aucune règle : Tarkyz lui parle, mais ne l'écoute pas.
 
 ## 🚪 La sortie reste ouverte
 

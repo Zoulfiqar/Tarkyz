@@ -13,6 +13,7 @@ const $ = (id) => document.getElementById(id);
 const address = readAddress();
 let site = null;
 let seen = null; // le nom du site, une fois vu bloqué
+let attempts = {}; // aujourd'hui : site → tentatives
 
 /** Seule une adresse web est acceptée : jamais de « javascript: » ou de fichier. */
 function readAddress() {
@@ -61,6 +62,7 @@ function render(state) {
     show("reste", remaining());
     show("mot", WORDS[Math.floor(Date.now() / 600000) % WORDS.length]);
     show("objectif", state.goal ? `Ton objectif : ${state.goal}` : "");
+    show("tentatives", attemptsText(name));
   } else {
     document.title = `${name} est libre`;
     show("titre", `${name} est libre`);
@@ -68,10 +70,22 @@ function render(state) {
     show("reste", "");
     show("mot", seen && state.link === "ok" ? "Bravo, tu as tenu ! 🌻" : "");
     show("objectif", "");
+    show("tentatives", "");
   }
 
   $("ouvrir").hidden = Boolean(site) || !address;
   if (address) $("ouvrir").href = address.href;
+}
+
+/** « 3ᵉ tentative aujourd'hui, et tu tiens bon 💪 » */
+function attemptsText(name) {
+  const count = attempts[name] ?? 0;
+  if (count === 0) return "";
+  const total = Object.values(attempts).reduce((sum, n) => sum + n, 0);
+  const others = total > count ? ` · ${total} sur tous les sites` : "";
+  return count === 1
+    ? `1ʳᵉ tentative aujourd'hui${others}`
+    : `${count}ᵉ tentative aujourd'hui, et tu tiens bon 💪${others}`;
 }
 
 function isDark() {
@@ -80,7 +94,9 @@ function isDark() {
 }
 
 async function refresh() {
-  const { state } = await chrome.storage.session.get("state");
+  const [{ state }, { attempts: all = {} }] = await Promise.all([
+    chrome.storage.session.get("state"), chrome.storage.local.get("attempts")]);
+  attempts = all[todayKey()] ?? {};
   render(state ?? { link: "absent", sites: [] });
 }
 
@@ -93,6 +109,7 @@ $("fermer").addEventListener("click", async () => {
 });
 
 chrome.storage.session.onChanged.addListener(refresh);
+chrome.storage.local.onChanged.addListener(refresh);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", refresh);
 setInterval(() => { if (site) show("reste", remaining()); }, 10000);
 refresh();

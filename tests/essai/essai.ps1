@@ -329,6 +329,7 @@ function Test-Browser([string]$name, [string]$driver, [string]$portOption, [int]
             Start-Sleep -Seconds 2
             (Send GET "$session/url").StartsWith($scheme)
         }
+        if (-not $addon) { Check "$name compte les tentatives" 5 { (Send POST "$session/execute/sync" @{ script = "return document.body.innerText"; args = @() }) -like "*tentative aujourd*" } }
         Check "$name dit quel site est bloque" 15 { $now = & $title; if ($now -like "Reddit est bloqu*") { $true } else { throw "titre : $now" } }
         try { [IO.File]::WriteAllBytes("$shots\page-$name.png", [Convert]::FromBase64String((Send GET "$session/screenshot"))) } catch { }
         Set-Rules @()
