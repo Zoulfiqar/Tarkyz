@@ -1,6 +1,6 @@
 # 📜 Journal des versions
 
-## Prochaine version
+## 0.6 · décembre 2026
 
 - ⚙ Un onglet Paramètres regroupe ton profil, la langue et la mise à jour : la colonne de gauche respire
 - 🇬🇧 La traduction anglaise est complète : les titres, les boutons des règles et les textes des fenêtres restaient en français
