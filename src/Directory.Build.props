@@ -4,7 +4,7 @@
     <Product>Tarkyz</Product>
     <Company>Tarkyz</Company>
     <Copyright>Licence MIT</Copyright>
-    <Version>0.4.0</Version>
+    <Version>0.5.0</Version>
     <!-- Version produit sans le code du commit (0.4.0 et non 0.4.0+a1b2c3) : SignPath vérifie qu'elle est la même partout. -->
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <!-- Une bibliothèque avec une faille connue empêche la compilation. -->

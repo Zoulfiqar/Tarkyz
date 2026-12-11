@@ -1,11 +1,6 @@
 # 📜 Journal des versions
 
-## 0.4 · décembre 2026
-
-- 🌿 Extension pour Edge, Chrome et Firefox : une page Tarkyz à la place du message d'erreur, quand un site est bloqué. Elle s'installe avec Tarkyz, à ajouter à ton navigateur depuis `C:\Program Files\Tarkyz\Extension`
-- 🕸️ Bloquer un site bloque aussi ses sous-domaines : music.youtube.com, old.reddit.com, web.whatsapp.com… Windows en bloque les plus courants, l'extension tous les autres
-
-## Prochaine version
+## 0.5 · décembre 2026
 
 - 🔢 La page de blocage compte tes tentatives de la journée, site par site
 - ⏳ La limite par jour compte aussi le temps passé sur les sites, grâce à l'extension : « 30 min de YouTube par jour »
@@ -13,6 +8,13 @@
 - ◷ Nouveau décor « selon l'heure » : nuages le matin, prairie la journée, eau le soir, étoiles la nuit
 - 📦 Un vrai installateur : `Tarkyz-installation.exe`, un seul fichier à télécharger et à double-cliquer
 - 🇬🇧 Tarkyz parle anglais : il suit la langue de Windows, et un bouton dans la colonne de gauche passe de l'une à l'autre. L'extension suit la langue du navigateur
+
+Tu avais déjà ajouté l'extension ? Après la mise à jour, recharge-la une fois : bouton ↻ dans `edge://extensions` ou `chrome://extensions`
+
+## 0.4 · décembre 2026
+
+- 🌿 Extension pour Edge, Chrome et Firefox : une page Tarkyz à la place du message d'erreur, quand un site est bloqué. Elle s'installe avec Tarkyz, à ajouter à ton navigateur depuis `C:\Program Files\Tarkyz\Extension`
+- 🕸️ Bloquer un site bloque aussi ses sous-domaines : music.youtube.com, old.reddit.com, web.whatsapp.com… Windows en bloque les plus courants, l'extension tous les autres
 
 ## 0.3 · décembre 2026
 
