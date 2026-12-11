@@ -62,6 +62,16 @@ public static class ScreenTime
             ? apps.OrderByDescending(a => a.Value).Take(count).Select(a => (a.Key, TimeSpan.FromSeconds(a.Value))).ToList()
             : new List<(string, TimeSpan)>();
 
+    /// <summary>The same over several days.</summary>
+    public static List<(string App, TimeSpan Time)> TopApps(IEnumerable<DateTime> days, int count) =>
+        days.Where(HasDataOn)
+            .SelectMany(d => _days[Key(d)])
+            .GroupBy(a => a.Key)
+            .Select(g => (App: g.Key, Time: TimeSpan.FromSeconds(g.Sum(a => a.Value))))
+            .OrderByDescending(a => a.Time)
+            .Take(count)
+            .ToList();
+
     public static void Save()
     {
         if (_timer == null) return; // never started: nothing to write over the saved data

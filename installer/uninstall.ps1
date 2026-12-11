@@ -36,5 +36,8 @@ if (Test-Path $manifest) {
 }
 
 Remove-Item "$([Environment]::GetFolderPath('CommonStartup'))\Tarkyz.lnk" -ErrorAction SilentlyContinue
+Remove-Item "$([Environment]::GetFolderPath('CommonPrograms'))\Tarkyz.lnk" -ErrorAction SilentlyContinue
+Get-Process Tarkyz -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep -Seconds 1
 Remove-Item $installDir -Recurse -Force -ErrorAction SilentlyContinue
 Write-Host "Tarkyz desinstalle. (Les regles restent dans $env:ProgramData\Tarkyz si tu reinstalles.)" -ForegroundColor Green

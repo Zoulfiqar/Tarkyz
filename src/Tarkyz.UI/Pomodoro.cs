@@ -81,6 +81,9 @@ public static class Pomodoro
 
     public static int DoneToday => Saved.Done.GetValueOrDefault(Today);
 
+    public static int DoneOn(DateTime day) =>
+        Saved.Done.GetValueOrDefault(day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+
     public static TimeSpan Remaining
     {
         get

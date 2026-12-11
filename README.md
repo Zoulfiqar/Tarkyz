@@ -1,59 +1,133 @@
-# Tarkyz
+<p align="center">
+  <img src="docs/banniere.svg" alt="Tarkyz, le calme verrouillé" width="100%">
+</p>
 
-Bloqueur d'applications et de sites pour Windows, avec Mode Strict et déblocage d'urgence.
+<p align="center">
+  <b>Tu voulais juste regarder une vidéo. Trois heures plus tard, tu es encore là.</b><br>
+  Tarkyz ferme la porte aux distractions et te laisse avec un peu d'herbe qui ondule. 🌿
+</p>
 
-## Ce que fait Tarkyz
+<p align="center">
+  <img src="https://img.shields.io/badge/Windows-10%20et%2011-3f6b35?style=flat-square" alt="Windows 10 et 11">
+  <img src="https://img.shields.io/badge/.NET-8-5f9a4c?style=flat-square" alt=".NET 8">
+  <img src="https://img.shields.io/badge/prix-gratuit-d9a03f?style=flat-square" alt="Gratuit">
+  <img src="https://img.shields.io/badge/donn%C3%A9es-sur%20ton%20PC-123a47?style=flat-square" alt="Tes données restent sur ton PC">
+</p>
 
-- **Bloque des applications** : toute app de la liste est fermée dès son lancement.
-- **Bloque des sites web** sur tous les navigateurs (via le fichier hosts de Windows).
-- **Règles programmées** : jours + plage horaire (ex. lun–ven, 9h–18h ; les plages de nuit type 22h–6h marchent aussi).
-- **Limite par jour** : par exemple 30 min de Discord, puis l'appli se ferme jusqu'à minuit.
-- **Pomodoro** : plusieurs rythmes, et une règle de blocage pendant le focus.
-- **Temps d'écran** : total du jour et applis les plus utilisées, gardés sur le PC.
-- **Décor vivant en ASCII** : prairie, eau, nuages ou étoiles.
-- **Sessions focus** : bouton pour activer une règle tout de suite pendant 1 h.
-- **Mode Strict** : tant que la règle est active, impossible de la supprimer, de la désactiver ou de retirer des apps/sites (on peut seulement en ajouter).
-- **Déblocage d'urgence** : demande → 15 min d'attente → un code s'affiche → il faut le retaper. Limité à 1 fois par 24 h et par règle.
-- **Masquage d'exécutable** (option) : si une app résiste à la fermeture, Tarkyz renomme temporairement son .exe et le remet en place à la fin.
-- **Watchdog** : si quelqu'un arrête le service de blocage, un second service le relance dans les 5 secondes.
+---
 
-## Architecture
+## 🌱 Ce que Tarkyz fait pour toi
+
+| | |
+|---|---|
+| 🚪 **Ferme les distractions** | Choisis des applis et des sites : ils ne s'ouvrent plus. Si l'appli est déjà ouverte, tu as une minute pour enregistrer ton travail. |
+| ⏳ **Dose au lieu d'interdire** | « 30 minutes de Discord par jour », et pas une de plus. Le compteur repart à minuit. |
+| 🗓️ **Suit ton rythme** | Le soir, le matin, la semaine : chaque règle a ses jours et ses heures. |
+| 🍅 **Pomodoro** | Quatre rythmes, ou le tien. Les distractions se coupent pendant le focus et reviennent à la pause. |
+| 📊 **Bilan de la semaine** | Ton temps d'écran jour par jour, tes focus, et ta série de jours sous ta limite. |
+| 👋 **Fait connaissance** | Au premier lancement, cinq questions, et Tarkyz te propose des règles qui te ressemblent. |
+| 🔒 **Tient bon quand tu craques** | En mode strict, impossible de tricher. En cas de vrai besoin, il reste le déblocage d'urgence… après 15 minutes d'attente. |
+
+## 🎨 Quatre décors, vivants
+
+Pas de photo ni de vidéo : tout est dessiné en direct avec des lettres et des signes. Passe la souris, le décor réagit. Les couleurs de l'appli suivent, en clair comme en sombre.
+
+<p align="center">
+  <img src="docs/decors.svg" alt="Les quatre décors : prairie, eau, nuages, étoiles" width="100%">
+</p>
+
+## 🚀 L'installer
+
+1. Télécharge `Tarkyz-installation.zip` depuis la page [**Releases**](../../releases).
+2. Clic droit sur le fichier, puis **Extraire tout**.
+3. Double-clique sur **Installer Tarkyz** et accepte la demande de Windows.
+
+Tarkyz s'ouvre, et tu le retrouves ensuite dans le menu Démarrer.
+
+> [!IMPORTANT]
+> Tarkyz n'est pas encore signé. Si **Contrôle intelligent des applications** (*Smart App Control*) est activé sur ton PC, Windows l'empêchera de démarrer. Le désactiver réduit la protection de ton PC : essaie plutôt Tarkyz dans une machine virtuelle en attendant.
+
+> [!NOTE]
+> Le projet est jeune et peu testé. S'il fait une bêtise, raconte-la dans les [Issues](../../issues) 🐛
+
+## 🔐 Et mes données ?
+
+Elles ne quittent pas ton PC. Tarkyz n'a ni compte, ni serveur, ni publicité. Ton prénom, tes réponses et ton temps d'écran sont de simples fichiers chez toi.
+
+## 🤔 Questions fréquentes
+
+<details>
+<summary><b>Est-ce que je peux tricher ?</b></summary>
+<br>
+
+Oui, si tu es vraiment décidé : c'est ton PC, et un administrateur peut toujours tout désinstaller. Le but n'est pas de t'enfermer, mais de te laisser le temps de changer d'avis. Un VPN ou le DNS sécurisé d'un navigateur peut aussi contourner le blocage des sites.
+</details>
+
+<details>
+<summary><b>La limite par jour marche-t-elle pour les sites ?</b></summary>
+<br>
+
+Pas encore : le compteur suit les applis. Une fois la limite atteinte, les sites de la règle se bloquent quand même.
+</details>
+
+<details>
+<summary><b>Comment le désinstaller ?</b></summary>
+<br>
+
+Dans PowerShell ouvert en administrateur, depuis le dossier extrait :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\installer\uninstall.ps1
+```
+
+Tous les blocages sont levés proprement.
+</details>
+
+## 🛠️ Pour les curieux
+
+<details>
+<summary><b>Comment ça marche</b></summary>
+<br>
+
+```mermaid
+flowchart LR
+    A["🌿 Tarkyz<br>l'appli que tu vois"] -- demande --> B["🔒 Le service<br>décide et bloque"]
+    C["👀 Le gardien"] -- "relance s'il s'arrête" --> B
+    B --> D["Applis"]
+    B --> E["Sites"]
+```
+
+L'appli n'a aucun pouvoir : elle ne fait que *demander*. C'est le service qui décide, et il refuse de lever une règle stricte. C'est ce qui rend le verrou sérieux.
 
 | Projet | Rôle |
 |---|---|
-| `Tarkyz.Core` | Toute la logique : règles, planning, Mode Strict, urgence, hosts, surveillance des processus |
-| `Tarkyz.Service` | Service Windows (compte SYSTEM) qui applique réellement les blocages toutes les 2 s |
-| `Tarkyz.Watchdog` | Second service qui relance `TarkyzService` s'il est arrêté |
-| `Tarkyz.UI` | L'appli que tu utilises (WPF), sans droits admin ; elle ne fait que *demander* au service |
+| `Tarkyz.Core` | Les règles, les horaires, le mode strict, le blocage |
+| `Tarkyz.Service` | Le service Windows qui applique les blocages |
+| `Tarkyz.Watchdog` | Le gardien qui relance le service |
+| `Tarkyz.UI` | L'appli et ses décors (WPF) |
+</details>
 
-L'interface n'a aucun pouvoir : c'est le service qui décide et qui refuse de lever une règle verrouillée. C'est ce qui rend le Mode Strict efficace.
+<details>
+<summary><b>Le compiler soi-même</b></summary>
+<br>
 
-## Installer
+Il faut Windows et le [SDK .NET 8](https://dotnet.microsoft.com/download/dotnet/8.0). Dans PowerShell ouvert en administrateur :
 
-Prérequis : Windows 10/11 et le [SDK .NET 8](https://dotnet.microsoft.com/download/dotnet/8.0) (ou Visual Studio 2022 avec la charge de travail « Développement .NET Desktop »).
+```powershell
+powershell -ExecutionPolicy Bypass -File .\installer\install.ps1
+```
+</details>
 
-1. Ouvre PowerShell **en tant qu'administrateur** dans le dossier `Tarkyz`.
-2. Lance : `powershell -ExecutionPolicy Bypass -File .\installer\install.ps1`
-3. Ouvre Tarkyz (raccourci créé au démarrage de session, ou `C:\Program Files\Tarkyz\App\Tarkyz.exe`).
+## 🌻 Ce qui pousse
 
-Désinstaller : `installer\uninstall.ps1` (admin). C'est la porte de sortie ultime, il nettoie toujours le fichier hosts et restaure les .exe masqués.
+- [ ] Limite de temps par site
+- [ ] Écran de respiration à la place d'une fermeture sèche
+- [ ] Jardin qui grandit à chaque focus
+- [ ] Décor qui suit l'heure de la journée
+- [ ] Application signée
 
-Pour développer : ouvre `Tarkyz.sln` dans Visual Studio. Pour tester le service sans l'installer, lance `Tarkyz.Service` depuis Visual Studio **lancé en administrateur**.
+---
 
-## Antivirus / SmartScreen
-
-Tarkyz n'utilise que des API Windows officielles, sans injection ni obfuscation. Malgré ça :
-- **SmartScreen** affichera « Windows a protégé votre ordinateur » tant que l'exe n'est pas signé → « Informations complémentaires » → « Exécuter quand même ». Pour le supprimer en distribution publique, il faut un certificat de signature de code.
-- **Defender** surveille les modifications du fichier hosts. Tarkyz n'y écrit que quand la liste change, et ne bloque jamais de domaine Microsoft. En cas de faux positif : [soumettre le fichier à Microsoft](https://www.microsoft.com/wdsi/filesubmission).
-
-## Limites connues (à savoir)
-
-- **Ce n'est pas un verrou absolu.** Un administrateur qui arrête les deux services ou lance le script de désinstallation lève tout. C'est voulu (c'est ton PC) ; le but est la friction, comme Jomo.
-- **Blocage de sites via hosts** : contournable par un VPN, un proxy, ou le DNS sécurisé de Firefox (DoH). Une V2 pourrait utiliser le pare-feu Windows (WFP) pour aller plus loin.
-- **Stub de masquage** : le .exe de remplacement est pour l'instant un simple fichier texte (Windows affichera « application non valide »). À remplacer par un petit exe qui affiche « Bloqué par Tarkyz ».
-- **Projet jeune** : encore peu testé, et sans tests automatiques. Essaie-le d'abord dans une machine virtuelle.
-- **Limites par jour** : elles comptent les applis, pas les sites.
-
-## Idées pour la V2
-
-Bilan de la semaine, limite par site, blocage par mot-clé dans les URL, extension navigateur, installeur .msi signé.
+<p align="center">
+  <sub>Fait avec des <code>/</code>, des <code>|</code> et des <code>\</code> 🌾 · Licence dans <a href="LICENSE">LICENSE</a></sub>
+</p>

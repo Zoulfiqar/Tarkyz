@@ -29,6 +29,8 @@ public partial class SidebarPanel : UserControl
 
     public event Action? PomodoroOptionsRequested;
 
+    public event Action? WeekRequested;
+
     public SidebarPanel()
     {
         InitializeComponent();
@@ -96,6 +98,8 @@ public partial class SidebarPanel : UserControl
             return name.PadRight(11) + " " + (new string('#', cells) + new string('·', 6 - cells)) + " " + Duration(a.Time).PadLeft(7);
         }));
     }
+
+    private void OnWeekClick(object sender, RoutedEventArgs e) => WeekRequested?.Invoke();
 
     private static string Duration(TimeSpan t) =>
         t.TotalMinutes < 1 ? "0 min"

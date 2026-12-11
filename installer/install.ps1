@@ -64,4 +64,11 @@ $lnk = $shell.CreateShortcut("$startup\Tarkyz.lnk")
 $lnk.TargetPath = "$installDir\App\Tarkyz.exe"
 $lnk.Save()
 
-Write-Host "Tarkyz est installe. Lance-le depuis $installDir\App\Tarkyz.exe" -ForegroundColor Green
+# Raccourci dans le menu Demarrer
+$lnk = $shell.CreateShortcut("$([Environment]::GetFolderPath('CommonPrograms'))\Tarkyz.lnk")
+$lnk.TargetPath = "$installDir\App\Tarkyz.exe"
+$lnk.Save()
+
+Write-Host "Tarkyz est installe. Il s'ouvre, et tu le retrouveras dans le menu Demarrer." -ForegroundColor Green
+# Par l'explorateur : l'appli s'ouvre ainsi sans droits administrateur.
+Start-Process explorer.exe "`"$installDir\App\Tarkyz.exe`""

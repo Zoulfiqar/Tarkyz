@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Threading;
 using Tarkyz.Core.Ipc;
 using Tarkyz.Core.Models;
@@ -13,14 +14,17 @@ namespace Tarkyz.UI.Views;
 /// The emergency flow, in three visible steps: request → wait (the meadow slowly lights up
 /// in sun while the countdown runs) → type the revealed code back.
 /// </summary>
-public partial class EmergencyUnlockWindow : Window
+public partial class EmergencyPanel : UserControl
 {
     private readonly BlockRule _rule;
     private readonly DispatcherTimer _countdownTimer;
     private EmergencyUnlock? _pending;
     private bool _codeShown;
 
-    public EmergencyUnlockWindow(BlockRule rule)
+    /// <summary>The panel should go away.</summary>
+    public event Action? Finished;
+
+    public EmergencyPanel(BlockRule rule)
     {
         InitializeComponent();
         _rule = rule;
@@ -32,9 +36,13 @@ public partial class EmergencyUnlockWindow : Window
 
         _countdownTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _countdownTimer.Tick += (_, _) => UpdateCountdown();
-        Closed += (_, _) => _countdownTimer.Stop();
+        Unloaded += (_, _) => _countdownTimer.Stop();
 
-        Loaded += async (_, _) => await RefreshPendingAsync();
+        Loaded += async (_, _) =>
+        {
+            Focus(); // so that Escape closes the panel
+            await RefreshPendingAsync();
+        };
     }
 
     private async Task RefreshPendingAsync()
@@ -82,7 +90,7 @@ public partial class EmergencyUnlockWindow : Window
     {
         RequestButton.Visibility = Visibility.Collapsed;
         SetStep(2);
-        ShowStatus("Demande enregistrée. Tu peux fermer cette fenêtre : l'attente continue.");
+        ShowStatus("Demande enregistrée. Tu peux fermer ce panneau : l'attente continue.");
         _countdownTimer.Start();
         UpdateCountdown();
     }
@@ -128,8 +136,7 @@ public partial class EmergencyUnlockWindow : Window
 
         if (response is { Success: true })
         {
-            DialogResult = true;
-            Close();
+            Finished?.Invoke();
             return;
         }
 
@@ -142,6 +149,15 @@ public partial class EmergencyUnlockWindow : Window
             null => "Le service Tarkyz ne répond pas.",
             _ => "Impossible de confirmer le déblocage."
         });
+    }
+
+    private void OnCloseClick(object sender, RoutedEventArgs e) => Finished?.Invoke();
+
+    private void OnPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape) return;
+        e.Handled = true;
+        Finished?.Invoke();
     }
 
     /// <summary>[x] done, [>] current, [ ] to come.</summary>

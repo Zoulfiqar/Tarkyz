@@ -36,6 +36,7 @@ public partial class MainWindow : Window
         Sidebar.SetRules(_rules);
         Sidebar.PomodoroStartRequested += StartPomodoro;
         Sidebar.PomodoroOptionsRequested += OpenPomodoroOptions;
+        Sidebar.WeekRequested += OpenWeek;
         StateChanged += (_, _) => OnWindowStateChanged();
         GlassBackdrop.Attach(Scene);
         PreviewMouseMove += (_, e) => Meadow.Nudge(e.GetPosition(Meadow));
@@ -254,9 +255,8 @@ public partial class MainWindow : Window
     {
         if (sender is not Button { Tag: RuleCardViewModel vm }) return;
 
-        var confirm = MessageBox.Show(this, $"Supprimer la règle « {vm.Name} » ?", "Tarkyz",
-            MessageBoxButton.YesNo, MessageBoxImage.Question);
-        if (confirm != MessageBoxResult.Yes) return;
+        if (!await AskAsync($"Supprimer « {vm.Name} » ?", "La règle disparaît, et ce qu'elle bloquait redevient libre.",
+                "× supprimer", danger: true)) return;
 
         var response = await App.ServiceClient.SendAsync(new IpcMessage
         {
@@ -266,24 +266,65 @@ public partial class MainWindow : Window
 
         if (response is { Success: false, ResultCode: "DeniedStrictModeActive" })
         {
-            await OpenEmergencyAsync(vm.Rule);
+            OpenEmergency(vm.Rule);
             return;
         }
 
         await LoadRulesAsync();
     }
 
-    private async void OnEmergencyClick(object sender, RoutedEventArgs e)
+    private void OnEmergencyClick(object sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: RuleCardViewModel vm })
-            await OpenEmergencyAsync(vm.Rule);
+            OpenEmergency(vm.Rule);
     }
 
-    private async Task OpenEmergencyAsync(BlockRule rule)
+    private void OpenEmergency(BlockRule rule)
     {
-        var unlock = new EmergencyUnlockWindow(rule) { Owner = this };
-        unlock.ShowDialog();
-        await LoadRulesAsync();
+        if (EditorHost.Content != null) return;
+
+        var panel = new EmergencyPanel(rule);
+        panel.Finished += async () =>
+        {
+            HidePanel();
+            await LoadRulesAsync();
+        };
+        ShowPanel(panel);
+    }
+
+    // ---------- yes / no question ----------
+
+    private TaskCompletionSource<bool>? _question;
+
+    /// <summary>Asks inside the window, and waits for the answer.</summary>
+    private async Task<bool> AskAsync(string title, string text, string yes, bool danger)
+    {
+        if (_question != null) return false;
+
+        ConfirmTitle.Text = title;
+        ConfirmText.Text = text;
+        ConfirmYes.Content = yes;
+        ConfirmYes.SetResourceReference(StyleProperty, danger ? "Btn.Danger" : "Btn.Primary");
+        _question = new TaskCompletionSource<bool>();
+        ConfirmLayer.Visibility = Visibility.Visible;
+        ConfirmLayer.UpdateLayout(); // a hidden button cannot take the focus
+        ConfirmNo.Focus();
+
+        var answer = await _question.Task;
+        ConfirmLayer.Visibility = Visibility.Collapsed;
+        _question = null;
+        return answer;
+    }
+
+    private void OnConfirmYesClick(object sender, RoutedEventArgs e) => _question?.TrySetResult(true);
+
+    private void OnConfirmNoClick(object sender, RoutedEventArgs e) => _question?.TrySetResult(false);
+
+    private void OnConfirmKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Escape) return;
+        e.Handled = true;
+        _question?.TrySetResult(false);
     }
 
     private async void OnStartSessionClick(object sender, RoutedEventArgs e)
@@ -291,17 +332,24 @@ public partial class MainWindow : Window
         if (sender is Button { Tag: RuleCardViewModel vm }) await StartSessionAsync(vm, 60);
     }
 
-    private void StartPomodoro()
+    private async void StartPomodoro()
     {
         // One click must not lock the user out by surprise.
         if (Pomodoro.Phase == PomodoroPhase.Idle && Pomodoro.Rule is { Enabled: true, StrictMode: true } rule)
         {
-            var confirm = MessageBox.Show(this,
-                $"« {rule.Name} » est en mode strict : pendant chaque focus de {Pomodoro.Settings.Focus} minutes, tu ne pourras pas arrêter le blocage, sauf urgence.\n\nDémarrer ?",
-                "Tarkyz", MessageBoxButton.YesNo, MessageBoxImage.Question);
-            if (confirm != MessageBoxResult.Yes) return;
+            if (!await AskAsync("Démarrer en mode strict ?",
+                    $"« {rule.Name} » est stricte : pendant chaque focus de {Pomodoro.Settings.Focus} minutes, tu ne pourras pas arrêter le blocage, sauf urgence.",
+                    "> démarrer", danger: false)) return;
         }
         Pomodoro.Start();
+    }
+
+    private void OpenWeek()
+    {
+        if (EditorHost.Content != null) return;
+        var report = new WeekReport();
+        report.Finished += HidePanel;
+        ShowPanel(report);
     }
 
     private void OpenPomodoroOptions()

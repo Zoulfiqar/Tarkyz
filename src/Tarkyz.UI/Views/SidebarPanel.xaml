@@ -53,6 +53,7 @@
                            Margin="0,6,0,0" Visibility="Collapsed" />
                 <TextBlock x:Name="ScreenAppsText" Style="{StaticResource Text.Label}" FontSize="11" LineHeight="16"
                            Foreground="{DynamicResource FieldTipOnForest}" Margin="0,8,0,0" Visibility="Collapsed" />
+                <Button Style="{StaticResource Side.Button}" Content="voir ma semaine" Margin="0,10,0,0" Click="OnWeekClick" />
             </StackPanel>
         </Border>
 

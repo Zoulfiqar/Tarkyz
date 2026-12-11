@@ -216,6 +216,22 @@
                             HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
         </Grid>
 
+        <!-- Question oui / non, dans la fenêtre. -->
+        <Grid x:Name="ConfirmLayer" Grid.ColumnSpan="2" Visibility="Collapsed" Background="{DynamicResource Scrim}"
+              KeyboardNavigation.TabNavigation="Cycle" PreviewKeyDown="OnConfirmKeyDown">
+            <fx:Glass Style="{StaticResource GlassPanel}" Background="{DynamicResource GlassTintStrong}" Padding="28,24"
+                      MaxWidth="460" Margin="20" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel>
+                    <TextBlock x:Name="ConfirmTitle" Style="{StaticResource Text.Title}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="ConfirmText" Style="{StaticResource Text.Body}" Foreground="{DynamicResource InkMuted}" Margin="0,8,0,20" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button x:Name="ConfirmNo" Content="annuler" Margin="0,0,8,0" Click="OnConfirmNoClick" />
+                        <Button x:Name="ConfirmYes" Click="OnConfirmYesClick" />
+                    </StackPanel>
+                </StackPanel>
+            </fx:Glass>
+        </Grid>
+
         <!-- Réduire / agrandir / fermer, dans une petite barre de verre au-dessus de tout. -->
         <fx:Glass Grid.Column="1" Style="{StaticResource GlassPanel}" HorizontalAlignment="Right" VerticalAlignment="Top"
                   Margin="0,9,20,0" Padding="2" WindowChrome.IsHitTestVisibleInChrome="True">
