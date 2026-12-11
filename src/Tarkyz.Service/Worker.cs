@@ -35,13 +35,9 @@ public class Worker : BackgroundService
     private readonly HostsFileBlocker _hostsBlocker;
     private readonly ProcessWatcher _processWatcher;
 
-    private AppSettings _settings;
+    private readonly AppSettings _settings;
+    private readonly RequestHandler _requests;
 
-    /// <summary>Last time the UI asked for the rules (it does every 5 s): tells whether it is running.</summary>
-    private long _lastUiPoll = long.MinValue / 2;
-
-    private readonly object _usageLock = new();
-    private long _lastUsageReport;
     private long _lastFallbackCount;
 
     public Worker(ILogger<Worker> logger)
@@ -55,6 +51,7 @@ public class Worker : BackgroundService
         _hostsBlocker = new HostsFileBlocker();
         _processWatcher = new ProcessWatcher();
         _settings = _store.LoadSettings();
+        _requests = new RequestHandler(_ruleEngine, _emergencyManager, _settings, _processWatcher.GetClosing);
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -64,7 +61,7 @@ public class Worker : BackgroundService
         _processWatcher.ProcessBlocked += name => _logger.LogInformation("Blocked launch of {Process}", name);
         _processWatcher.ClosingSoon += OnAppClosingSoon;
 
-        var pipeServer = new PipeServer(_settings.PipeName, HandleRequestAsync, IsTarkyzApp);
+        var pipeServer = new PipeServer(_settings.PipeName, _requests.HandleAsync, IsTarkyzApp);
         var pipeTask = pipeServer.RunAsync(stoppingToken);
 
         try
@@ -187,26 +184,11 @@ public class Worker : BackgroundService
     private void OnAppClosingSoon(string exe, int sessionId)
     {
         _logger.LogInformation("{Process} is open and now blocked: closing it soon.", exe);
-        if (Environment.TickCount64 - Interlocked.Read(ref _lastUiPoll) < 15_000) return;
+        if (Environment.TickCount64 - _requests.LastUiPoll < 15_000) return;
 
         var seconds = (int)ProcessWatcher.WarningDelay.TotalSeconds;
         SessionMessage.Show(sessionId,
             $"{Path.GetFileNameWithoutExtension(exe)} va se fermer dans {seconds} secondes. Enregistre ton travail.", seconds);
-    }
-
-    /// <summary>The UI says which app is in front. Never counts more than the time that really went by
-    /// (two UIs open, for instance).</summary>
-    private IpcMessage CountUsage(string exe, double seconds)
-    {
-        lock (_usageLock)
-        {
-            var now = Environment.TickCount64;
-            var elapsed = (now - _lastUsageReport) / 1000.0;
-            _lastUsageReport = now;
-            seconds = Math.Clamp(seconds, 0, Math.Min(20, elapsed + 1));
-        }
-        _ruleEngine.AddUsage(new[] { exe }, seconds);
-        return new IpcMessage { Command = IpcCommand.ReportUsage };
     }
 
     /// <summary>Quitting the UI must not be a way around daily limits: without it, an app counts
@@ -215,7 +197,7 @@ public class Worker : BackgroundService
     {
         const int every = 10;
         var now = Environment.TickCount64;
-        if (now - Interlocked.Read(ref _lastUiPoll) < 30_000 || now - _lastFallbackCount < every * 1000) return;
+        if (now - _requests.LastUiPoll < 30_000 || now - _lastFallbackCount < every * 1000) return;
         _lastFallbackCount = now;
         if (!_store.LoadRules().Any(r => r.Enabled && r.DailyLimitMinutes != null)) return;
 
@@ -231,17 +213,6 @@ public class Worker : BackgroundService
         _ruleEngine.AddUsage(open, every);
     }
 
-    private IpcMessage BuildRulesResponse()
-    {
-        Interlocked.Exchange(ref _lastUiPoll, Environment.TickCount64);
-        return new IpcMessage
-        {
-            Command = IpcCommand.GetRules,
-            Rules = _ruleEngine.GetAll(),
-            Closing = _processWatcher.GetClosing()
-        };
-    }
-
     private void Shutdown()
     {
         _processWatcher.Dispose();
@@ -250,111 +221,5 @@ public class Worker : BackgroundService
         // active, the block should stay in effect. The next enforcement tick after
         // restart will re-apply (or correctly lift) the right state from rules.json.
         _logger.LogInformation("Tarkyz service stopped.");
-    }
-
-    private Task<IpcMessage> HandleRequestAsync(IpcMessage request)
-    {
-        IpcMessage response = request.Command switch
-        {
-            IpcCommand.Ping => new IpcMessage { Command = request.Command, Success = true },
-
-            IpcCommand.GetRules => BuildRulesResponse(),
-
-            IpcCommand.CreateRule when request.Rule != null => new IpcMessage
-            {
-                Command = request.Command,
-                Rule = _ruleEngine.Create(request.Rule)
-            },
-
-            IpcCommand.UpdateRule when request.Rule != null => BuildMutationResponse(
-                request, _ruleEngine.Update(request.Rule)),
-
-            IpcCommand.DeleteRule when request.RuleId != null => BuildMutationResponse(
-                request, _ruleEngine.Delete(request.RuleId)),
-
-            IpcCommand.SetEnabled when request.RuleId != null && request.Enabled.HasValue => BuildMutationResponse(
-                request, _ruleEngine.SetEnabled(request.RuleId, request.Enabled.Value)),
-
-            IpcCommand.StartManualSession when request.RuleId != null => BuildMutationResponse(
-                request, _ruleEngine.StartManualSession(
-                    request.RuleId, TimeSpan.FromMinutes(request.DurationMinutes ?? 60))),
-
-            IpcCommand.StopManualSession when request.RuleId != null => BuildMutationResponse(
-                request, _ruleEngine.StopManualSession(request.RuleId)),
-
-            IpcCommand.ReportUsage when request.Exe != null && request.Seconds.HasValue =>
-                CountUsage(request.Exe, request.Seconds.Value),
-
-            IpcCommand.RequestEmergencyUnlock when request.RuleId != null => HandleEmergencyRequest(request.RuleId),
-
-            IpcCommand.GetPendingEmergencyUnlock when request.RuleId != null => new IpcMessage
-            {
-                Command = request.Command,
-                EmergencyUnlock = WithoutEarlyCode(_emergencyManager.GetPending(request.RuleId))
-            },
-
-            IpcCommand.ConfirmEmergencyUnlock when request.RuleId != null && request.Code != null =>
-                HandleEmergencyConfirm(request.RuleId, request.Code),
-
-            _ => new IpcMessage { Command = request.Command, Success = false, ResultCode = "InvalidRequest" }
-        };
-
-        return Task.FromResult(response);
-    }
-
-    private IpcMessage HandleEmergencyRequest(string ruleId)
-    {
-        // Not "just in case": only for a rule that is locked right now.
-        if (!_ruleEngine.GetAll().Any(r => r.Id == ruleId && RuleEngine.IsLocked(r)))
-            return new IpcMessage { Command = IpcCommand.RequestEmergencyUnlock, Success = false, ResultCode = "NotLocked" };
-
-        var result = _emergencyManager.RequestUnlock(ruleId, _settings.Emergency, out var unlock);
-        return new IpcMessage
-        {
-            Command = IpcCommand.RequestEmergencyUnlock,
-            Success = result == EmergencyRequestResult.Started || result == EmergencyRequestResult.AlreadyPending,
-            ResultCode = result.ToString(),
-            EmergencyUnlock = WithoutEarlyCode(unlock)
-        };
-    }
-
-    /// <summary>The code only leaves the service once the wait is over.</summary>
-    private static EmergencyUnlock? WithoutEarlyCode(EmergencyUnlock? unlock) =>
-        unlock == null || Clock.UtcNow >= unlock.CodeAvailableUtc
-            ? unlock
-            : new EmergencyUnlock
-            {
-                RuleId = unlock.RuleId,
-                RequestedUtc = unlock.RequestedUtc,
-                CodeAvailableUtc = unlock.CodeAvailableUtc
-            };
-
-    private IpcMessage HandleEmergencyConfirm(string ruleId, string code)
-    {
-        var result = _emergencyManager.ConfirmUnlock(ruleId, code);
-
-        if (result == EmergencyConfirmResult.Success)
-        {
-            // The whole point of the emergency flow: this is the ONE path that may
-            // disable a currently-locked strict rule.
-            _ruleEngine.SetEnabled(ruleId, enabled: false, emergencyOverride: true);
-        }
-
-        return new IpcMessage
-        {
-            Command = IpcCommand.ConfirmEmergencyUnlock,
-            Success = result == EmergencyConfirmResult.Success,
-            ResultCode = result.ToString()
-        };
-    }
-
-    private static IpcMessage BuildMutationResponse(IpcMessage request, RuleMutationResult result)
-    {
-        return new IpcMessage
-        {
-            Command = request.Command,
-            Success = result == RuleMutationResult.Success,
-            ResultCode = result.ToString()
-        };
     }
 }

@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Tarkyz.Core\Tarkyz.Core.csproj" />
+    <ProjectReference Include="..\..\src\Tarkyz.Service\Tarkyz.Service.csproj" />
   </ItemGroup>
 
 </Project>
