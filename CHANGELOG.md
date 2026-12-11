@@ -1,5 +1,9 @@
 # 📜 Journal des versions
 
+## Prochaine version
+
+- ✿ Ta série de jours tenus s'affiche dans la colonne de gauche, avec ton record. Un déblocage d'urgence ou une limite de temps d'écran dépassée la remet à zéro ; un jour sans PC ne casse rien
+
 ## 0.6 · décembre 2026
 
 - ⚙ Un onglet Paramètres regroupe ton profil, la langue et la mise à jour : la colonne de gauche respire

@@ -78,6 +78,9 @@
         <TextBlock Style="{StaticResource Side.Title}" Text="◷ ma semaine" />
         <Border Style="{StaticResource Side.Box}">
             <StackPanel>
+                <TextBlock x:Name="SeriesText" Style="{StaticResource Text.Heading}" Foreground="{DynamicResource Sun}"
+                           ToolTip="Un jour tenu : tu as utilisé le PC sans déblocage d'urgence, et sans dépasser ta limite de temps d'écran si tu en as une. Un jour sans PC ne casse rien." />
+                <TextBlock x:Name="SeriesNote" Style="{StaticResource Side.Small}" Margin="0,2,0,10" TextWrapping="Wrap" />
                 <UniformGrid x:Name="WeekGrid" Rows="1" />
                 <TextBlock x:Name="NextText" Style="{StaticResource Side.Small}" Margin="0,8,0,0" />
             </StackPanel>

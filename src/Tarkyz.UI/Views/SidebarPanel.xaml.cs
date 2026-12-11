@@ -38,6 +38,9 @@ public partial class SidebarPanel : UserControl
         Lang.Translate(this);
         Pomodoro.Changed += ShowPomodoro;
         Profile.Changed += ShowScreenTime;
+        Profile.Changed += ShowSeries;
+        DaysHeld.Changed += ShowSeries;
+        ScreenTime.MinutePassed += () => { if (IsVisible) ShowSeries(); };
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         timer.Tick += (_, _) =>
         {
@@ -194,10 +197,27 @@ public partial class SidebarPanel : UserControl
 
     private void OnOptionsClick(object sender, RoutedEventArgs e) => PomodoroOptionsRequested?.Invoke();
 
+    // ---------- days held ----------
+
+    private void ShowSeries()
+    {
+        var days = DaysHeld.Current;
+        var record = DaysHeld.Record;
+        SeriesText.Text = days == 0 ? Lang.T("✿ 0 jour tenu")
+            : Lang.Pick($"✿ {days} jour{(days > 1 ? "s" : "")} tenu{(days > 1 ? "s" : "")}", $"✿ {days} day{(days > 1 ? "s" : "")} held");
+
+        SeriesNote.Text = DaysHeld.BrokenToday ? Lang.T("Aujourd'hui ne compte pas. Demain, ça repart.")
+            : days == 0 ? Lang.T("Tiens bon aujourd'hui : demain, c'est le premier.")
+            : record > days ? Lang.Pick($"record : {record} jours", $"record: {record} days")
+            : days > 1 ? Lang.T("ton record, continue !")
+            : Lang.T("c'est parti !");
+    }
+
     // ---------- week ----------
 
     private void ShowWeek()
     {
+        ShowSeries();
         var now = DateTime.Now;
         _shownDay = now.DayOfWeek;
         var planned = _rules.Where(r => r.Rule is { Enabled: true, Schedule.Days.Count: > 0 }).ToList();

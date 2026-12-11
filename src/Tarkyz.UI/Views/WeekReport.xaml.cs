@@ -51,18 +51,9 @@ public partial class WeekReport : UserControl
         FocusText.Text = focus.ToString();
         FocusLabel.Text = Lang.T(focus > 1 ? "focus terminés" : "focus terminé");
 
-        var target = Profile.Current.TargetHours;
-        if (target <= 0)
-        {
-            StreakText.Text = "–";
-            StreakLabel.Text = Lang.T("sans limite fixée (voir mon profil)");
-        }
-        else
-        {
-            var streak = Streak(target);
-            StreakText.Text = streak.ToString();
-            StreakLabel.Text = Lang.T(streak > 1 ? "jours de suite sous ta limite" : "jour de suite sous ta limite");
-        }
+        var streak = DaysHeld.Current;
+        StreakText.Text = streak.ToString();
+        StreakLabel.Text = Lang.T(streak > 1 ? "jours tenus de suite" : "jour tenu de suite");
     }
 
     /// <summary>Average over the days with data; null when there is none.</summary>
@@ -70,20 +61,6 @@ public partial class WeekReport : UserControl
     {
         var used = days.Where(ScreenTime.HasDataOn).ToList();
         return used.Count == 0 ? null : TimeSpan.FromSeconds(used.Average(d => ScreenTime.TotalOn(d).TotalSeconds));
-    }
-
-    /// <summary>Full days in a row within the limit, up to yesterday. A day off the PC neither counts nor breaks it.</summary>
-    private static int Streak(double targetHours)
-    {
-        var count = 0;
-        for (var i = 1; i <= 30; i++)
-        {
-            var day = DateTime.Today.AddDays(-i);
-            if (!ScreenTime.HasDataOn(day)) continue;
-            if (ScreenTime.TotalOn(day).TotalHours > targetHours) break;
-            count++;
-        }
-        return count;
     }
 
     private void ShowChart(DateTime[] days)

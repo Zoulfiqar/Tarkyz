@@ -167,6 +167,7 @@ public partial class EmergencyPanel : UserControl
 
         if (response is { Success: true })
         {
+            DaysHeld.RecordUnlock();
             Finished?.Invoke();
             return;
         }
