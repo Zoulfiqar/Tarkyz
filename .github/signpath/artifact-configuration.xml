@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Ce que SignPath signe dans le paquet Tarkyz (l'artefact "Tarkyz-installation" de la compilation).
+  À copier dans SignPath : projet Tarkyz > Artifact Configurations.
+  Seuls les fichiers de Tarkyz sont signés. Les fichiers de .NET restent tels quels : Microsoft les a déjà signés,
+  et la SignPath Foundation interdit de signer le code des autres.
+  Chaque fichier doit s'appeler Tarkyz et porter la même version, sinon la signature est refusée.
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" />
+  </parameters>
+  <zip-file>
+    <directory path="build/App">
+      <pe-file-set product-name="Tarkyz" product-version="${version}">
+        <include path="Tarkyz.exe" />
+        <include path="Tarkyz.dll" />
+        <include path="Tarkyz.Core.dll" />
+        <for-each>
+          <authenticode-sign />
+        </for-each>
+      </pe-file-set>
+    </directory>
+    <directory path="build/Service">
+      <pe-file-set product-name="Tarkyz" product-version="${version}">
+        <include path="TarkyzService.exe" />
+        <include path="TarkyzService.dll" />
+        <include path="Tarkyz.Core.dll" />
+        <for-each>
+          <authenticode-sign />
+        </for-each>
+      </pe-file-set>
+    </directory>
+    <directory path="build/Watchdog">
+      <pe-file-set product-name="Tarkyz" product-version="${version}">
+        <include path="TarkyzWatchdog.exe" />
+        <include path="TarkyzWatchdog.dll" />
+        <for-each>
+          <authenticode-sign />
+        </for-each>
+      </pe-file-set>
+    </directory>
+    <directory path="installer">
+      <powershell-file path="install.ps1">
+        <authenticode-sign />
+      </powershell-file>
+      <powershell-file path="uninstall.ps1">
+        <authenticode-sign />
+      </powershell-file>
+      <powershell-file path="mise-a-jour.ps1">
+        <authenticode-sign />
+      </powershell-file>
+    </directory>
+  </zip-file>
+</artifact-configuration>

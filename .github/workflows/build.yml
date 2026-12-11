@@ -14,6 +14,8 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    outputs:
+      paquet: ${{ steps.paquet.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
@@ -41,14 +43,78 @@ jobs:
           Copy-Item extension paquet/extension -Recurse -Exclude *.ps1
 
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        id: paquet
         with:
           name: Tarkyz-installation
           path: paquet
           if-no-files-found: error
 
+  # Pour un tag v0.2 : SignPath signe les fichiers de Tarkyz, après accord de l'auteur sur signpath.io.
+  # Tant que SignPath n'est pas configuré (variable SIGNPATH_ORGANIZATION_ID vide), rien n'est signé et la suite continue.
+  signature:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 70
+    env:
+      SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        if: env.SIGNPATH_ORGANIZATION_ID != ''
+
+      - name: Lire la version
+        id: version
+        if: env.SIGNPATH_ORGANIZATION_ID != ''
+        shell: pwsh
+        run: |
+          # SignPath refuse tout fichier dont la version diffère de celle-ci.
+          $version = ([xml](Get-Content src/Directory.Build.props -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          if (-not $version) { Write-Error "Aucune version dans src/Directory.Build.props."; exit 1 }
+          "valeur=$version" >> $env:GITHUB_OUTPUT
+
+      # L'auteur reçoit une demande sur signpath.io : il a une heure pour l'approuver.
+      - name: Demander la signature à SignPath
+        if: env.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: Tarkyz
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: initial
+          github-artifact-id: ${{ needs.build.outputs.paquet }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signe
+          parameters: |
+            version: ${{ toJSON(steps.version.outputs.valeur) }}
+
+      - name: Vérifier les signatures
+        if: env.SIGNPATH_ORGANIZATION_ID != ''
+        shell: pwsh
+        run: |
+          $fichiers = Get-ChildItem signe -Recurse -File | Where-Object { $_.Name -like 'Tarkyz*.exe' -or $_.Name -like 'Tarkyz*.dll' -or $_.Extension -eq '.ps1' }
+          if ($fichiers.Count -lt 11) { Write-Error "Seulement $($fichiers.Count) fichiers à vérifier, il en faut 11."; exit 1 }
+          foreach ($f in $fichiers) {
+            $s = Get-AuthenticodeSignature $f.FullName
+            if ($s.Status -ne 'Valid') { Write-Error "$($f.Name) n'est pas signé : $($s.Status)"; exit 1 }
+            "$($f.Name) : $($s.SignerCertificate.Subject)"
+          }
+
+      # Le paquet signé remplace le paquet d'origine : l'essai et la version utilisent les fichiers signés.
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: env.SIGNPATH_ORGANIZATION_ID != ''
+        with:
+          name: Tarkyz-installation
+          path: signe
+          if-no-files-found: error
+          overwrite: true
+
   # Installe Tarkyz sur une machine Windows toute neuve, essaie les blocages et les triches, puis le désinstalle.
   essai:
-    needs: build
+    needs: [build, signature]
+    # La signature n'a lieu que pour un tag : sans elle, l'essai se fait quand même.
+    if: ${{ !cancelled() && !failure() }}
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
