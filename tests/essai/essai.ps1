@@ -19,6 +19,12 @@ $work = Join-Path $env:RUNNER_TEMP "essai"
 $shots = Join-Path $env:RUNNER_TEMP "captures"
 New-Item -ItemType Directory -Force $work, $shots | Out-Null
 
+# Une erreur inattendue doit se voir sur la page de GitHub, avec la ligne en cause.
+trap {
+    Write-Host "::error title=Essai Tarkyz::Essai interrompu ligne $($_.InvocationInfo.ScriptLineNumber) : $($_.Exception.Message -replace '[\r\n]+', ' ')"
+    exit 1
+}
+
 $script:passed = 0
 $script:failures = @()
 
@@ -60,7 +66,7 @@ function Set-Rules([object[]]$rules) {
         try {
             [IO.File]::WriteAllText("$file.essai", $json)
             icacls "$file.essai" /setowner "*S-1-5-32-544" | Out-Null
-            if (Test-Path $file) { [IO.File]::Replace("$file.essai", $file, $null) } else { [IO.File]::Move("$file.essai", $file) }
+            if (Test-Path $file) { [IO.File]::Replace("$file.essai", $file, [NullString]::Value) } else { [IO.File]::Move("$file.essai", $file) }
             return
         }
         catch { if ($try -ge 20) { throw }; Start-Sleep -Milliseconds 200 }   # le service etait en train de le lire
@@ -111,7 +117,7 @@ Copy-Item $game $disguised
 Write-Host "`n=== Installation"
 $code = Invoke-Script "$Package\installer\install.ps1" @("-Prebuilt", "$Package\build")
 Check "L'installation se termine sans erreur" 1 { $code -eq 0 }
-if ($code -ne 0) { exit 1 }   # la suite n'aurait pas de sens
+if ($code -ne 0) { Get-Service Tarkyz* | Out-Host; exit 1 }   # la suite n'aurait pas de sens
 Check "Les deux services tournent" 15 { (Test-Running TarkyzService) -and (Test-Running TarkyzWatchdog) }
 Check "Tarkyz est dans Parametres > Applications" 1 { (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Tarkyz").DisplayName -eq "Tarkyz" }
 Check "Tarkyz est lance au demarrage de session" 1 { Test-Path "$([Environment]::GetFolderPath('CommonStartup'))\Tarkyz.lnk" }

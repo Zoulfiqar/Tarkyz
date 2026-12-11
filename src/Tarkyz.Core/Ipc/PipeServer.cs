@@ -122,7 +122,7 @@ public class PipeServer
             await PipeFraming.WriteMessageAsync(server, response, timeout.Token);
             // Closing at once would throw away what the client has not read yet. The client closes
             // its side when it has its answer, which ends this read.
-            await server.ReadAsync(new byte[1], timeout.Token);
+            await server.CopyToAsync(System.IO.Stream.Null, timeout.Token);
         }
         catch
         {
