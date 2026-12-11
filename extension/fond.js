@@ -4,6 +4,9 @@
 // Le vrai blocage est fait par Windows : sans cette extension, les sites restent bloqués.
 // Rien n'est envoyé nulle part, pas même à Tarkyz.
 
+// Firefox charge adresses.js avant ce fichier (manifest.json) ; Chrome et Edge, ici.
+if (typeof importScripts === "function") importScripts("adresses.js");
+
 const HOST = "com.tarkyz.navigateur";
 const ABSENT = { link: "absent", sites: [] };
 
@@ -38,22 +41,11 @@ function connect() {
   });
 }
 
-/** Tarkyz bloque le site lui-même, et ses adresses en www. et m. : rien d'autre. */
-function findSite(address) {
-  let url;
-  try { url = new URL(address); } catch { return null; }
-  if (url.protocol !== "http:" && url.protocol !== "https:") return null;
-
-  const host = url.hostname.replace(/\.$/, "");
-  const bare = host.replace(/^(www|m)\./, "");
-  return state.sites.find((site) => site.domain === host || site.domain === bare) ?? null;
-}
-
 async function onNavigation(details) {
   if (details.frameId !== 0 || details.tabId < 0) return;
   if (details.documentLifecycle === "prerender") return; // pas encore à l'écran
   await ready;
-  if (!findSite(details.url)) return;
+  if (!findSite(state.sites, details.url)) return;
   try {
     await chrome.tabs.update(details.tabId, { url: chrome.runtime.getURL("bloque.html") + "#" + encodeURIComponent(details.url) });
   } catch {

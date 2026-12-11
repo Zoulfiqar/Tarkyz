@@ -9,7 +9,7 @@ namespace Tarkyz.Core.Blocking;
 /// <summary>A site blocked right now, as the browser extension's page explains it.</summary>
 public class BlockedSite
 {
-    /// <summary>« youtu.be ». Its www. and m. addresses are blocked as well.</summary>
+    /// <summary>« youtu.be ». All its subdomains are blocked as well.</summary>
     public string Domain { get; set; } = string.Empty;
 
     /// <summary>« YouTube », or the domain when it is not a well-known site.</summary>

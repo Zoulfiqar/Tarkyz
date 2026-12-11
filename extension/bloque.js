@@ -50,7 +50,7 @@ function render(state) {
 
   const host = address?.hostname.replace(/\.$/, "") ?? "";
   const bare = host.replace(/^(www|m)\./, "");
-  site = state.sites.find((s) => s.domain === host || s.domain === bare) ?? null;
+  site = findSiteByHost(state.sites, host);
   const name = site?.name ?? seen ?? (bare || "Ce site");
 
   if (site) {

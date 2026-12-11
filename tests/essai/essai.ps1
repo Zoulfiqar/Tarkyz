@@ -135,6 +135,7 @@ Stop-App
 Write-Host "`n=== Sites"
 Set-Rules @(New-Rule -Sites "reddit.com", "microsoft.com" -Session)
 Check "Un site est bloque" 15 { Test-Blocked "reddit.com" }
+Check "Ses sous-domaines aussi" 1 { (Test-Blocked "www.reddit.com") -and (Test-Blocked "old.reddit.com") -and (Test-Blocked "redd.it") }
 Check "Windows envoie le site bloque dans le vide" 15 { [Net.Dns]::GetHostAddresses("reddit.com") | Where-Object { [Net.IPAddress]::IsLoopback($_) } }
 Check "Microsoft ne peut pas etre bloque" 1 { (Get-HostsText) -notmatch "microsoft\.com" }
 [IO.File]::WriteAllText($hostsFile, "$hostsBefore`r`n")

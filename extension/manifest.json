@@ -6,7 +6,7 @@
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAs8QKKuj5E115R8zBUmssOhst6Ly1rIc0ACOkLMc0q/PL3O6H97q3NuoFrza4lppj3DYJHqUPGhVzM/pFzHsELdWWr+1PiiFWdXpzpnKnGQ7tOZWOL8GW9iuhX1lXy9qtAEJzg0YB3GYC23Z2C6sIX7sv7mBYiMDIiWJEzNlAqwu+dmlCTn8ISeMArAuD/Ol7/cjwzbQgACH7aIvl6+Cr0P3EQIxnb0RMhtmpkxOzzgdMk+3ZD65mlb9+jY/ux5pcXWh/HGNC3x5hU7BCd57GApeSyx5pUKQ1Ox88VDAlajIK8LkQWUodljr+fo/KWpENDde+nho6iIB0EPbt/RbZrQIDAQAB",
   "icons": { "16": "icones/16.png", "32": "icones/32.png", "48": "icones/48.png", "128": "icones/128.png" },
   "action": { "default_title": "Tarkyz", "default_popup": "etat.html" },
-  "background": { "service_worker": "fond.js", "scripts": ["fond.js"] },
+  "background": { "service_worker": "fond.js", "scripts": ["adresses.js", "fond.js"] },
   "permissions": ["alarms", "nativeMessaging", "storage", "webNavigation"],
   "minimum_chrome_version": "121",
   "browser_specific_settings": {
