@@ -20,6 +20,7 @@ public partial class WeekReport : UserControl
     public WeekReport()
     {
         InitializeComponent();
+        Lang.Translate(this);
         Loaded += (_, _) => Focus(); // so that Escape closes the panel
 
         var days = Enumerable.Range(0, 7).Select(i => DateTime.Today.AddDays(i - 6)).ToArray();

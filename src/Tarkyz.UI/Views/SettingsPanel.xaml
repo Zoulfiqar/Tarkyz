@@ -1,0 +1,44 @@
+<UserControl x:Class="Tarkyz.UI.Views.SettingsPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fx="clr-namespace:Tarkyz.UI.Controls"
+             PreviewKeyDown="OnPreviewKeyDown" FontFamily="{StaticResource SansFont}">
+    <fx:Glass Style="{StaticResource GlassPanel}" Background="{DynamicResource GlassTintStrong}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="28,24,28,12">
+                    <TextBlock Style="{StaticResource Text.Title}" fx:AsciiFx.DecodeText="> paramètres" />
+
+                    <!-- Profil -->
+                    <TextBlock Style="{StaticResource Text.Heading}" Text="◇ mon profil" Margin="0,28,0,0" />
+                    <TextBlock Style="{StaticResource Text.Small}" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Text="Ton prénom, tes objectifs, et les règles que Tarkyz te propose." />
+                    <Button HorizontalAlignment="Left" Content="&gt; modifier mon profil" Margin="0,10,0,0" Click="OnProfileClick" />
+
+                    <!-- Langue -->
+                    <TextBlock Style="{StaticResource Text.Heading}" Text="⇄ langue" Margin="0,28,0,0" />
+                    <TextBlock Style="{StaticResource Text.Small}" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Text="Tarkyz se ferme et se rouvre aussitôt dans l'autre langue." />
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button x:Name="FrenchButton" Content="français" Margin="0,0,8,0" Click="OnFrenchClick" />
+                        <Button x:Name="EnglishButton" Content="english" Click="OnEnglishClick" />
+                    </StackPanel>
+
+                    <!-- Mise à jour -->
+                    <TextBlock Style="{StaticResource Text.Heading}" Text="↑ mise à jour" Margin="0,28,0,0" />
+                    <TextBlock x:Name="VersionText" Style="{StaticResource Text.Small}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                    <Button x:Name="UpdateButton" HorizontalAlignment="Left" Margin="0,10,0,0" Click="OnUpdateClick" />
+                </StackPanel>
+            </ScrollViewer>
+
+            <Border Grid.Row="1" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="28,14">
+                <Button x:Name="CloseButton" Content="fermer" HorizontalAlignment="Right" Click="OnCloseClick" />
+            </Border>
+        </Grid>
+    </fx:Glass>
+</UserControl>

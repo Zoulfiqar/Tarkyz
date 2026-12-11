@@ -1,5 +1,10 @@
 # 📜 Journal des versions
 
+## Prochaine version
+
+- ⚙ Un onglet Paramètres regroupe ton profil, la langue et la mise à jour : la colonne de gauche respire
+- 🇬🇧 La traduction anglaise est complète : les titres, les boutons des règles et les textes des fenêtres restaient en français
+
 ## 0.5 · décembre 2026
 
 - 🔢 La page de blocage compte tes tentatives de la journée, site par site

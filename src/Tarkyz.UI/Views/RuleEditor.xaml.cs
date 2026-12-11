@@ -32,6 +32,7 @@ public partial class RuleEditor : UserControl
     public RuleEditor(BlockRule? existing)
     {
         InitializeComponent();
+        Lang.Translate(this);
 
         _isNew = existing == null;
         _rule = existing ?? new BlockRule { Name = string.Empty };

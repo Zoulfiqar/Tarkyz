@@ -35,6 +35,7 @@ public partial class SidebarPanel : UserControl
     public SidebarPanel()
     {
         InitializeComponent();
+        Lang.Translate(this);
         Pomodoro.Changed += ShowPomodoro;
         Profile.Changed += ShowScreenTime;
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };

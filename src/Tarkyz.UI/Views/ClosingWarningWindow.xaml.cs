@@ -26,6 +26,7 @@ public partial class ClosingWarningWindow : Window
     public ClosingWarningWindow()
     {
         InitializeComponent();
+        Lang.Translate(this);
         _timer.Tick += (_, _) => RefreshCountdown();
         IsVisibleChanged += (_, _) => _timer.IsEnabled = IsVisible;
         SizeChanged += (_, _) =>

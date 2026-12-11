@@ -43,6 +43,7 @@ public partial class Welcome : UserControl
     public Welcome(IEnumerable<string> existingRules)
     {
         InitializeComponent();
+        Lang.Translate(this);
         _existing = existingRules.ToHashSet(StringComparer.CurrentCultureIgnoreCase);
         SkipButton.Content = Lang.T(_first ? "passer" : "annuler");
         Loaded += (_, _) => ShowStep();

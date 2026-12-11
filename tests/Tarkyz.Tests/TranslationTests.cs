@@ -55,7 +55,7 @@ public class TranslationTests
         {
             var xaml = File.ReadAllText(file);
             xaml = Regex.Replace(xaml, "<!--.*?-->", string.Empty, RegexOptions.Singleline);
-            foreach (Match m in Regex.Matches(xaml, @"(?<![\w.:])(?:Text|Content|ToolTip|Title|AutomationProperties\.Name)=""([^""{][^""]*)"""))
+            foreach (Match m in Regex.Matches(xaml, @"(?<![\w.:])(?:Text|Content|ToolTip|Title|AutomationProperties\.Name|fx:AsciiFx\.DecodeText|fx:AsciiFx\.TypeText)=""([^""{][^""]*)"""))
             {
                 var text = WebUtility.HtmlDecode(m.Groups[1].Value);
                 if (Regex.IsMatch(text, @"\p{L}{2}"))

@@ -20,6 +20,7 @@ public partial class PomodoroOptions : UserControl
     public PomodoroOptions(IEnumerable<BlockRule> rules)
     {
         InitializeComponent();
+        Lang.Translate(this);
         _rules = rules.Where(r => r.Enabled).ToList();
 
         var s = Pomodoro.Settings;

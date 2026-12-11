@@ -27,6 +27,7 @@ public partial class EmergencyPanel : UserControl
     public EmergencyPanel(BlockRule rule)
     {
         InitializeComponent();
+        Lang.Translate(this);
         _rule = rule;
 
         AsciiFx.SetDecodeText(HeaderText, Lang.Pick($"> débloquer « {rule.Name} » ?", $"> unlock “{rule.Name}”?"));

@@ -15,6 +15,7 @@ public partial class UpdatePanel : UserControl
     public UpdatePanel()
     {
         InitializeComponent();
+        Lang.Translate(this);
         InstalledText.Text = Lang.Pick($"version {Release.Name(Updates.Installed)} installée", $"version {Release.Name(Updates.Installed)} installed");
         AutoBox.IsChecked = Updates.Auto;
         Loaded += async (_, _) =>

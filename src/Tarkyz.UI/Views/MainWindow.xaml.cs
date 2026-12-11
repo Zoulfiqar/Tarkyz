@@ -28,6 +28,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Lang.Translate(this);
         RulesList.ItemsSource = _rules;
         UpdateThemeLabel();
         UpdateSceneLabel();
@@ -365,7 +366,27 @@ public partial class MainWindow : Window
 
     // ---------- update ----------
 
-    private void OnUpdateClick(object sender, RoutedEventArgs e)
+    // ---------- settings: profile, language, updates ----------
+
+    private void OnSettingsClick(object sender, RoutedEventArgs e)
+    {
+        if (EditorHost.Content != null) return;
+        var panel = new SettingsPanel();
+        panel.Finished += HidePanel;
+        panel.ProfileRequested += () =>
+        {
+            HidePanel();
+            OpenWelcome();
+        };
+        panel.UpdateRequested += () =>
+        {
+            HidePanel();
+            OpenUpdate();
+        };
+        ShowPanel(panel);
+    }
+
+    private void OpenUpdate()
     {
         if (EditorHost.Content != null) return;
         var panel = new UpdatePanel();
@@ -373,18 +394,17 @@ public partial class MainWindow : Window
         ShowPanel(panel);
     }
 
+    /// <summary>A new version lights up the settings button, in sun.</summary>
     private void ShowUpdate()
     {
         var version = Updates.Available;
-        UpdateButton.Content = version == null
-            ? Lang.T("↑ mise à jour")
-            : Lang.Pick($"↑ version {Tarkyz.Core.Updates.Release.Name(version)} disponible", $"↑ version {Tarkyz.Core.Updates.Release.Name(version)} available");
-        UpdateButton.SetResourceReference(ForegroundProperty, version == null ? "OnForestMuted" : "Sun");
+        SettingsButton.Content = version == null
+            ? Lang.T("⚙ paramètres")
+            : Lang.T("⚙ paramètres") + " · ↑ " + Tarkyz.Core.Updates.Release.Name(version);
+        SettingsButton.SetResourceReference(ForegroundProperty, version == null ? "OnForestMuted" : "Sun");
     }
 
     // ---------- profile ----------
-
-    private void OnProfileClick(object sender, RoutedEventArgs e) => OpenWelcome();
 
     private void OpenWelcome()
     {
@@ -533,8 +553,6 @@ public partial class MainWindow : Window
         };
         timer.Start();
     }
-
-    private void OnLanguageClick(object sender, RoutedEventArgs e) => ((App)Application.Current).SwitchLanguage();
 
     private void UpdateThemeLabel()
     {

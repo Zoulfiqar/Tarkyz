@@ -60,17 +60,51 @@ public static partial class Lang
         }
     }
 
-    /// <summary>The texts written in the windows' XAML are translated as each element appears.</summary>
+    /// <summary>The texts of the switches, which their template changes on its own.</summary>
     public static void TranslateWindows()
     {
         Application.Current.Resources["SwitchOff"] = T("[ non ]");
         Application.Current.Resources["SwitchOn"] = T("[ oui ]");
-        if (!English) return;
-        EventManager.RegisterClassHandler(typeof(FrameworkElement), FrameworkElement.LoadedEvent,
-            new RoutedEventHandler((sender, _) => Translate((FrameworkElement)sender)));
     }
 
-    private static void Translate(FrameworkElement element)
+    /// <summary>
+    /// Translates the texts written in a window's XAML: every view calls it right after InitializeComponent.
+    /// (WPF only tells an element it appears when that element listens, so a global hook misses most of them.)
+    /// </summary>
+    public static void Translate(DependencyObject root)
+    {
+        if (English) Walk(root, new HashSet<DependencyObject>());
+    }
+
+    /// <summary>For the inside of a DataTemplate, created later, each time an item appears:
+    /// Lang.Translated="True" on the template's first element.</summary>
+    public static readonly DependencyProperty TranslatedProperty = DependencyProperty.RegisterAttached(
+        "Translated", typeof(bool), typeof(Lang), new PropertyMetadata(false, OnTranslatedChanged));
+
+    public static bool GetTranslated(DependencyObject d) => (bool)d.GetValue(TranslatedProperty);
+    public static void SetTranslated(DependencyObject d, bool value) => d.SetValue(TranslatedProperty, value);
+
+    private static void OnTranslatedChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is not FrameworkElement element || e.NewValue is not true || !English) return;
+        Translate(element);
+        element.Loaded += (_, _) => Translate(element);
+    }
+
+    private static void Walk(DependencyObject node, HashSet<DependencyObject> seen)
+    {
+        if (!seen.Add(node)) return;
+        if (node is FrameworkElement element) TranslateOne(element);
+        foreach (var child in LogicalTreeHelper.GetChildren(node))
+            if (child is DependencyObject d) Walk(d, seen);
+        if (node is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D)
+        {
+            var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(node);
+            for (var i = 0; i < count; i++) Walk(System.Windows.Media.VisualTreeHelper.GetChild(node, i), seen);
+        }
+    }
+
+    private static void TranslateOne(FrameworkElement element)
     {
         switch (element)
         {
@@ -80,6 +114,9 @@ public static partial class Lang
         if (element.ToolTip is string) Translate(element, FrameworkElement.ToolTipProperty);
         if (element is Window window && window.Title.Length > 0) Translate(window, Window.TitleProperty);
         Translate(element, AutomationProperties.NameProperty);
+        // Titles that "decode" or type themselves: the effect starts again, in English.
+        Translate(element, Controls.AsciiFx.DecodeTextProperty);
+        Translate(element, Controls.AsciiFx.TypeTextProperty);
     }
 
     /// <summary>Only text written as it is: never a name, a number or anything else that comes from data,
