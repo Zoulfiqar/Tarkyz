@@ -57,7 +57,6 @@ try {
     $me = New-Object Security.Principal.WindowsPrincipal ([Security.Principal.WindowsIdentity]::GetCurrent())
     if (-not $me.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw "Il faut les droits administrateur." }
     if ($PSScriptRoot -ne $installDir) { throw "Ce script se lance depuis Tarkyz, une fois installe." }
-    if ($publicKeys.Count -eq 0) { throw "Aucune cle de publication dans ce script : la mise a jour automatique est impossible." }
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
     # "latest" renvoie vers la page de la derniere version : son nom est la fin de l'adresse.
@@ -76,6 +75,7 @@ try {
         Write-Host "Tarkyz $installed est deja la derniere version." -ForegroundColor Green
     }
     else {
+        if ($publicKeys.Count -eq 0) { throw "Aucune cle de publication dans ce script : la mise a jour automatique est impossible." }
         Write-Host "Telechargement de Tarkyz $latest (environ 150 Mo)..." -ForegroundColor Cyan
         Remove-Folder $stage
         New-Item -ItemType Directory $stage | Out-Null
