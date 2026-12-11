@@ -35,12 +35,14 @@ public class HostsFileBlocker
     /// </summary>
     public void ApplyBlockedDomains(IEnumerable<string> domains)
     {
-        var distinctDomains = domains
+        var blockedDomains = domains
             .Select(DomainName.Clean) // checked here too, as it is written in a system file
             .OfType<string>()
             .SelectMany(SiteCatalog.Expand)
+            .Where(d => !DomainName.IsProtected(d));
+
+        var hostNames = SiteCatalog.HostNames(blockedDomains)
             .Where(d => !DomainName.IsProtected(d))
-            .Distinct()
             .ToList();
 
         var existingLines = File.Exists(_hostsPath)
@@ -49,7 +51,7 @@ public class HostsFileBlocker
 
         var withoutManagedBlock = RemoveManagedBlock(existingLines);
 
-        var newBlock = BuildManagedBlock(distinctDomains);
+        var newBlock = BuildManagedBlock(hostNames);
 
         var combined = withoutManagedBlock.Concat(newBlock).ToList();
 
@@ -105,20 +107,16 @@ public class HostsFileBlocker
         return result;
     }
 
-    private static List<string> BuildManagedBlock(List<string> domains)
+    private static List<string> BuildManagedBlock(List<string> hostNames)
     {
-        if (domains.Count == 0) return new List<string>();
+        if (hostNames.Count == 0) return new List<string>();
 
         var block = new List<string> { string.Empty, BeginMarker };
 
-        foreach (var domain in domains)
+        foreach (var name in hostNames)
         {
-            block.Add($"127.0.0.1\t{domain}");
-            block.Add($"127.0.0.1\twww.{domain}");
-            block.Add($"127.0.0.1\tm.{domain}");
-            block.Add($"::1\t{domain}");
-            block.Add($"::1\twww.{domain}");
-            block.Add($"::1\tm.{domain}");
+            block.Add($"127.0.0.1\t{name}");
+            block.Add($"::1\t{name}");
         }
 
         block.Add(EndMarker);

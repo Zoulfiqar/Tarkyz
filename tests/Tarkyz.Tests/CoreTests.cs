@@ -51,6 +51,57 @@ public class DomainNameTests
     }
 }
 
+public class SiteCatalogTests
+{
+    [Fact]
+    public void EachSiteGetsItsCommonSubdomains()
+    {
+        var names = SiteCatalog.HostNames(new[] { "exemple.fr" }).ToList();
+        Assert.Equal("exemple.fr", names[0]);
+        foreach (var sub in SiteCatalog.CommonSubdomains) Assert.Contains($"{sub}.exemple.fr", names);
+    }
+
+    [Fact]
+    public void ASubdomainOfAnotherBlockedSiteGetsNoneOfItsOwn()
+    {
+        var names = SiteCatalog.HostNames(new[] { "youtube.com", "music.youtube.com" }).ToList();
+        Assert.Contains("music.youtube.com", names);
+        Assert.DoesNotContain("www.music.youtube.com", names);
+        Assert.Equal(names.Count, names.Distinct().Count());
+    }
+
+    [Fact]
+    public void ABlockedSubdomainAloneStillGetsItsOwn()
+    {
+        // Seul « old.reddit.com » est bloqué : « www.old.reddit.com » aussi, mais pas « reddit.com ».
+        var names = SiteCatalog.HostNames(new[] { "old.reddit.com" }).ToList();
+        Assert.Contains("www.old.reddit.com", names);
+        Assert.DoesNotContain("reddit.com", names);
+    }
+
+    [Theory]
+    [InlineData("old.reddit.com", "reddit.com", true)]
+    [InlineData("a.b.reddit.com", "reddit.com", true)]
+    [InlineData("reddit.com", "reddit.com", false)]
+    [InlineData("notreddit.com", "reddit.com", false)]
+    public void Under(string host, string domain, bool expected) => Assert.Equal(expected, SiteCatalog.IsUnder(host, domain));
+
+    [Theory]
+    [InlineData("music.youtube.com", "YouTube")]
+    [InlineData("old.reddit.com", "Reddit")]
+    [InlineData("i.redd.it", "Reddit")]
+    [InlineData("exemple.fr", "exemple.fr")]
+    public void SubdomainsKeepTheSitesName(string domain, string name) => Assert.Equal(name, SiteCatalog.NameOf(domain));
+
+    [Fact]
+    public void EveryAddressOfAPopularSiteCanBeBlocked()
+    {
+        foreach (var site in SiteCatalog.Popular)
+        foreach (var domain in SiteCatalog.Expand(site.Domain))
+            Assert.Equal(domain, DomainName.Clean(domain));
+    }
+}
+
 public class RuleGuardTests
 {
     [Theory]
@@ -140,6 +191,36 @@ public class HostsFileTests : InFolder
 
         blocker.ApplyBlockedDomains(Array.Empty<string>());
         Assert.Equal(original, File.ReadAllBytes(HostsPath));
+    }
+
+    [Fact]
+    public void CommonSubdomainsAreBlockedToo()
+    {
+        File.WriteAllText(HostsPath, "# vide\r\n");
+        new HostsFileBlocker(HostsPath).ApplyBlockedDomains(new[] { "reddit.com", "exemple.fr" });
+        var lines = File.ReadAllLines(HostsPath);
+
+        foreach (var host in new[]
+        {
+            "reddit.com", "www.reddit.com", "old.reddit.com", "new.reddit.com", "m.reddit.com", "np.reddit.com",
+            "redd.it", "i.redd.it", "exemple.fr", "www.exemple.fr", "m.exemple.fr", "mobile.exemple.fr", "web.exemple.fr"
+        })
+        {
+            Assert.Contains($"127.0.0.1\t{host}", lines);
+            Assert.Contains($"::1\t{host}", lines);
+        }
+        Assert.Equal(lines.Length, lines.Distinct().Count());
+    }
+
+    [Fact]
+    public void YouTubeMusicIsBlockedWithYouTube()
+    {
+        File.WriteAllText(HostsPath, "# vide\r\n");
+        new HostsFileBlocker(HostsPath).ApplyBlockedDomains(new[] { "youtube.com" });
+        var lines = File.ReadAllLines(HostsPath);
+        Assert.Contains("127.0.0.1\tmusic.youtube.com", lines);
+        Assert.Contains("127.0.0.1\twww.youtube.com", lines);
+        Assert.Contains("127.0.0.1\tm.youtu.be", lines);
     }
 
     [Fact]

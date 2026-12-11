@@ -3,6 +3,7 @@
 ## 0.4 · à venir
 
 - 🌿 Extension pour Edge, Chrome et Firefox : une page Tarkyz à la place du message d'erreur, quand un site est bloqué. Elle s'installe avec Tarkyz, à ajouter à ton navigateur depuis `C:\Program Files\Tarkyz\Extension`
+- 🕸️ Bloquer un site bloque aussi ses sous-domaines : music.youtube.com, old.reddit.com, web.whatsapp.com… Windows en bloque les plus courants, l'extension tous les autres
 
 ## 0.3 · décembre 2026
 

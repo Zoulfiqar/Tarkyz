@@ -26,6 +26,9 @@ jobs:
       - name: Tester
         run: dotnet test tests/Tarkyz.Tests -c Release -nologo
 
+      - name: Tester l'extension
+        run: node --test tests/extension/adresses.test.js
+
       - name: Compiler
         shell: pwsh
         run: |
