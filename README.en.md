@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banniere.svg" alt="Tarkyz, calm under lock and key" width="100%">
+  <img src="docs/banniere.webp" alt="Tarkyz, calm under lock and key" width="100%">
 </p>
 
 <p align="center">
@@ -27,7 +27,7 @@ Tarkyz is a free, open source app and website blocker for Windows 10 and 11. Its
 | 📊 **Weekly report** | Screen time day by day, focus sessions, and your streak. Stored on your PC only. |
 | ⬆️ **One-click updates** | Checked only when you ask, or once a day if you turn it on. Downloads are verified before they are installed. |
 | 🔒 **Strict mode** | An active rule cannot be removed on impulse. For real emergencies, there is a way out, after a 15-minute wait. |
-| 🎨 **Four living scenes** | Grass, water, clouds and stars, drawn live with nothing but text characters. |
+| 🎨 **Four living scenes** | Grass, water, clouds and stars, drawn live with nothing but text characters. Or let them follow the time of day. |
 
 ## 🌿 A page instead of an error
 

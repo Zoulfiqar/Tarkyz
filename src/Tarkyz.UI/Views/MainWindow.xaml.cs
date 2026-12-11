@@ -41,6 +41,7 @@ public partial class MainWindow : Window
         GlassBackdrop.Attach(Scene);
         PreviewMouseMove += (_, e) => Meadow.Nudge(e.GetPosition(Meadow));
         ThemeManager.ThemeChanged += UpdateMeadow;
+        ThemeManager.ThemeChanged += UpdateThemeLabel; // the scene can change on its own, with the hour
         UpdateMeadow();
         _ = AppCatalog.ScanAsync(); // warm up the app suggestions
 
@@ -459,14 +460,18 @@ public partial class MainWindow : Window
 
     private void OnNextSceneClick(object sender, RoutedEventArgs e)
     {
-        ThemeManager.SetScene((SceneKind)(((int)ThemeManager.Scene + 1) % Enum.GetValues<SceneKind>().Length));
+        // prairie → eau → nuages → étoiles → selon l'heure → prairie
+        var count = Enum.GetValues<SceneKind>().Length;
+        ThemeManager.SetScene(ThemeManager.SceneFollowsClock ? SceneKind.Grass
+            : (int)ThemeManager.Scene == count - 1 ? null
+            : (SceneKind)((int)ThemeManager.Scene + 1));
         UpdateSceneLabel();
         UpdateThemeLabel();
     }
 
     private void UpdateSceneLabel()
     {
-        SceneButton.Content = ThemeManager.Scene switch
+        SceneButton.Content = ThemeManager.SceneFollowsClock ? "◷ décor : selon l'heure" : ThemeManager.Scene switch
         {
             SceneKind.Water => "≈ décor : eau",
             SceneKind.Clouds => "░ décor : nuages",

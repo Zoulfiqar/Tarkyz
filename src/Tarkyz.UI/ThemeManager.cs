@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Windows;
+using System.Windows.Threading;
 using Microsoft.Win32;
 using Tarkyz.UI.Controls;
 
@@ -23,8 +24,24 @@ public static class ThemeManager
     private static readonly string ScenePath = Path.Combine(
         Path.GetDirectoryName(PreferencePath)!, "ui-scene.txt");
 
+    /// <summary>Written instead of a scene: the scene follows the time of day.</summary>
+    private const string FollowClock = "Auto";
+
     /// <summary>The background landscape; it also sets the accent colours.</summary>
     public static SceneKind Scene { get; private set; } = ReadScene();
+
+    /// <summary>Clouds in the morning, the meadow by day, water in the evening, stars at night.</summary>
+    public static bool SceneFollowsClock { get; private set; } = ReadSceneText() == FollowClock;
+
+    private static DispatcherTimer? _clock;
+
+    public static SceneKind SceneAt(DateTime time) => time.Hour switch
+    {
+        >= 6 and < 11 => SceneKind.Clouds,
+        >= 11 and < 17 => SceneKind.Grass,
+        >= 17 and < 21 => SceneKind.Water,
+        _ => SceneKind.Stars
+    };
 
     /// <summary>What the theme button shows: « clairière », « lagon », « nuit étoilée »…</summary>
     public static string DisplayName => ScenePalette.NameOf(Scene, IsDark);
@@ -38,14 +55,31 @@ public static class ThemeManager
     public static void ApplySavedOrSystemTheme()
     {
         Apply(ReadPreference() ?? (WindowsPrefersDark() ? Dark : Light), save: false);
+        _clock ??= StartClock();
+    }
+
+    /// <summary>Checked every minute, so the scene changes on the hour without a restart.</summary>
+    private static DispatcherTimer StartClock()
+    {
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
+        timer.Tick += (_, _) =>
+        {
+            if (!SceneFollowsClock || SceneAt(DateTime.Now) == Scene) return;
+            Scene = SceneAt(DateTime.Now);
+            Apply(Current, save: false);
+        };
+        timer.Start();
+        return timer;
     }
 
     public static void Toggle() => Apply(IsDark ? Light : Dark, save: true);
 
-    public static void SetScene(SceneKind scene)
+    /// <summary>Null: the scene follows the time of day.</summary>
+    public static void SetScene(SceneKind? scene)
     {
-        Scene = scene;
-        Save(ScenePath, scene.ToString());
+        SceneFollowsClock = scene == null;
+        Scene = scene ?? SceneAt(DateTime.Now);
+        Save(ScenePath, scene?.ToString() ?? FollowClock);
         Apply(Current, save: false);
     }
 
@@ -81,19 +115,25 @@ public static class ThemeManager
         }
     }
 
+    /// <summary>The scene to show now, the time of day included.</summary>
     internal static SceneKind ReadScene()
+    {
+        var text = ReadSceneText();
+        if (text == FollowClock) return SceneAt(DateTime.Now);
+        return Enum.TryParse<SceneKind>(text, out var scene) && Enum.IsDefined(scene) && !int.TryParse(text, out _)
+            ? scene
+            : SceneKind.Grass;
+    }
+
+    private static string? ReadSceneText()
     {
         try
         {
-            return File.Exists(ScenePath)
-                   && Enum.TryParse<SceneKind>(File.ReadAllText(ScenePath).Trim(), out var scene)
-                   && Enum.IsDefined(scene)
-                ? scene
-                : SceneKind.Grass;
+            return File.Exists(ScenePath) ? File.ReadAllText(ScenePath).Trim() : null;
         }
         catch
         {
-            return SceneKind.Grass;
+            return null;
         }
     }
 

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banniere.svg" alt="Tarkyz, le calme verrouillé" width="100%">
+  <img src="docs/banniere.webp" alt="Tarkyz, le calme verrouillé" width="100%">
 </p>
 
 <p align="center">
@@ -37,7 +37,7 @@
 
 ## 🎨 Quatre décors, vivants
 
-Pas de photo ni de vidéo : tout est dessiné en direct avec des lettres et des signes. Passe la souris, le décor réagit. Les couleurs de l'appli suivent, en clair comme en sombre.
+Pas de photo ni de vidéo : tout est dessiné en direct avec des lettres et des signes. Passe la souris, le décor réagit. Les couleurs de l'appli suivent, en clair comme en sombre. Et si tu choisis « selon l'heure », le décor change avec la journée : nuages le matin, prairie l'après-midi, eau le soir, étoiles la nuit.
 
 <p align="center">
   <img src="docs/decors.svg" alt="Les quatre décors : prairie, eau, nuages, étoiles" width="100%">
@@ -175,7 +175,6 @@ powershell -ExecutionPolicy Bypass -File .\installer\install.ps1
 
 - [ ] Écran de respiration à la place d'une fermeture sèche
 - [ ] Jardin qui grandit à chaque focus
-- [ ] Décor qui suit l'heure de la journée
 - [ ] Application signée
 
 Ce qui a déjà fleuri est dans le [journal des versions](CHANGELOG.md), et toutes les graines sont les bienvenues : [voici comment participer](CONTRIBUTING.md).
