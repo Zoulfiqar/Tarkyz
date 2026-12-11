@@ -23,7 +23,7 @@ Tarkyz repose sur un principe : **l'interface n'a aucun pouvoir, et le service n
 | 🌊 **On noie le service sous les requêtes** | Connexions, taille et durée des échanges : tout est plafonné. |
 | ⏰ **On ruse pour échapper au mode strict** | Horloge protégée, applis renommées démasquées, règles verrouillées avant l'heure. |
 | ⚡ **Le courant saute en pleine écriture** | Écriture atomique, et la dernière version valide reprend le relais. |
-| ⬆️ **On piège une mise à jour** | Téléchargée en HTTPS depuis ce dépôt uniquement, dans un dossier réservé aux administrateurs, et comparée à son empreinte SHA-256 avant d'être installée. |
+| ⬆️ **On piège une mise à jour** | Téléchargée en HTTPS depuis ce dépôt uniquement, dans un dossier réservé aux administrateurs. Chaque version est signée hors de GitHub, avec une clé que seul l'auteur détient : sans signature valide, rien n'est installé, même si quelqu'un modifie la version sur GitHub. |
 | 📦 **Une dépendance a une faille** | Audit à chaque compilation : si c'est grave, rien ne sort. Chaque version est publiée avec son empreinte SHA-256. |
 
 ## 🤫 Ta vie privée

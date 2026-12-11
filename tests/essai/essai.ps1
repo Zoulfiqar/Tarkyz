@@ -248,8 +248,24 @@ Write-Host "`n=== Mise a jour et desinstallation"
 $here = (Get-Item $app).VersionInfo.ProductVersion
 $code = Invoke-Script "$installDir\mise-a-jour.ps1" @()
 Check "Chercher une mise a jour fonctionne" 1 { $code -eq 0 -and (Get-Item $app).VersionInfo.ProductVersion -eq $here }
+# La derniere version publiee n'est installee que si elle porte une signature.
+$signed = $true
+try {
+    $request = [Net.WebRequest]::Create("https://github.com/Zoulfiqar/Tarkyz/releases/latest/download/Tarkyz-installation.zip.sig")
+    $request.Method = "HEAD"
+    $request.UserAgent = "Tarkyz"
+    $request.GetResponse().Close()
+}
+catch [Net.WebException] {
+    if ($_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 404) { $signed = $false } else { throw }
+}
 $code = Invoke-Script "$installDir\mise-a-jour.ps1" @("-Force")
-Check "La derniere version publiee se telecharge et s'installe" 15 { $code -eq 0 -and (Get-Item $app).VersionInfo.ProductVersion -ne $here -and (Test-Running TarkyzService) }
+if ($signed) {
+    Check "La derniere version publiee se telecharge et s'installe" 15 { $code -eq 0 -and (Get-Item $app).VersionInfo.ProductVersion -ne $here -and (Test-Running TarkyzService) }
+}
+else {
+    Check "Une version sans signature est refusee" 1 { $code -ne 0 -and (Get-Item $app).VersionInfo.ProductVersion -eq $here -and (Test-Running TarkyzService) }
+}
 Check "Le telechargement est nettoye" 1 { -not (Test-Path "$installDir\telechargement") }
 [IO.File]::WriteAllText("$installDir\App\vieux.txt", "reste d'une ancienne version")
 $code = Invoke-Script "$Package\installer\install.ps1" @("-Prebuilt", "$Package\build")

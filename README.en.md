@@ -50,7 +50,7 @@ The app runs without privileges: it only *asks*. A Windows service *decides*, af
 | `Tarkyz.Watchdog` | The service that keeps it running |
 | `Tarkyz.UI` | The app (WPF) |
 
-Every push is built on GitHub, unit-tested, then installed, tried out and uninstalled on a clean Windows machine. Releases come straight out of [that workflow](.github/workflows/build.yml), and ship with their SHA-256.
+Every push is built on GitHub, unit-tested, then installed, tried out and uninstalled on a clean Windows machine. Releases come straight out of [that workflow](.github/workflows/build.yml), and ship with their SHA-256. Each release is then signed offline with a key that never touches GitHub, and the in-app updater installs nothing without that signature.
 
 ## ✍️ Code signing policy
 

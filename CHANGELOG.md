@@ -1,5 +1,9 @@
 # 📜 Journal des versions
 
+## Prochaine version
+
+- 🔏 Les mises à jour sont signées : la mise à jour en un clic refuse tout fichier sans la signature de l'auteur
+
 ## 0.3 · décembre 2026
 
 - ⬆️ Mise à jour en un clic, depuis la colonne de gauche
