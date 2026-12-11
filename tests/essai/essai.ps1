@@ -76,6 +76,18 @@ function Set-Rules([object[]]$rules) {
 function Get-HostsText { [IO.File]::ReadAllText($hostsFile) }
 function Test-Blocked([string]$site) { (Get-HostsText) -match "(?m)^127\.0\.0\.1\t$([regex]::Escape($site))\r?$" }
 function Test-Running([string]$service) { (Get-Service $service).Status -eq "Running" }
+function Get-ServicePid([string]$service) { (Get-CimInstance Win32_Service -Filter "Name='$service'").ProcessId }
+function Test-Restarted([string]$service, [int]$before) {
+    $now = Get-ServicePid $service
+    (Test-Running $service) -and $now -ne 0 -and $now -ne $before
+}
+# Demande l'arret sans l'attendre, et rend le processus d'avant. Stop-Service attend de voir le service
+# arrete : si le gardien le relance entre deux coups d'oeil, il croit l'arret rate et dit "stop failed".
+function Request-Stop([string]$service) {
+    $before = Get-ServicePid $service
+    (Get-Service $service).Stop()
+    $before
+}
 
 function Invoke-Script([string]$path, [string[]]$arguments, [string[]]$answers) {
     $powershell = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
@@ -178,16 +190,16 @@ if ($hasScreen) {
 }
 
 Write-Host "`n=== Triches"
-Stop-Service TarkyzService -Force
-Check "Le service arrete est relance" 30 { Test-Running TarkyzService }
-Stop-Process -Name TarkyzService -Force
-Start-Sleep -Seconds 1
-Check "Le service tue est relance" 30 { Test-Running TarkyzService }
+$before = Request-Stop TarkyzService
+Check "Le service arrete est relance" 30 { Test-Restarted TarkyzService $before }
+$before = Get-ServicePid TarkyzService
+Stop-Process -Id $before -Force
+Check "Le service tue est relance" 30 { Test-Restarted TarkyzService $before }
 
 Set-Rules @(New-Rule -Sites "reddit.com" -Session -Strict)
 Check "Une regle stricte bloque" 15 { Test-Blocked "reddit.com" }
-Stop-Service TarkyzWatchdog -Force
-Check "Le gardien arrete est relance pendant un blocage strict" 40 { Test-Running TarkyzWatchdog }
+$before = Request-Stop TarkyzWatchdog
+Check "Le gardien arrete est relance pendant un blocage strict" 40 { Test-Restarted TarkyzWatchdog $before }
 
 Stop-Service w32time -Force -ErrorAction SilentlyContinue
 $real = [DateTime]::UtcNow
