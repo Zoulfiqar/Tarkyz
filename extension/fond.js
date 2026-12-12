@@ -21,10 +21,13 @@ const ready = chrome.storage.session.get("state").then((saved) => {
   state ??= saved.state ?? ABSENT;
 });
 
+/** Ce qui est bloqué, en bref : quand ça change, les onglets déjà ouverts sont revus. */
+const blockedKey = (s) => JSON.stringify([(s?.sites ?? []).map((site) => site.domain), s?.exam?.allowed ?? null]);
+
 function setState(next) {
-  const examStarts = next.exam && !state?.exam;
+  const changed = blockedKey(next) !== blockedKey(state);
   state = next;
-  if (examStarts) void closeOpenPages();
+  if (changed && (next.sites?.length || next.exam)) void closeOpenPages();
   return chrome.storage.session.set({ state });
 }
 
@@ -33,7 +36,7 @@ const blocks = (address) => findSite(state.sites, address) ?? (examBlocks(state.
 
 const blockedPage = (address) => chrome.runtime.getURL("bloque.html") + "#" + encodeURIComponent(address);
 
-/** Au début d'un examen, les onglets déjà ouverts sur d'autres sites passent sur la page Tarkyz. */
+/** Quand un blocage commence, les onglets déjà ouverts sur ses sites passent sur la page Tarkyz. */
 async function closeOpenPages() {
   try {
     for (const tab of await chrome.tabs.query({})) {
@@ -44,10 +47,30 @@ async function closeOpenPages() {
   }
 }
 
+/**
+ * Dit à Tarkyz si cette extension tourne aussi en navigation privée. Sans elle, une fenêtre privée
+ * échapperait à la liste blanche : pendant une liste blanche, Tarkyz ferme alors ce navigateur.
+ */
+async function reportPrivateBrowsing(opened) {
+  let allowed = true; // le navigateur ne sait pas le dire : on ne le punit pas
+  try {
+    if (chrome.extension?.isAllowedIncognitoAccess) allowed = await chrome.extension.isAllowedIncognitoAccess();
+  } catch {
+    // idem
+  }
+  try {
+    opened.postMessage({ incognito: allowed === true });
+  } catch {
+    // Déjà déconnecté.
+  }
+  await chrome.storage.session.set({ incognito: allowed === true });
+}
+
 function connect() {
   if (port) return;
   const opened = chrome.runtime.connectNative(HOST);
   port = opened;
+  void reportPrivateBrowsing(opened);
   opened.onMessage.addListener((message) => {
     chrome.alarms.clear("connect");
     setState({ ...message, link: message.service ? "ok" : "service" });
@@ -137,6 +160,8 @@ async function countTime() {
 setInterval(countTime, TICK);
 chrome.webNavigation.onBeforeNavigate.addListener(onNavigation);
 chrome.webNavigation.onErrorOccurred.addListener(onNavigation);
+// YouTube, Instagram… changent de page sans la recharger : on les voit quand même.
+chrome.webNavigation.onHistoryStateUpdated.addListener(onNavigation);
 chrome.tabs.onRemoved.addListener((tabId) => lastAttempt.delete(tabId));
 chrome.alarms.onAlarm.addListener(connect);
 chrome.runtime.onStartup.addListener(connect);

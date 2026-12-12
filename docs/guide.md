@@ -12,7 +12,7 @@ Tout ce que le README ne dit pas, rangé ici pour qui veut aller au fond des cho
 
 **Suivre ton rythme.** Chaque règle a ses jours et ses heures : le soir, le matin, la semaine. Une plage comme 22:00 à 06:00 passe minuit, et le bouton « toujours » la garde active jour et nuit.
 
-**La liste blanche.** L'inverse du blocage : tout est fermé sauf les sites que tu choisis, comme Moodle ou Wikipédia. Pratique pour un examen, ou pour toujours. Elle a besoin de l'extension, et les navigateurs qui ne l'ont pas se ferment pendant ce temps.
+**La liste blanche.** L'inverse du blocage : tout est fermé sauf les sites que tu choisis, comme Moodle ou Wikipédia. Pratique pour un examen, ou pour toujours. Elle a besoin de l'extension, et les navigateurs qui ne l'ont pas se ferment pendant ce temps. Pour garder la navigation privée, coche « Autoriser en navigation privée » dans les réglages de l'extension : sinon, le navigateur se ferme lui aussi, pour qu'une fenêtre privée n'y échappe pas.
 
 **Le Pomodoro.** Quatre rythmes, ou le tien. Les distractions se coupent pendant le focus et reviennent à la pause. Le bouton plein écran ne laisse que le minuteur, en grand, sur ton décor.
 

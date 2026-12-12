@@ -51,7 +51,7 @@ public partial class FocusWindow : Window
         if (!idle)
         {
             WhatText.Text = Pomodoro.PhaseName(Pomodoro.Phase) + (Pomodoro.Running ? string.Empty : Lang.T(" · en attente"));
-            TimeText.Text = Pomodoro.Remaining.ToString(@"mm\:ss");
+            TimeText.Text = Clock(Pomodoro.Remaining);
             BarText.Text = AsciiFx.ProgressBar(Pomodoro.Progress, 30);
             NoteText.Text = Pomodoro.Phase == PomodoroPhase.Focus
                 ? Lang.T("Une seule chose à la fois. Tu t'en sors très bien.")
@@ -61,9 +61,7 @@ public partial class FocusWindow : Window
         {
             WhatText.Text = "■ " + block.Name;
             var left = block.End is { } end ? end - DateTime.Now : (TimeSpan?)null;
-            TimeText.Text = left is { } l
-                ? (l.TotalHours >= 1 ? $"{(int)l.TotalHours}:{l:mm\\:ss}" : l.ToString(@"mm\:ss"))
-                : "∞";
+            TimeText.Text = left is { } l ? Clock(l) : "∞";
             BarText.Text = string.Empty;
             NoteText.Text = Lang.T("Une seule chose à la fois. Tu t'en sors très bien.");
         }
@@ -82,6 +80,13 @@ public partial class FocusWindow : Window
         var still = Environment.TickCount64 - _lastMove > 3000;
         Controls.Visibility = still ? Visibility.Hidden : Visibility.Visible;
         Cursor = still ? Cursors.None : null;
+    }
+
+    /// <summary>« 25:00 », or « 1:30:00 » past an hour.</summary>
+    private static string Clock(TimeSpan left)
+    {
+        if (left < TimeSpan.Zero) left = TimeSpan.Zero;
+        return left.TotalHours >= 1 ? $"{(int)left.TotalHours}:{left:mm\\:ss}" : left.ToString(@"mm\:ss");
     }
 
     private void OnPlayClick(object sender, RoutedEventArgs e)

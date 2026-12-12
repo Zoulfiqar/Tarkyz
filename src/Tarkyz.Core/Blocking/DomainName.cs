@@ -27,7 +27,20 @@ public static class DomainName
 
     /// <summary>« https://www.YouTube.com/watch » → « youtube.com ». Null when it is not a usable
     /// address: this text ends up in a system file, so anything doubtful is refused.</summary>
-    public static string? Clean(string? raw)
+    public static string? Clean(string? raw) =>
+        Strip(raw) is { } value && Valid.IsMatch(value) && !IsProtected(value) ? value : null;
+
+    private static readonly Regex IPv4 = new(@"\A(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\z",
+        RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// For an allowlist, which never reaches the hosts file: Microsoft sites (Teams, Forms, sign-in)
+    /// may be allowed, and so may localhost and an intranet IPv4 address.
+    /// </summary>
+    public static string? CleanAllowed(string? raw) =>
+        Strip(raw) is { } value && (Valid.IsMatch(value) || value == "localhost" || IPv4.IsMatch(value)) ? value : null;
+
+    private static string? Strip(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw) || raw.Length > 2000) return null;
 
@@ -47,6 +60,6 @@ public static class DomainName
         {
             return null;
         }
-        return value.Length <= 253 && Valid.IsMatch(value) && !IsProtected(value) ? value : null;
+        return value.Length is > 0 and <= 253 ? value : null;
     }
 }

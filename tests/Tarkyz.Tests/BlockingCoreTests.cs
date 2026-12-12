@@ -95,6 +95,25 @@ public class ProcessWatcherTests
     }
 
     [Fact]
+    public void AnAppClosedLatelyIsNotWarnedTwice()
+    {
+        // A browser closed during an allowlist, relaunched, then blocked again after its grace.
+        _timers.Tick(Blocked("chrome.exe"), new[] { "chrome.exe" }, now: 0);
+        _timers.Tick(Blocked("chrome.exe"), new[] { "chrome.exe" }, now: Minute);
+        _timers.Tick(Blocked(), Array.Empty<string>(), now: Minute + 1000); // relaunched, in its grace
+
+        var (warned, kill) = _timers.Tick(Blocked("chrome.exe"), new[] { "chrome.exe" }, now: Minute + 16_000);
+        Assert.Empty(warned);
+        Assert.Equal(new[] { "chrome.exe" }, kill);
+
+        // Long after, a warning again.
+        _timers.Tick(Blocked(), Array.Empty<string>(), now: 20 * Minute);
+        (warned, kill) = _timers.Tick(Blocked("chrome.exe"), new[] { "chrome.exe" }, now: 20 * Minute + 1000);
+        Assert.Equal(new[] { "chrome.exe" }, warned);
+        Assert.Empty(kill);
+    }
+
+    [Fact]
     public void OnlyTheNewlyBlockedAppGetsAWarning()
     {
         _timers.Tick(Blocked("steam.exe"), Array.Empty<string>(), now: 0);

@@ -44,6 +44,22 @@ public class DomainNameTests
     [Fact]
     public void ANameThatMerelyEndsTheSameIsNotProtected() => Assert.Equal("notmicrosoft.com", DomainName.Clean("notmicrosoft.com"));
 
+    [Theory]
+    [InlineData("https://teams.microsoft.com/l/x", "teams.microsoft.com")]
+    [InlineData("login.microsoftonline.com", "login.microsoftonline.com")]
+    [InlineData("http://localhost:8080/", "localhost")]
+    [InlineData("192.168.1.10", "192.168.1.10")]
+    [InlineData("moodle.univ.fr", "moodle.univ.fr")]
+    public void AnAllowlistTakesWhatItNeeds(string typed, string expected) => Assert.Equal(expected, DomainName.CleanAllowed(typed));
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("moodle")]
+    [InlineData("999.1.1.1")]
+    [InlineData("a.com\n127.0.0.1 b.com")]
+    [InlineData("a.com 127.0.0.1")]
+    public void AnAllowlistStillRefusesNonsense(string? typed) => Assert.Null(DomainName.CleanAllowed(typed));
+
     [Fact]
     public void EveryPopularSiteCanBeBlocked()
     {

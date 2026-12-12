@@ -289,6 +289,68 @@ public static class Pomodoro
         RulesTouched?.Invoke();
     }
 
+    // ---------- handing over to a restarted app (language switch) ----------
+
+    private sealed class Handover
+    {
+        public PomodoroPhase Phase { get; set; }
+        public bool Running { get; set; }
+        public int Cycle { get; set; }
+        public DateTime EndsUtc { get; set; }
+        public TimeSpan Remaining { get; set; }
+        public string? BlockedRuleId { get; set; }
+        public DateTime WrittenUtc { get; set; }
+    }
+
+    private static readonly string HandoverPath = Path.Combine(Path.GetDirectoryName(FilePath)!, "pomodoro-relance.json");
+
+    /// <summary>Written just before the app restarts itself, so the period under way goes on.</summary>
+    public static void SaveForRestart()
+    {
+        if (Phase == PomodoroPhase.Idle) return;
+        try
+        {
+            File.WriteAllText(HandoverPath, JsonSerializer.Serialize(new Handover
+            {
+                Phase = Phase, Running = Running, Cycle = Cycle, EndsUtc = _endsUtc, Remaining = _remaining,
+                BlockedRuleId = _blockedRuleId, WrittenUtc = DateTime.UtcNow
+            }));
+        }
+        catch
+        {
+            // The period is lost, as before.
+        }
+    }
+
+    /// <summary>Picks up the period the previous app handed over. The service already blocks: nothing is asked of it.</summary>
+    public static void ResumeAfterRestart()
+    {
+        try
+        {
+            if (!File.Exists(HandoverPath)) return;
+            var handover = JsonSerializer.Deserialize<Handover>(File.ReadAllText(HandoverPath));
+            File.Delete(HandoverPath);
+            if (handover == null || handover.Phase == PomodoroPhase.Idle
+                || DateTime.UtcNow - handover.WrittenUtc > TimeSpan.FromMinutes(1)) return;
+            Phase = handover.Phase;
+            Running = handover.Running;
+            Cycle = Math.Clamp(handover.Cycle, 1, Settings.Cycles);
+            _endsUtc = handover.EndsUtc;
+            _remaining = handover.Remaining;
+            _blockedRuleId = handover.BlockedRuleId;
+            Changed?.Invoke();
+        }
+        catch
+        {
+            // Nothing to pick up.
+        }
+    }
+
+    public static void ForgetRestart()
+    {
+        try { File.Delete(HandoverPath); } catch { }
+    }
+
     // ---------- storage ----------
 
     private static string Today => DateTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);

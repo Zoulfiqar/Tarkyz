@@ -34,6 +34,11 @@ public static class BrowserBridge
     /// <summary>The sites whose time the extension may report, as last told by the service.</summary>
     private static volatile HashSet<string> _limited = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>The extension said it does not run in private windows: this browser is then not
+    /// named to the service, which closes it during an allowlist, as it does a browser without the
+    /// extension. Until the extension says, it is believed to.</summary>
+    private static volatile bool _privateLeftOut;
+
     /// <summary>Edge and Chrome give the extension's address first, Firefox the path of the manifest.</summary>
     public static bool IsRequested(string[] args) =>
         args.Length > 0 && (args[0].StartsWith("chrome-extension://", StringComparison.Ordinal)
@@ -63,7 +68,8 @@ public static class BrowserBridge
             var client = new PipeClient(new AppSettings().PipeName);
             while (ReadMessage(input) is { } message)
             {
-                if (ReadUsage(message) is { } usage)
+                if (ReadPrivateBrowsing(message) is { } allowed) _privateLeftOut = !allowed;
+                else if (ReadUsage(message) is { } usage)
                 {
                     client.SendAsync(new IpcMessage { Command = IpcCommand.ReportSiteUsage, Domain = usage.Domain, Seconds = usage.Seconds })
                         .GetAwaiter().GetResult();
@@ -99,6 +105,27 @@ public static class BrowserBridge
         return buffer;
     }
 
+    /// <summary>« {"incognito":false} »: whether the extension also runs in private windows.</summary>
+    internal static bool? ReadPrivateBrowsing(byte[] message)
+    {
+        try
+        {
+            using var json = JsonDocument.Parse(message);
+            var root = json.RootElement;
+            if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("incognito", out var value)) return null;
+            return value.ValueKind switch
+            {
+                JsonValueKind.True => true,
+                JsonValueKind.False => false,
+                _ => null
+            };
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>Only a limited site, and never more than 10 seconds at a time (the service checks again).</summary>
     internal static (string Domain, double Seconds)? ReadUsage(byte[] message)
     {
@@ -129,7 +156,7 @@ public static class BrowserBridge
         var failures = 0;
         while (true)
         {
-            var response = await client.SendAsync(new IpcMessage { Command = IpcCommand.GetBlockedSites, Exe = browser });
+            var response = await client.SendAsync(new IpcMessage { Command = IpcCommand.GetBlockedSites, Exe = _privateLeftOut ? null : browser });
             failures = response.Success ? 0 : failures + 1;
             if (response.Success)
                 _limited = new HashSet<string>((response.Limited ?? new()).Select(site => site.Domain), StringComparer.OrdinalIgnoreCase);

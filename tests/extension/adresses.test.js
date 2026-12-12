@@ -60,7 +60,7 @@ test("fond.js montre la page de Tarkyz pour un sous-domaine", async () => {
     },
     alarms: { clear: () => {}, create: () => {}, onAlarm: event("alarm") },
     tabs: { update: async (tabId, change) => { updates.push([tabId, change.url]); }, onRemoved: event("removed") },
-    webNavigation: { onBeforeNavigate: event("navigate"), onErrorOccurred: event("error") },
+    webNavigation: { onBeforeNavigate: event("navigate"), onErrorOccurred: event("error"), onHistoryStateUpdated: event("history") },
   };
 
   const folder = path.join(__dirname, "..", "..", "extension");
@@ -99,7 +99,7 @@ test("fond.js compte le temps sur un site limité : devant toi, ou qui fait du s
     tabs: { update: async () => {}, onRemoved: event(), query: async (q) => (q.audible ? audible : active) },
     idle: { queryState: async () => idle },
     windows: { getLastFocused: async () => ({ id: 1, focused }) },
-    webNavigation: { onBeforeNavigate: event(), onErrorOccurred: event() },
+    webNavigation: { onBeforeNavigate: event(), onErrorOccurred: event(), onHistoryStateUpdated: event() },
   };
   const folder = path.join(__dirname, "..", "..", "extension");
   const context = vm.createContext({
@@ -124,7 +124,7 @@ test("fond.js compte le temps sur un site limité : devant toi, ou qui fait du s
   active = [{ url: "https://youtube.com/", audible: false }];
   await tick(); // au réveil du PC : pas une heure d'un coup
 
-  assert.deepStrictEqual(sent.map((m) => ({ ...m })), [
+  assert.deepStrictEqual(sent.filter((m) => "usage" in m).map((m) => ({ ...m })), [
     { usage: "youtube.com", seconds: 5 },
     { usage: "youtube.com", seconds: 5 },
     { usage: "youtube.com", seconds: 10 },
@@ -142,8 +142,11 @@ test("mode examen : seules les pages web hors de la liste sont bloquées", () =>
   assert.strictEqual(examBlocks(null, "https://youtube.com/"), false);
 });
 
-test("fond.js : au début d'un examen, les onglets déjà ouverts ailleurs sont bloqués", async () => {
+
+/** fond.js chargé avec un faux navigateur : trois onglets ouverts, l'extension autorisée ou non en privé. */
+async function loadBackground({ incognito = true } = {}) {
   const updates = [];
+  const posted = [];
   const listeners = {};
   const event = (name) => ({ addListener: (fn) => { listeners[name] = fn; } });
   const chrome = {
@@ -151,8 +154,9 @@ test("fond.js : au début d'un examen, les onglets déjà ouverts ailleurs sont 
       session: { get: async () => ({}), set: async () => {} },
       local: { get: async () => ({}), set: async () => {} },
     },
+    extension: { isAllowedIncognitoAccess: async () => incognito },
     runtime: {
-      connectNative: () => ({ onMessage: event("message"), onDisconnect: event("disconnect"), postMessage: () => {} }),
+      connectNative: () => ({ onMessage: event("message"), onDisconnect: event("disconnect"), postMessage: (m) => posted.push(m) }),
       getURL: (file) => "chrome-extension://tarkyz/" + file,
       onStartup: event("startup"), onInstalled: event("installed"),
     },
@@ -162,7 +166,7 @@ test("fond.js : au début d'un examen, les onglets déjà ouverts ailleurs sont 
       onRemoved: event("removed"),
       query: async () => [{ id: 1, url: "https://youtube.com/" }, { id: 2, url: "https://fr.wikipedia.org/" }, { id: 3, url: "edge://newtab" }],
     },
-    webNavigation: { onBeforeNavigate: event("navigate"), onErrorOccurred: event("error") },
+    webNavigation: { onBeforeNavigate: event("navigate"), onErrorOccurred: event("error"), onHistoryStateUpdated: event("history") },
   };
   const folder = path.join(__dirname, "..", "..", "extension");
   const context = vm.createContext({
@@ -171,11 +175,41 @@ test("fond.js : au début d'un examen, les onglets déjà ouverts ailleurs sont 
   });
   vm.runInContext(fs.readFileSync(path.join(folder, "fond.js"), "utf8"), context);
   await new Promise((resolve) => setImmediate(resolve));
+  return { listeners, updates, posted };
+}
 
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+const page = (address) => "chrome-extension://tarkyz/bloque.html#" + encodeURIComponent(address);
+
+test("fond.js : au début d'un examen, les onglets déjà ouverts ailleurs sont bloqués", async () => {
+  const { listeners, updates } = await loadBackground();
   listeners.message({ service: true, sites: [], limited: [], exam: { rule: "Partiel", allowed: [{ domain: "wikipedia.org", name: "Wikipédia" }] } });
-  await new Promise((resolve) => setImmediate(resolve));
+  await settle();
   await listeners.navigate({ frameId: 0, tabId: 4, url: "https://reddit.com/" });
   await listeners.navigate({ frameId: 0, tabId: 5, url: "https://wikipedia.org/wiki/Examen" });
-  const page = (address) => "chrome-extension://tarkyz/bloque.html#" + encodeURIComponent(address);
   assert.deepStrictEqual(updates, [[1, page("https://youtube.com/")], [4, page("https://reddit.com/")]]);
+});
+
+test("fond.js : quand un blocage commence, l'onglet déjà ouvert sur le site est bloqué, une seule fois", async () => {
+  const { listeners, updates } = await loadBackground();
+  const blocked = { service: true, sites: [{ domain: "youtube.com", name: "YouTube" }], limited: [], exam: null };
+  listeners.message(blocked);
+  await settle();
+  listeners.message({ ...blocked }); // le même état, redit 2 s plus tard
+  await settle();
+  assert.deepStrictEqual(updates, [[1, page("https://youtube.com/")]]);
+});
+
+test("fond.js : un changement de page sans rechargement est vu aussi", async () => {
+  const { listeners, updates } = await loadBackground();
+  listeners.message({ service: true, sites: [{ domain: "youtube.com", name: "YouTube" }], limited: [], exam: null });
+  await settle();
+  updates.length = 0;
+  await listeners.history({ frameId: 0, tabId: 7, url: "https://www.youtube.com/shorts/abc" });
+  assert.deepStrictEqual(updates, [[7, page("https://www.youtube.com/shorts/abc")]]);
+});
+
+test("fond.js : dit à Tarkyz si elle tourne en navigation privée", async () => {
+  assert.deepStrictEqual((await loadBackground({ incognito: false })).posted.map((m) => ({ ...m })), [{ incognito: false }]);
+  assert.deepStrictEqual((await loadBackground({ incognito: true })).posted.map((m) => ({ ...m })), [{ incognito: true }]);
 });

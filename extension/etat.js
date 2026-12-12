@@ -1,7 +1,8 @@
 "use strict";
 
 async function refresh() {
-  const state = (await chrome.storage.session.get("state")).state ?? { link: "absent", sites: [] };
+  const saved = await chrome.storage.session.get(["state", "incognito"]);
+  const state = saved.state ?? { link: "absent", sites: [] };
   if (state.theme) document.documentElement.dataset.theme = state.theme;
   document.documentElement.dataset.scene = state.scene ?? "grass";
 
@@ -24,6 +25,7 @@ async function refresh() {
   document.getElementById("lien").textContent = link;
   document.getElementById("texte").textContent = text;
   document.getElementById("installer").hidden = state.link !== "absent";
+  document.getElementById("prive").hidden = state.link !== "ok" || saved.incognito !== false;
 
   // « ◔ YouTube : 12 min sur 30 aujourd'hui », pour les sites encore ouverts qui ont une limite.
   const limits = document.getElementById("limites");

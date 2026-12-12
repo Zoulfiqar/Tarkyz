@@ -12,7 +12,7 @@ Everything the README leaves out, gathered here for anyone who wants the full pi
 
 **Follow your rhythm.** Each rule has its own days and hours: evenings, mornings, weekdays. A range like 22:00 to 06:00 goes past midnight, and the « always » button keeps a rule on day and night.
 
-**The allowlist.** The other way round: everything is closed except the sites you choose, like Moodle or Wikipedia. Handy for an exam, or for good. It needs the extension, and browsers without it are closed meanwhile.
+**The allowlist.** The other way round: everything is closed except the sites you choose, like Moodle or Wikipedia. Handy for an exam, or for good. It needs the extension, and browsers without it are closed meanwhile. To keep private browsing, tick "Allow in private browsing" in the extension's settings: otherwise that browser is closed too, so a private window can't slip around the allowlist.
 
 **Pomodoro.** Four rhythms, or your own. Distractions switch off during focus and come back for the break. The full screen button leaves nothing but the timer, big, over your scene.
 

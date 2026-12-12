@@ -33,7 +33,7 @@ public class ExamMode
         if (exams.Count == 0) return null;
 
         var allowed = exams
-            .Select(rule => rule.AllowedDomains.Select(DomainName.Clean).OfType<string>()
+            .Select(rule => rule.AllowedDomains.Select(DomainName.CleanAllowed).OfType<string>()
                 .SelectMany(SiteCatalog.Expand).ToHashSet(StringComparer.OrdinalIgnoreCase))
             .Aggregate((all, next) => { all.IntersectWith(next); return all; });
         var longest = exams.OrderByDescending(rule => RuleEngine.ActiveUntil(rule) ?? DateTime.MaxValue).First();

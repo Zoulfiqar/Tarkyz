@@ -160,7 +160,7 @@ public sealed class Profile
         {
             if (!File.Exists(FilePath)) return;
             IsFirstLaunch = false;
-            Current = JsonSerializer.Deserialize<Profile>(File.ReadAllText(FilePath)) ?? new Profile();
+            Current = JsonSerializer.Deserialize<Profile>(SharedFile.ReadAllText(FilePath)) ?? new Profile();
         }
         catch
         {
@@ -175,7 +175,7 @@ public sealed class Profile
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(profile));
+            SharedFile.WriteAllText(FilePath, JsonSerializer.Serialize(profile));
         }
         catch
         {

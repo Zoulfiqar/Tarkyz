@@ -106,7 +106,7 @@ public static class ThemeManager
         try
         {
             if (!File.Exists(PreferencePath)) return null;
-            var value = File.ReadAllText(PreferencePath).Trim();
+            var value = SharedFile.ReadAllText(PreferencePath).Trim();
             return value is Light or Dark ? value : null;
         }
         catch
@@ -129,7 +129,7 @@ public static class ThemeManager
     {
         try
         {
-            return File.Exists(ScenePath) ? File.ReadAllText(ScenePath).Trim() : null;
+            return File.Exists(ScenePath) ? SharedFile.ReadAllText(ScenePath).Trim() : null;
         }
         catch
         {
@@ -142,7 +142,7 @@ public static class ThemeManager
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(path, value);
+            SharedFile.WriteAllText(path, value);
         }
         catch
         {

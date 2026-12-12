@@ -12,6 +12,12 @@
 - ◔ Un petit compteur juste au-dessus de l'horloge de Windows pendant un Pomodoro ou un blocage (à activer dans ⚙ paramètres)
 - ⛶ Mode plein écran : rien que le minuteur, en grand, sur ton décor apaisé
 - 📖 Un README plus court et plus humain, et tout le détail rangé dans un guide, en français et en anglais
+- La liste blanche accepte les sites de Microsoft (Teams, Forms, la connexion), `localhost` et les adresses de l'intranet
+- Une fenêtre privée n'échappe plus à la liste blanche : sans l'extension autorisée en navigation privée, le navigateur est fermé pendant la liste blanche, et la fenêtre de l'extension dit quelle case cocher
+- Quand un blocage commence, les onglets déjà ouverts sur ses sites sont fermés, et un changement de page sans rechargement (YouTube, Instagram) est vu aussi
+- Relancer un navigateur sans l'extension ne redonne plus une minute de répit à chaque fois
+- Changer de langue ne fait plus perdre le Pomodoro en cours
+- Corrigé : le plein écran affiche les heures (« 1:30:00 », plus « 30:00 »), les réglages ne se perdent plus quand le navigateur lit au même moment, quelques espaces manquaient en anglais, et la notification de mise à jour est traduite
 
 ## 0.6 · décembre 2026
 

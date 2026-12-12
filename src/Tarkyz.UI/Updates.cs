@@ -90,7 +90,7 @@ public static class Updates
 
         Saved.Announced = Release.Name(version);
         Save();
-        App.Notify(Lang.Pick($"Tarkyz {Release.Name(version)} est là", $"Tarkyz {Release.Name(version)} is here"), "Ouvre « mise à jour » dans Tarkyz pour l'installer.");
+        App.Notify(Lang.Pick($"Tarkyz {Release.Name(version)} est là", $"Tarkyz {Release.Name(version)} is here"), Lang.T("Ouvre ⚙ paramètres dans Tarkyz, puis « mise à jour », pour l'installer."));
     }
 
     /// <summary>Windows asks for the administrator's agreement first. Returns false if it was refused.</summary>

@@ -244,18 +244,19 @@ public partial class RuleEditor : UserControl
         var value = NormalizeDomain(raw);
         if (value.Length == 0) return true;
         if (!value.Contains('.')) value = SiteCatalog.FindByName(raw) ?? value; // « youtube » is enough
-        if (DomainName.IsProtected(value))
+        // A site allowed is never written to the hosts file: Microsoft sites and localhost may be allowed.
+        if (!IsExam && DomainName.IsProtected(value))
         {
             ShowError("Tarkyz ne bloque pas ce site : ton PC en a besoin pour rester à jour et protégé.");
             return false;
         }
-        if (!value.Contains('.'))
+        if (!value.Contains('.') && !(IsExam && value == "localhost"))
         {
             ShowError("Un site s'écrit avec son domaine complet, par exemple youtube.com.");
             return false;
         }
 
-        if (DomainName.Clean(value) is not { } domain)
+        if ((IsExam ? DomainName.CleanAllowed(value) : DomainName.Clean(value)) is not { } domain)
         {
             ShowError("Cette adresse n'est pas valable. Écris-la comme youtube.com.");
             return false;

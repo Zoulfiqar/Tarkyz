@@ -26,7 +26,7 @@ public static class RuleGuard
 
         rule.BlockedApps = CleanList(rule.BlockedApps, CleanApp);
         rule.BlockedDomains = CleanList(rule.BlockedDomains, DomainName.Clean);
-        rule.AllowedDomains = CleanList(rule.AllowedDomains, DomainName.Clean);
+        rule.AllowedDomains = CleanList(rule.AllowedDomains, DomainName.CleanAllowed);
 
         if (rule.DailyLimitMinutes is < 1 or > 1439) rule.DailyLimitMinutes = null;
         if (rule.UsedSeconds is < 0 or > 86_400) rule.UsedSeconds = 0;

@@ -44,6 +44,7 @@ public partial class App : Application
         ScreenTime.Start();
         ScreenTime.MinutePassed += CheckDailyTarget;
         Pomodoro.Announced += Notify;
+        if (e.Args.Contains("--relance")) Pomodoro.ResumeAfterRestart();
         Updates.Start();
 
         // The window exists from the start, as it watches the rules; started with Windows,
@@ -167,13 +168,26 @@ public partial class App : Application
     /// <summary>Opens Tarkyz again in the other language: every text is written once, at the start.</summary>
     public void SwitchLanguage()
     {
-        Lang.Choose(!Lang.English);
         if (Environment.ProcessPath is not { } exe) return;
+        Lang.Choose(!Lang.English);
+        Pomodoro.SaveForRestart(); // the focus under way goes on in the new app
         _showWait?.Unregister(null); // the new one must not find this one still running
         _showRequest?.Dispose();
         _showRequest = null;
-        try { System.Diagnostics.Process.Start(exe); }
-        catch { return; }
+        try
+        {
+            System.Diagnostics.Process.Start(exe, "--relance");
+        }
+        catch
+        {
+            // Could not restart: this app stays, in its language, and still the only one.
+            Lang.Choose(Lang.English); // English is the language shown, still unchanged
+            Pomodoro.ForgetRestart();
+            _showRequest = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\Tarkyz.UI.Show");
+            _showWait = ThreadPool.RegisterWaitForSingleObject(_showRequest,
+                (_, _) => Dispatcher.BeginInvoke(new Action(ShowMainWindow)), null, Timeout.Infinite, executeOnlyOnce: false);
+            return;
+        }
         ExitApp();
     }
 

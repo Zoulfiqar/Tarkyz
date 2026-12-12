@@ -19,6 +19,12 @@ internal sealed class ClosingTimers
     /// <summary>Open apps that will be closed, with the time it happens.</summary>
     private readonly Dictionary<string, long> _closingAt = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Apps closed after their warning, and when. Opened again soon after (a browser
+    /// relaunched during an allowlist, say), they are not warned twice: that would give a free
+    /// minute at every relaunch.</summary>
+    private readonly Dictionary<string, long> _closedAt = new(StringComparer.OrdinalIgnoreCase);
+    private const long RememberMs = 10 * 60_000;
+
     public ClosingTimers(TimeSpan warningDelay)
     {
         _delayMs = (long)warningDelay.TotalMilliseconds;
@@ -41,17 +47,24 @@ internal sealed class ClosingTimers
             foreach (var name in _closingAt.Keys.Where(n => !runningNames.Contains(n)).ToList())
                 _closingAt.Remove(name);
 
+            foreach (var old in _closedAt.Where(c => now - c.Value >= RememberMs).Select(c => c.Key).ToList())
+                _closedAt.Remove(old);
+
             foreach (var exe in runningNames)
             {
-                // Open when it became blocked: it gets the warning delay first.
-                if (!_blocked.Contains(exe) && _closingAt.TryAdd(exe, now + _delayMs))
+                // Open when it became blocked: it gets the warning delay first, unless it already had it lately.
+                if (!_blocked.Contains(exe) && !_closedAt.ContainsKey(exe) && _closingAt.TryAdd(exe, now + _delayMs))
                     newlyClosing.Add(exe);
 
                 if (!_closingAt.TryGetValue(exe, out var deadline) || deadline <= now)
                     kill.Add(exe);
             }
 
-            foreach (var exe in kill) _closingAt.Remove(exe);
+            foreach (var exe in kill)
+            {
+                _closingAt.Remove(exe);
+                _closedAt[exe] = now;
+            }
             _blocked = blocked;
         }
 

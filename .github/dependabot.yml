@@ -19,3 +19,10 @@ updates:
     groups:
       dotnet:
         patterns: ["*"]
+    # Les bibliothèques de Microsoft suivent la version de .NET (10 aujourd'hui). Passer à la suivante
+    # se décide à la main, avec tout le projet : Dependabot ne propose que les correctifs.
+    ignore:
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "System.*"
+        update-types: ["version-update:semver-major"]
