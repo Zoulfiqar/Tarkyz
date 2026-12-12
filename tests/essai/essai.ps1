@@ -372,10 +372,10 @@ $code = Invoke-Script "$installDir\mise-a-jour.ps1" @("-Force")
 $release = Invoke-RestMethod "https://api.github.com/repos/Zoulfiqar/Tarkyz/releases/latest" -Headers @{ "User-Agent" = "Tarkyz-essai" }
 $latest = $release.tag_name.TrimStart("v")
 $same = $here -like "$latest*"
-# Elle n'est installee que si elle porte la signature de l'auteur (et si ce script connait sa cle).
-$signed = @($release.assets | Where-Object { $_.name -eq "Tarkyz-installation.zip.sig" }).Count -gt 0 -and
-    (Get-Content "$installDir\mise-a-jour.ps1" -Raw) -match "'<RSAKeyValue>"
-if ($signed) {
+# Une fois la cle de l'auteur dans le script, une version n'est installee que si elle porte sa signature.
+$keyed = (Get-Content "$installDir\mise-a-jour.ps1" -Raw) -match "'<RSAKeyValue>"
+$signed = @($release.assets | Where-Object { $_.name -eq "Tarkyz-installation.zip.sig" }).Count -gt 0
+if (-not $keyed -or $signed) {
     Check "La derniere version publiee se telecharge et s'installe" 15 { $code -eq 0 -and ($same -or (Get-Item $app).VersionInfo.ProductVersion -ne $here) -and (Test-Running TarkyzService) }
 }
 else {

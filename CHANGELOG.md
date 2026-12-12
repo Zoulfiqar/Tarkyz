@@ -17,7 +17,7 @@
 - Quand un blocage commence, les onglets déjà ouverts sur ses sites sont fermés, et un changement de page sans rechargement (YouTube, Instagram) est vu aussi
 - Relancer un navigateur sans l'extension ne redonne plus une minute de répit à chaque fois
 - Changer de langue ne fait plus perdre le Pomodoro en cours
-- 🔏 Les mises à jour sont signées par l'auteur, hors de GitHub : la mise à jour en un clic refuse tout fichier sans cette signature, même si quelqu'un modifiait la version sur GitHub
+- 🔏 La mise à jour en un clic sait vérifier une signature faite par l'auteur hors de GitHub. Elle deviendra obligatoire dès que la clé de l'auteur sera en place ; d'ici là, l'empreinte SHA-256 est vérifiée comme avant
 - Corrigé : le plein écran affiche les heures (« 1:30:00 », plus « 30:00 »), les réglages ne se perdent plus quand le navigateur lit au même moment, quelques espaces manquaient en anglais, et la notification de mise à jour est traduite
 
 ## 0.6 · décembre 2026

@@ -2,10 +2,10 @@
 #
 # Ce script vit dans Program Files et telecharge lui-meme, dans un dossier reserve aux
 # administrateurs : aucun autre programme ne peut glisser ses fichiers a la place.
-# Chaque version est signee hors de GitHub, avec une cle que seul l'auteur detient (voir
-# outils\signer-version.ps1). Le script refuse tout fichier dont la signature ne correspond pas a
-# une cle ci-dessous : meme quelqu'un qui pourrait modifier les versions sur GitHub ne peut pas
-# en faire installer une autre.
+# Des que l'auteur a cree sa cle (voir outils\signer-version.ps1), chaque version est signee hors de
+# GitHub et le script refuse tout fichier dont la signature ne correspond pas a une cle ci-dessous :
+# meme quelqu'un qui pourrait modifier les versions sur GitHub ne peut pas en faire installer une
+# autre. Tant qu'il n'y a aucune cle, le fichier est seulement compare a son empreinte SHA-256.
 # -Force : reinstalle la derniere version publiee, meme si elle n'est pas plus recente.
 
 param([switch]$Force)
@@ -75,21 +75,34 @@ try {
         Write-Host "Tarkyz $installed est deja la derniere version." -ForegroundColor Green
     }
     else {
-        if ($publicKeys.Count -eq 0) { throw "Aucune cle de publication dans ce script : la mise a jour automatique est impossible." }
         Write-Host "Telechargement de Tarkyz $latest (environ 150 Mo)..." -ForegroundColor Cyan
         Remove-Folder $stage
         New-Item -ItemType Directory $stage | Out-Null
         $zip = "$stage\Tarkyz-installation.zip"
         $web = New-Object Net.WebClient
         $web.Headers.Add("User-Agent", "Tarkyz")
-        try { $web.DownloadFile("$site/download/v$latest/Tarkyz-installation.zip.sig", "$zip.sig") }
-        catch { throw "La version $latest n'est pas signee : rien n'a ete installe." }
+        if ($publicKeys.Count -gt 0) {
+            try { $web.DownloadFile("$site/download/v$latest/Tarkyz-installation.zip.sig", "$zip.sig") }
+            catch { throw "La version $latest n'est pas signee : rien n'a ete installe." }
+        }
+        else {
+            $web.DownloadFile("$site/download/v$latest/Tarkyz-installation.zip.sha256", "$zip.sha256")
+        }
         $web.DownloadFile("$site/download/v$latest/Tarkyz-installation.zip", $zip)
 
-        Write-Host "Verification de la signature..." -ForegroundColor Cyan
         $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
-        if (-not (Test-Signature $latest $hash "$zip.sig")) {
-            throw "La signature ne correspond pas : le fichier est abime ou a ete modifie. Rien n'a ete installe."
+        if ($publicKeys.Count -gt 0) {
+            Write-Host "Verification de la signature..." -ForegroundColor Cyan
+            if (-not (Test-Signature $latest $hash "$zip.sig")) {
+                throw "La signature ne correspond pas : le fichier est abime ou a ete modifie. Rien n'a ete installe."
+            }
+        }
+        else {
+            Write-Host "Verification..." -ForegroundColor Cyan
+            $expected = ([IO.File]::ReadAllText("$zip.sha256").Trim() -split "\s+")[0]
+            if ($expected -notmatch "^[0-9a-fA-F]{64}$" -or $hash -ne $expected) {
+                throw "Le fichier telecharge est abime ou a ete modifie : rien n'a ete installe."
+            }
         }
 
         Add-Type -AssemblyName System.IO.Compression.FileSystem
