@@ -45,6 +45,8 @@ With the extension for Edge, Chrome or Firefox, a blocked site no longer shows a
 <p align="center">
   <img src="docs/extension-grass-dark.png" alt="Instagram blocked, in the meadow at night" width="49%">
   <img src="docs/extension-water-light.png" alt="YouTube blocked, on the water" width="49%">
+  <img src="docs/extension-clouds-light.png" alt="YouTube blocked, in the clouds" width="49%">
+  <img src="docs/extension-stars-dark.png" alt="YouTube blocked, under the stars" width="49%">
 </p>
 
 ## Install Tarkyz

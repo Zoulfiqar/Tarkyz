@@ -45,6 +45,8 @@ Avec l'extension pour Edge, Chrome ou Firefox, un site bloqué n'affiche plus un
 <p align="center">
   <img src="docs/extension-grass-dark.png" alt="Instagram bloqué, dans la prairie de nuit" width="49%">
   <img src="docs/extension-water-light.png" alt="YouTube bloqué, sur l'eau" width="49%">
+  <img src="docs/extension-clouds-light.png" alt="YouTube bloqué, dans les nuages" width="49%">
+  <img src="docs/extension-stars-dark.png" alt="YouTube bloqué, sous les étoiles" width="49%">
 </p>
 
 ## Installer Tarkyz
