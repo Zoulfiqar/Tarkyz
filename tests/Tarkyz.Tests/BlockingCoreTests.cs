@@ -114,6 +114,19 @@ public class ProcessWatcherTests
     }
 
     [Fact]
+    public void AnAppClosedAtLaunchStillGetsItsMinuteLater()
+    {
+        // As in the essai: closed at launch while blocked, opened freely, then blocked again.
+        _timers.Tick(Blocked("jeu.exe"), Array.Empty<string>(), now: 0);
+        _timers.Tick(Blocked("jeu.exe"), new[] { "jeu.exe" }, now: 2000);
+        _timers.Tick(Blocked(), Array.Empty<string>(), now: 10_000);
+
+        var (warned, kill) = _timers.Tick(Blocked("jeu.exe"), new[] { "jeu.exe" }, now: 20_000);
+        Assert.Equal(new[] { "jeu.exe" }, warned);
+        Assert.Empty(kill);
+    }
+
+    [Fact]
     public void OnlyTheNewlyBlockedAppGetsAWarning()
     {
         _timers.Tick(Blocked("steam.exe"), Array.Empty<string>(), now: 0);

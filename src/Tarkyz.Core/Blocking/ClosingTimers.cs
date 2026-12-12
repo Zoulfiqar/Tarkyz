@@ -62,8 +62,8 @@ internal sealed class ClosingTimers
 
             foreach (var exe in kill)
             {
-                _closingAt.Remove(exe);
-                _closedAt[exe] = now;
+                // Only an app that had its warning is remembered; one closed at launch never had any.
+                if (_closingAt.Remove(exe)) _closedAt[exe] = now;
             }
             _blocked = blocked;
         }
