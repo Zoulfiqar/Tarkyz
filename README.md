@@ -31,7 +31,7 @@
 | 📝 **Mode examen** | L'inverse : tout est bloqué sauf les sites que tu choisis, comme Moodle ou Wikipédia. Il faut l'extension, et les autres navigateurs se ferment le temps de l'examen. |
 | 🗓️ **Suit ton rythme** | Le soir, le matin, la semaine : chaque règle a ses jours et ses heures. |
 | 🍅 **Pomodoro** | Quatre rythmes, ou le tien. Les distractions se coupent pendant le focus et reviennent à la pause. |
-| 📊 **Bilan de la semaine** | Ton temps d'écran jour par jour, tes focus, et ta série de jours tenus : ✿ 6 jours sans déblocage d'urgence ni limite dépassée. |
+| 📊 **Bilan de la semaine** | Ton temps d'écran jour par jour, tes focus, et ta série de jours tenus : ✿ 6 jours sans déblocage d'urgence ni limite dépassée. Le pré pousse avec elle, et fleurit dès le 7ᵉ jour. |
 | 👋 **Fait connaissance** | Au premier lancement, cinq questions, et Tarkyz te propose des règles qui te ressemblent. |
 | 🇬🇧 **Parle anglais aussi** | Tarkyz suit la langue de Windows. Un clic dans ⚙ paramètres, et il passe du français à l'anglais. |
 | ⬆️ **Reste à jour en un clic** | Une nouvelle version ? Tarkyz la télécharge, la vérifie et l'installe. Tes règles ne bougent pas. |

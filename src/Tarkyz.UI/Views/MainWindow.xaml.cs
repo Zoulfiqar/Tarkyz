@@ -166,6 +166,23 @@ public partial class MainWindow : Window
 
         // During a focus session the meadow calms down: the calm is visible.
         Meadow.Calm = _rules.Any(vm => vm.InFocusSession) ? 0.85 : 0;
+
+        // A block that starts sends a gust of wind across the meadow (not at the first load).
+        if (_lastActive >= 0 && active > _lastActive) Meadow.Sweep();
+        _lastActive = active;
+
+        ShowSeriesInMeadow();
+    }
+
+    private int _lastActive = -1;
+
+    /// <summary>The grass grows with the series of days held: full height at two weeks,
+    /// flowers from the seventh day on.</summary>
+    private void ShowSeriesInMeadow()
+    {
+        var days = DaysHeld.Current;
+        Meadow.Growth = Math.Min(1, days / 14.0);
+        Meadow.Flowers = days < 7 ? 0 : Math.Min(80, 8 + (days - 7) * 6);
     }
 
     private readonly System.Collections.Generic.HashSet<string> _limitNotices = new();

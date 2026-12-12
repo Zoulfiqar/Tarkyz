@@ -9,6 +9,9 @@
   const still = matchMedia("(prefers-reduced-motion: reduce)");
 
   let kind = "grass", dark = true, time = 20, last = 0, photo = null, image = null, pixels = null;
+  // Une rafale traverse le pré quand la page s'ouvre : le site bloqué a fait du vent.
+  const SWEEP_START = 20.3, SWEEP_SECONDS = 2.4;
+  let sweepFront = 0, sweepPower = 0;
 
   // ---------- bruit ----------
 
@@ -128,7 +131,11 @@
     const phase = photo.phase[i] * 6;
     const wave = Math.sin(x * 0.011 + y * 0.006 - t * 1.1 + phase);
     const ripple = Math.sin(x * 0.031 - y * 0.02 - t * 1.9 + phase * 2);
-    const sway = 0.4 * wave + 0.18 * ripple;
+    let sway = 0.4 * wave + 0.18 * ripple;
+    if (sweepPower > 0) {
+      const d = (x - sweepFront) / 150;
+      sway += sweepPower * Math.exp(-d * d);
+    }
     const col = clamp(pc - sway * 3.2, 0, PHOTO_COLS - 1.001), row = clamp(pr - sway * 1.4, 0, PHOTO_ROWS - 1.001);
     const k = (row | 0) * PHOTO_COLS + (col | 0), fx = col - (col | 0), fy = row - (row | 0);
     const top = photo.light[k] * (1 - fx) + photo.light[k + 1] * fx;
@@ -188,6 +195,10 @@
       pixels = new Uint32Array(image.data.buffer);
     }
     if (kind === "grass") photo ??= bake();
+
+    const sweep = (time - SWEEP_START) / SWEEP_SECONDS;
+    sweepPower = sweep > 0 && sweep < 1 ? 1.3 * Math.sin(Math.PI * sweep) : 0;
+    sweepFront = (sweep * 1.5 - 0.25) * width; // part du bord gauche, sort par le droit
 
     const { backs, strokes } = palettes[kind][dark ? 0 : 1];
     const cols = Math.ceil(width / CELL_W), rows = Math.ceil(height / CELL_H);

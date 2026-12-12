@@ -60,7 +60,9 @@ public sealed class LivingScene : FrameworkElement
     private WriteableBitmap? _bitmap;
     private int[] _pixels = Array.Empty<int>();
     private double _calmNow;
+    private double _growthNow = -1;
     private double _gust;
+    private double _sweep = -1; // a gust of wind crossing the window: 0 → 1, then -1 when done
     private Point _mouse;
     private Point? _lastMouse;
 
@@ -75,6 +77,22 @@ public sealed class LivingScene : FrameworkElement
 
     /// <summary>Fireflies drifting over the grass.</summary>
     public bool Fireflies { get; set; }
+
+    /// <summary>
+    /// How tall the grass is, 0..1: it grows with the series of days held. Short grass is a
+    /// finer, stiffer, darker texture; tall grass has big blades that sway. Eased, so a new
+    /// day is seen growing.
+    /// </summary>
+    public double Growth { get; set; } = 1;
+
+    /// <summary>Flowers in the grass: a few once a week is held, more as it goes on.</summary>
+    public int Flowers { get; set; }
+
+    /// <summary>Sends one gust of wind across the meadow, from left to right.</summary>
+    public void Sweep()
+    {
+        if (AsciiFx.MotionEnabled && IsVisible) _sweep = 0;
+    }
 
     public LivingScene()
     {
@@ -141,6 +159,19 @@ public sealed class LivingScene : FrameworkElement
         var t = _time;
         var kind = ThemeManager.Scene;
         _calmNow += (Math.Clamp(Calm, 0, 1) - _calmNow) * 0.03;
+        var growthTarget = Math.Clamp(Growth, 0, 1);
+        _growthNow = _growthNow < 0 || !AsciiFx.MotionEnabled ? growthTarget : _growthNow + (growthTarget - _growthNow) * 0.02;
+        var growth = _growthNow;
+        var stand = 0.3 + 0.7 * growth;   // short grass stands up straight,
+        var swing = 0.45 + 0.55 * growth; // stiff,
+        var shade = 0.62 + 0.38 * growth; // with thinner, darker blades
+        if (_sweep >= 0)
+        {
+            _sweep += elapsed / 2.4;
+            if (_sweep > 1) _sweep = -1;
+        }
+        var sweepFront = (_sweep * 1.5 - 0.25) * width; // starts off the left edge, ends off the right one
+        var sweepPower = _sweep < 0 ? 0 : 1.3 * Math.Sin(Math.PI * _sweep);
         _gust *= 0.93;
         var wind = 1 - 0.85 * _calmNow;
         var mouseX = _mouse.X * dpi.DpiScaleX;
@@ -182,7 +213,12 @@ public sealed class LivingScene : FrameworkElement
                 var phase = photo.Phase[cell] * 6;
                 var wave = Math.Sin(x * 0.011 + y * 0.006 - t * 1.1 + phase);
                 var ripple = Math.Sin(x * 0.031 - y * 0.02 - t * 1.9 + phase * 2);
-                var sway = wind * (0.4 * wave + 0.18 * ripple);
+                var sway = wind * swing * (0.4 * wave + 0.18 * ripple);
+                if (sweepPower > 0)
+                {
+                    var d = (x - sweepFront) / 150;
+                    sway += sweepPower * Math.Exp(-d * d);
+                }
                 if (Math.Abs(gust) > 0.02)
                 {
                     var dx = x - mouseX;
@@ -191,8 +227,9 @@ public sealed class LivingScene : FrameworkElement
                 }
 
                 var light = photo.Sample(photoCol - sway * 3.2, photoRow - sway * 1.4)
-                            * (1 + 0.28 * wind * wave * (0.5 + 0.5 * ripple));
-                DrawCell(c, r, light, photo.Angle[cell] + sway * 1.1, 0);
+                            * (1 + 0.28 * wind * swing * wave * (0.5 + 0.5 * ripple)) * shade;
+                var lean = (photo.Angle[cell] % Math.PI + Math.PI) % Math.PI;
+                DrawCell(c, r, light, Math.PI / 2 + (lean - Math.PI / 2) * stand + sway * 1.1, 0);
             }
         });
 
@@ -217,8 +254,52 @@ public sealed class LivingScene : FrameworkElement
             }
         }
 
+        if (Flowers > 0 && kind == SceneKind.Grass) DrawFlowers(pixels, width, height, t, wind * swing, Flowers);
         if (Fireflies && kind == SceneKind.Grass) DrawFireflies(pixels, width, height, t);
         _bitmap.WritePixels(new Int32Rect(0, 0, width, height), pixels, width * 4, 0);
+    }
+
+    // Petals (p), heart (o), stem (|): a 5×5 flower, drawn twice as big so that it shows.
+    private static readonly string[] FlowerShape = { ".p.p.", "ppopp", ".p.p.", "..|..", "..|.." };
+    private static readonly int[] PetalColors = { 0xF4B6C8, 0xFFF4D6, 0xF6DC74, 0xC9B4F0 };
+
+    /// <summary>Flowers scattered in the grass, always at the same places, swaying with it.</summary>
+    private static void DrawFlowers(int[] pixels, int width, int height, double t, double wind, int count)
+    {
+        var night = ThemeManager.IsDark;
+        for (var i = 0; i < Math.Min(count, 80); i++)
+        {
+            var x0 = Hash(i, 1) * width;
+            var y0 = (0.12 + 0.86 * Hash(i, 2)) * height;
+            var sway = wind * 3 * Math.Sin(x0 * 0.011 + y0 * 0.006 - t * 1.1 + Hash(i, 3) * 2);
+            var petal = PetalColors[(int)(Hash(i, 4) * PetalColors.Length) % PetalColors.Length];
+            var heart = 0xF2B33D;
+            var stem = 0x3E6B23;
+            if (night)
+            {
+                petal = Mix(petal, 0x101808, 0.45);
+                heart = Mix(heart, 0x101808, 0.45);
+                stem = Mix(stem, 0x050804, 0.5);
+            }
+
+            for (var py = 0; py < 5; py++)
+            {
+                // The head sways, the foot of the stem stays put.
+                var x = (int)(x0 + sway * (4 - py) / 4);
+                for (var px = 0; px < 5; px++)
+                {
+                    var what = FlowerShape[py][px];
+                    if (what == '.') continue;
+                    var color = what == 'p' ? petal : what == 'o' ? heart : stem;
+                    for (var k = 0; k < 4; k++)
+                    {
+                        var yy = (int)y0 + py * 2 + (k >> 1);
+                        var xx = x + px * 2 + (k & 1);
+                        if (yy >= 0 && yy < height && xx >= 0 && xx < width) pixels[yy * width + xx] = color;
+                    }
+                }
+            }
+        }
     }
 
     private static void DrawFireflies(int[] pixels, int width, int height, double t)
