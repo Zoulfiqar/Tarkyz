@@ -11,6 +11,7 @@
 - ★ Objectif positif : « 1 h de lecture par jour », compté dans les applis de ton choix ou tes focus Pomodoro, avec sa barre dans la colonne de gauche
 - ◔ Un petit compteur juste au-dessus de l'horloge de Windows pendant un Pomodoro ou un blocage (à activer dans ⚙ paramètres)
 - ⛶ Mode plein écran : rien que le minuteur, en grand, sur ton décor apaisé
+- 📖 Un README plus court et plus humain, et tout le détail rangé dans un guide, en français et en anglais
 
 ## 0.6 · décembre 2026
 

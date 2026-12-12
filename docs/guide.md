@@ -1,0 +1,112 @@
+# Le guide de Tarkyz
+
+[← Retour à l'accueil](../README.md) · [English](guide.en.md)
+
+Tout ce que le README ne dit pas, rangé ici pour qui veut aller au fond des choses.
+
+## Ce que Tarkyz sait faire
+
+**Bloquer des applis et des sites.** Tu choisis, ils ne s'ouvrent plus. Si une appli est déjà ouverte au moment où la règle commence, tu as une minute pour enregistrer ton travail avant qu'elle se ferme.
+
+**Doser au lieu d'interdire.** « 30 minutes de Discord par jour », et pas une de plus. Les sites comptent aussi, si l'extension est installée. Le compteur repart à minuit.
+
+**Suivre ton rythme.** Chaque règle a ses jours et ses heures : le soir, le matin, la semaine. Une plage comme 22:00 à 06:00 passe minuit, et le bouton « toujours » la garde active jour et nuit.
+
+**La liste blanche.** L'inverse du blocage : tout est fermé sauf les sites que tu choisis, comme Moodle ou Wikipédia. Pratique pour un examen, ou pour toujours. Elle a besoin de l'extension, et les navigateurs qui ne l'ont pas se ferment pendant ce temps.
+
+**Le Pomodoro.** Quatre rythmes, ou le tien. Les distractions se coupent pendant le focus et reviennent à la pause. Le bouton plein écran ne laisse que le minuteur, en grand, sur ton décor.
+
+**Un objectif positif.** Pas seulement moins d'écran, mais plus de ce qui compte : « une heure de lecture par jour ». Tu choisis les applis qui comptent, ou tes focus, et une barre se remplit dans la colonne de gauche.
+
+**Le bilan de la semaine.** Ton temps d'écran jour par jour, tes focus, et ta série de jours tenus. Un jour est tenu quand tu as utilisé le PC sans déblocage d'urgence et sans dépasser ta limite de temps d'écran. Un jour sans PC ne casse rien.
+
+**Le mode strict.** Une règle stricte et active ne se supprime pas sur un coup de tête. Elle se verrouille même une heure avant de commencer. Pour une vraie urgence, il y a une sortie, mais elle demande quinze minutes d'attente, puis un code, ou une phrase à recopier à la main si tu préfères.
+
+**Un petit compteur près de l'horloge.** Pendant un Pomodoro ou un blocage, si tu l'allumes dans les paramètres.
+
+**Deux langues.** Tarkyz suit la langue de Windows, et passe du français à l'anglais d'un clic dans les paramètres.
+
+**Les mises à jour.** Une nouvelle version ? Tarkyz la télécharge, vérifie son empreinte et l'installe. Tes règles restent où elles sont.
+
+## Le décor qui vit avec toi
+
+Prairie, eau, nuages ou étoiles : tout est dessiné en direct avec des lettres et des signes, sans photo ni vidéo. Le décor réagit à la souris. En mode « selon l'heure », il suit la journée : nuages le matin, prairie l'après-midi, eau le soir, étoiles la nuit.
+
+Il garde aussi la trace de tes efforts :
+
+- l'herbe pousse avec ta série de jours tenus, et des fleurs apparaissent dès le septième jour ;
+- chaque focus terminé laisse, pour la semaine, un pommier dans le pré, un canard jaune sur l'eau, un oiseau dans les nuages ou une étoile dorée dans la nuit ;
+- quand un blocage commence, une rafale de vent traverse le pré.
+
+## Ajouter l'extension à ton navigateur
+
+Elle est installée avec Tarkyz, dans `C:\Program Files\Tarkyz\Extension`. Elle n'est pas dans les boutiques : on l'ajoute à la main, une seule fois.
+
+**Edge ou Chrome**
+
+1. Ouvre `edge://extensions` (ou `chrome://extensions`).
+2. Active le **Mode développeur**.
+3. Clique sur **Charger l'extension décompressée** et choisis le dossier `C:\Program Files\Tarkyz\Extension`.
+
+Elle se met à jour toute seule avec Tarkyz. Le navigateur te rappellera parfois qu'une extension en mode développeur est active : c'est normal.
+
+**Firefox**
+
+1. Ouvre `about:debugging#/runtime/this-firefox`.
+2. Clique sur **Charger un module complémentaire temporaire** et choisis `manifest.json` dans le même dossier.
+
+Firefox l'oublie à chaque fermeture : il faudra la recharger au prochain lancement.
+
+## Questions fréquentes
+
+### Est-ce que je peux tricher ?
+
+Tu peux essayer. En mode strict :
+
+- changer l'heure de Windows ne raccourcit pas le blocage ;
+- renommer une appli ne la cache pas ;
+- supprimer la règle juste avant qu'elle commence ne marche pas, puisqu'elle se verrouille une heure avant ;
+- quitter Tarkyz ou arrêter son service ne suffit pas, le gardien le relance ;
+- le code d'urgence ne se demande pas « au cas où » pour plus tard : il ne sert qu'une heure.
+
+Mais il reste une porte, et c'est voulu. C'est ton PC : un administrateur peut toujours désinstaller Tarkyz, en recopiant une phrase un peu gênante. Un proxy peut aussi contourner le blocage des sites. Tarkyz ne t'enferme pas. Il change une envie de deux secondes en vraie décision, et c'est souvent assez.
+
+### La limite par jour marche-t-elle pour les sites ?
+
+Oui, avec l'extension. Elle compte le temps passé sur les sites de la règle quand tu les as devant toi, ou quand ils jouent du son. Applis et sites partagent le même compteur, et quand la limite est atteinte, tout se bloque jusqu'à minuit. Sans l'extension, seules les applis sont comptées.
+
+### Comment le désinstaller ?
+
+Dans **Paramètres → Applications**, cherche **Tarkyz**, puis **Désinstaller**. Tous les blocages sont levés proprement, et tu choisis de garder ou non tes données.
+
+## Comment ça marche
+
+```mermaid
+flowchart LR
+    A["Tarkyz<br>l'appli que tu vois"] -- demande --> B["Le service<br>décide et bloque"]
+    C["Le gardien"] -- "relance s'il s'arrête" --> B
+    B --> D["Applis"]
+    B --> E["Sites"]
+```
+
+L'appli n'a aucun pouvoir : elle demande, le service décide. Face à une règle stricte, il ne négocie pas. Tout le verrou tient là.
+
+| Projet | Rôle |
+|---|---|
+| `Tarkyz.Core` | Les règles, les horaires, le mode strict, le blocage |
+| `Tarkyz.Service` | Le service Windows qui applique les blocages |
+| `Tarkyz.Watchdog` | Le gardien qui relance le service |
+| `Tarkyz.UI` | L'appli et ses décors (WPF) |
+| `Tarkyz.Tests` | Les tests, lancés par GitHub à chaque changement |
+
+À chaque changement, GitHub compile Tarkyz, lance les tests, puis l'installe, l'essaie et le désinstalle sur une machine Windows neuve. Les versions sortent tout droit de ce circuit, avec leur empreinte SHA-256.
+
+Pour la sécurité dans le détail, voir [SECURITY.md](../SECURITY.md).
+
+## Le compiler soi-même
+
+Il faut Windows et le [SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0). Dans PowerShell ouvert en administrateur :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\installer\install.ps1
+```
