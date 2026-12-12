@@ -56,7 +56,7 @@ Avec l'extension pour Edge, Chrome ou Firefox, un site bloqué n'affiche plus un
 Tarkyz s'ouvre, et tu le retrouves ensuite dans le menu Démarrer. Pour ajouter l'extension à ton navigateur, [c'est par ici](docs/guide.md#ajouter-lextension-à-ton-navigateur).
 
 > [!IMPORTANT]
-> Tarkyz n'est pas encore signé. Si le **Contrôle intelligent des applications** (*Smart App Control*) est activé, Windows l'empêchera de démarrer. Mieux vaut ne pas le désactiver pour ça : essaie plutôt Tarkyz dans une machine virtuelle en attendant.
+> Tarkyz n'est pas encore signé. Si le **Contrôle intelligent des applications** (*Smart App Control*) est activé sur ton PC, Windows l'empêchera de démarrer. La plupart des PC ne l'ont pas : tu le vérifies dans **Sécurité Windows → Contrôle des applications et du navigateur**. Le désactiver reste ton choix, mais sache qu'il protège contre les virus et que, sur certaines versions de Windows, on ne peut le réactiver qu'en réinstallant Windows. Sinon, patience : une version signée est prévue.
 
 ## Tes données
 

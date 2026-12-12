@@ -56,7 +56,7 @@ With the extension for Edge, Chrome or Firefox, a blocked site no longer shows a
 Tarkyz opens, and you'll find it in the Start menu afterwards. To add the extension to your browser, [see the guide](docs/guide.en.md#adding-the-extension-to-your-browser).
 
 > [!IMPORTANT]
-> Tarkyz isn't signed yet. If **Smart App Control** is on, Windows won't let it start. Better not to turn it off for this: try Tarkyz in a virtual machine for now.
+> Tarkyz isn't signed yet. If **Smart App Control** is on, Windows won't let it start. Most PCs don't have it on: check in **Windows Security → App & browser control**. Turning it off is your call, but it does guard against malware, and on some versions of Windows it can only be turned back on by reinstalling Windows. Otherwise, hang on: a signed version is on the way.
 
 ## Your data
 
