@@ -1,0 +1,21 @@
+# Dependabot (gratuit sur GitHub) propose une fois par mois les nouvelles versions des actions et des
+# bibliothèques. Les actions sont verrouillées sur un commit précis, pour qu'aucune ne change dans notre dos :
+# sans ce rappel, elles ne recevraient plus leurs correctifs. Chaque proposition passe par la CI complète
+# avant d'être acceptée à la main.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      dotnet:
+        patterns: ["*"]

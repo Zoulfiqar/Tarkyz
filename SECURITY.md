@@ -25,6 +25,8 @@ Tarkyz repose sur un principe : **l'interface n'a aucun pouvoir, et le service n
 | ⚡ **Le courant saute en pleine écriture** | Écriture atomique, et la dernière version valide reprend le relais. |
 | ⬆️ **On piège une mise à jour** | Téléchargée en HTTPS depuis ce dépôt uniquement, dans un dossier réservé aux administrateurs, et comparée à son empreinte SHA-256 avant d'être installée. |
 | 📦 **Une dépendance a une faille** | Audit à chaque compilation : si c'est grave, rien ne sort. Chaque version est publiée avec son empreinte SHA-256. |
+| 🔗 **On pirate un outil de compilation** | Chaque action GitHub est verrouillée sur un commit précis : personne ne peut la changer dans notre dos. Dependabot propose chaque mois les nouvelles versions, et chacune repasse par l'essai complet. |
+| 🌐 **Une page web détourne l'extension** | La page de blocage n'ouvre que des adresses http et https, n'affiche que du texte, et aucun site ne peut l'afficher chez lui. Tarkyz n'écoute que son extension, qui peut seulement demander la liste des sites bloqués et ajouter du temps passé, jamais en retirer. |
 
 ## 🤫 Ta vie privée
 
