@@ -89,7 +89,7 @@ jobs:
         shell: pwsh
         run: |
           if ((Get-Content installer/mise-a-jour.ps1 -Raw) -notmatch "'<RSAKeyValue>") {
-            Write-Error "Aucune clé publique dans installer/mise-a-jour.ps1 : lance outils\\signer-version.ps1 -NouvelleCle (voir son en-tete)."
+            Write-Error "Aucune clé publique dans installer/mise-a-jour.ps1 : lance outils/signer-version.ps1 -NouvelleCle (voir son en-tête)."
             exit 1
           }
 
