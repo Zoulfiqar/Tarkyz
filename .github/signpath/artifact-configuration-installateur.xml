@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Ce que SignPath signe dans l'artefact "Tarkyz-installateur" : Tarkyz-installation.exe, fait avec Inno Setup
+  à partir des fichiers déjà signés (artifact-configuration.xml). C'est le premier fichier que les gens lancent :
+  sans signature, Smart App Control le bloquerait.
+  À copier dans SignPath : projet Tarkyz > Artifact Configurations, avec le slug "installateur".
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" />
+  </parameters>
+  <zip-file>
+    <pe-file path="Tarkyz-installation.exe" product-name="Tarkyz" product-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

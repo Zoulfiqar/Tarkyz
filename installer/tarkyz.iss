@@ -17,6 +17,10 @@ AppVersion={#Version}
 AppPublisher=Tarkyz
 AppPublisherURL=https://github.com/Zoulfiqar/Tarkyz
 VersionInfoVersion={#Version}
+; SignPath vérifie que le produit s'appelle Tarkyz et porte exactement la version des autres fichiers.
+VersionInfoTextVersion={#Version}
+VersionInfoProductVersion={#Version}
+VersionInfoProductTextVersion={#Version}
 VersionInfoProductName=Tarkyz
 VersionInfoCompany=Tarkyz
 VersionInfoCopyright=Licence MIT

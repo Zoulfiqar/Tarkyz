@@ -79,7 +79,7 @@ Tarkyz is not signed yet. We are applying for free code signing by [SignPath.io]
 - **Committers and reviewers:** [Zoulfiqar](https://github.com/Zoulfiqar)
 - **Approvers:** [Zoulfiqar](https://github.com/Zoulfiqar)
 - **Privacy policy:** This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
-- **System changes:** Tarkyz installs two Windows services, edits the hosts file to block websites, closes the apps chosen by the user, and starts with the Windows session. The installer says so before it starts, and uninstalling from Windows Settings removes everything.
+- **System changes:** Tarkyz installs two Windows services, edits the hosts file to block websites, closes the apps chosen by the user, starts with the Windows session, and lets the optional Tarkyz extension for Edge, Chrome and Firefox ask it which websites are blocked. The installer says so before it starts, and uninstalling from Windows Settings removes everything.
 
 ## Licence
 

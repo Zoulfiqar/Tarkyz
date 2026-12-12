@@ -114,10 +114,14 @@ jobs:
           overwrite: true
 
   # L'installateur en un seul fichier, fait avec Inno Setup à partir du paquet (signé, pour une version).
+  # Pour un tag, l'installateur est signé à son tour : c'est une seconde demande à approuver sur signpath.io.
   installateur:
     needs: [build, signature]
     if: ${{ !cancelled() && !failure() }}
     runs-on: windows-latest
+    timeout-minutes: 70
+    env:
+      A_SIGNER: ${{ startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION_ID != '' }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
@@ -141,6 +145,7 @@ jobs:
           }
 
       - name: Fabriquer Tarkyz-installation.exe
+        id: exe
         shell: pwsh
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
@@ -152,12 +157,47 @@ jobs:
           & $iscc /Q "/DPaquet=$((Resolve-Path paquet).Path)" "/DVersion=$version" installer\tarkyz.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Get-Item installateur\Tarkyz-installation.exe | Format-List Name, Length
+          "version=$version" >> $env:GITHUB_OUTPUT
 
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        id: installateur
         with:
           name: Tarkyz-installateur
           path: installateur/Tarkyz-installation.exe
           if-no-files-found: error
+
+      - name: Demander la signature de l'installateur à SignPath
+        if: env.A_SIGNER == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: Tarkyz
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: installateur
+          github-artifact-id: ${{ steps.installateur.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: installateur-signe
+          parameters: |
+            version: ${{ toJSON(steps.exe.outputs.version) }}
+
+      - name: Vérifier la signature de l'installateur
+        if: env.A_SIGNER == 'true'
+        shell: pwsh
+        run: |
+          $s = Get-AuthenticodeSignature installateur-signe\Tarkyz-installation.exe
+          if ($s.Status -ne 'Valid') { Write-Error "Tarkyz-installation.exe n'est pas signé : $($s.Status)"; exit 1 }
+          "Tarkyz-installation.exe : $($s.SignerCertificate.Subject)"
+
+      # L'installateur signé remplace l'autre : l'essai et la version utilisent celui-là.
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: env.A_SIGNER == 'true'
+        with:
+          name: Tarkyz-installateur
+          path: installateur-signe/Tarkyz-installation.exe
+          if-no-files-found: error
+          overwrite: true
 
   # Installe Tarkyz sur une machine Windows toute neuve, essaie les blocages et les triches, puis le désinstalle.
   essai:

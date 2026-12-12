@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Ce que SignPath signe dans le paquet Tarkyz (l'artefact "Tarkyz-installation" de la compilation).
-  À copier dans SignPath : projet Tarkyz > Artifact Configurations.
+  À copier dans SignPath : projet Tarkyz > Artifact Configurations, avec le slug "initial".
+  L'installateur .exe, fait ensuite à partir de ces fichiers, a sa propre configuration : artifact-configuration-installateur.xml.
   Seuls les fichiers de Tarkyz sont signés. Les fichiers de .NET restent tels quels : Microsoft les a déjà signés,
   et la SignPath Foundation interdit de signer le code des autres.
   Chaque fichier doit s'appeler Tarkyz et porter la même version, sinon la signature est refusée.
