@@ -1,6 +1,6 @@
 # 📜 Journal des versions
 
-## Prochaine version
+## 0.7 · décembre 2026
 
 - ✿ Ta série de jours tenus s'affiche dans la colonne de gauche, avec ton record. Un déblocage d'urgence ou une limite de temps d'écran dépassée la remet à zéro ; un jour sans PC ne casse rien
 - 🌱 Le pré pousse avec ta série : herbe rase et raide au début, hautes herbes qui ondulent à deux semaines, et des fleurs dès le 7ᵉ jour
