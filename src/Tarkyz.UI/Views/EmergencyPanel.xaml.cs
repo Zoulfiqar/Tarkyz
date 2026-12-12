@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using Tarkyz.Core.Ipc;
 using Tarkyz.Core.Models;
+using Tarkyz.Core.Strict;
 using Tarkyz.UI.Controls;
 
 namespace Tarkyz.UI.Views;
@@ -20,6 +21,7 @@ public partial class EmergencyPanel : UserControl
     private readonly DispatcherTimer _countdownTimer;
     private EmergencyUnlock? _pending;
     private bool _codeShown;
+    private readonly bool _phrase = Profile.Current.UnlockPhrase;
 
     /// <summary>The panel should go away.</summary>
     public event Action? Finished;
@@ -33,6 +35,12 @@ public partial class EmergencyPanel : UserControl
         AsciiFx.SetDecodeText(HeaderText, Lang.Pick($"> débloquer « {rule.Name} » ?", $"> unlock “{rule.Name}”?"));
         RuleNameText.Text = Lang.T("Cette règle est en Mode Strict et active. Un seul déblocage est possible par 24 h : l'attente est là pour te laisser le temps d'y repenser.");
         SetStep(1);
+        if (_phrase)
+        {
+            // Copied out by hand: pasting would take the effort away.
+            DataObject.AddPastingHandler(CodeBox, (_, args) => args.CancelCommand());
+            CodeBox.ContextMenu = null;
+        }
 
         _countdownTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _countdownTimer.Tick += (_, _) => UpdateCountdown();
@@ -127,7 +135,14 @@ public partial class EmergencyPanel : UserControl
         SetStep(3);
         WaitField.Particles = AsciiParticles.Fireflies;
         ShowStatus("L'attente est terminée.");
-        AsciiFx.SetDecodeText(RevealedCodeText, _pending.Code);
+        if (_phrase)
+        {
+            CodeLabel.Text = Lang.T("ta phrase");
+            CodeHint.Text = Lang.T("Recopie-la à la main, en entier, pour confirmer que tu veux vraiment débloquer cette règle.");
+            RevealedCodeText.FontSize = 17;
+            RevealedCodeText.Text = Phrase;
+        }
+        else AsciiFx.SetDecodeText(RevealedCodeText, _pending.Code);
         CodeEntryPanel.Visibility = Visibility.Visible;
         CodeBox.Focus();
     }
@@ -156,13 +171,26 @@ public partial class EmergencyPanel : UserControl
         }
     }
 
+    private string Phrase => UnlockPhrase.For(_pending?.Code ?? string.Empty, Lang.English);
+
     private async void OnConfirmClick(object sender, RoutedEventArgs e)
     {
+        var typed = CodeBox.Text.Trim();
+        if (_phrase)
+        {
+            if (!UnlockPhrase.Matches(typed, Phrase))
+            {
+                ShowStatus("Ce n'est pas tout à fait la phrase. Recopie-la en entier.");
+                return;
+            }
+            typed = _pending?.Code ?? string.Empty;
+        }
+
         var response = await App.ServiceClient.SendAsync(new IpcMessage
         {
             Command = IpcCommand.ConfirmEmergencyUnlock,
             RuleId = _rule.Id,
-            Code = CodeBox.Text.Trim()
+            Code = typed
         });
 
         if (response is { Success: true })
@@ -197,7 +225,7 @@ public partial class EmergencyPanel : UserControl
     {
         Mark(Step1, Lang.T("1. demander le déblocage"), 1, current);
         Mark(Step2, Lang.T("2. attendre"), 2, current);
-        Mark(Step3, Lang.T("3. retaper le code"), 3, current);
+        Mark(Step3, Lang.T(_phrase ? "3. recopier la phrase" : "3. retaper le code"), 3, current);
     }
 
     private static void Mark(TextBlock step, string label, int index, int current)

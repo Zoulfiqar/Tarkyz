@@ -90,10 +90,10 @@
                     <TextBlock x:Name="SitesLabel" Style="{StaticResource Text.Label}" Text="◆ sites" Margin="0,20,0,6" />
                     <CheckBox x:Name="ExamBox" Style="{StaticResource AsciiSwitch}" Margin="0,0,0,8"
                               Checked="OnExamChanged" Unchecked="OnExamChanged">
-                        <TextBlock Style="{StaticResource Text.Small}" Text="◇ mode examen : tout bloquer sauf ces sites" />
+                        <TextBlock Style="{StaticResource Text.Small}" Text="◇ liste blanche : tout bloquer sauf ces sites" />
                     </CheckBox>
                     <TextBlock x:Name="ExamHint" Style="{StaticResource Text.Small}" Margin="0,0,0,8" TextWrapping="Wrap" Visibility="Collapsed"
-                               Text="Pendant la règle, seul le navigateur qui a l'extension Tarkyz reste ouvert, et seulement sur ces sites. Les autres navigateurs se ferment après une minute. C'est un coup de pouce : il ne résiste pas à quelqu'un de très décidé." />
+                               Text="Pendant la règle, seul le navigateur qui a l'extension Tarkyz reste ouvert, et seulement sur ces sites. Les autres navigateurs se ferment après une minute. C'est un coup de pouce : il ne résiste pas à quelqu'un de très décidé. Idéal pour un examen, ou en permanence avec le planning « toujours »." />
                     <ItemsControl x:Name="DomainsList" Focusable="False">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -164,9 +164,11 @@
                             <TextBox x:Name="StartTimeBox" Width="72" Text="09:00" />
                             <TextBlock Style="{StaticResource Text.Label}" Text="à" VerticalAlignment="Center" Margin="12,0,8,0" />
                             <TextBox x:Name="EndTimeBox" Width="72" Text="18:00" />
+                            <Button Content="toujours" Padding="10,5" Margin="12,0,0,0" fx:AsciiFx.HoverArrow="False" Click="OnAlwaysClick"
+                                    ToolTip="Tous les jours, toute la journée" />
                         </StackPanel>
                         <TextBlock Style="{StaticResource Text.Small}" Margin="0,6,0,0"
-                                   Text="Sans jour coché, la règle ne s'active que par une session focus ou par sa limite. Une plage comme 22:00 à 06:00 passe minuit." />
+                                   Text="Sans jour coché, la règle ne s'active que par une session focus ou par sa limite. Une plage comme 22:00 à 06:00 passe minuit, et 00:00 à 00:00 dure toute la journée." />
                     </StackPanel>
 
                     <!-- Mode Strict -->

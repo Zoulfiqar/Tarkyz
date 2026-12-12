@@ -28,14 +28,16 @@
 | 🚪 **Ferme les distractions** | Choisis des applis et des sites : ils ne s'ouvrent plus. Si l'appli est déjà ouverte, tu as une minute pour enregistrer ton travail. |
 | ⏳ **Dose au lieu d'interdire** | « 30 minutes de Discord par jour », et pas une de plus. Les sites aussi, avec l'extension. Le compteur repart à minuit. |
 | 🌿 **Une page à la place de l'erreur** | Avec l'extension pour Edge, Chrome et Firefox, un site bloqué laisse place à ton décor et au temps qu'il reste. |
-| 📝 **Mode examen** | L'inverse : tout est bloqué sauf les sites que tu choisis, comme Moodle ou Wikipédia. Il faut l'extension, et les autres navigateurs se ferment le temps de l'examen. |
+| 📝 **Liste blanche** | L'inverse : tout est bloqué sauf les sites que tu choisis, comme Moodle ou Wikipédia. Pour un examen, ou en permanence avec le planning « toujours ». Il faut l'extension, et les autres navigateurs se ferment pendant ce temps. |
 | 🗓️ **Suit ton rythme** | Le soir, le matin, la semaine : chaque règle a ses jours et ses heures. |
-| 🍅 **Pomodoro** | Quatre rythmes, ou le tien. Les distractions se coupent pendant le focus et reviennent à la pause. |
+| 🍅 **Pomodoro** | Quatre rythmes, ou le tien. Les distractions se coupent pendant le focus et reviennent à la pause. En plein écran, rien que le minuteur. Et chaque focus terminé laisse un arbre, un canard, un oiseau ou une étoile dorée dans ton décor. |
+| ★ **Objectif positif** | Pas seulement moins d'écran : « 1 h de lecture par jour », avec sa barre qui se remplit. |
+| ◔ **Près de l'horloge** | Un petit compteur au-dessus de l'horloge de Windows, si tu le veux. |
 | 📊 **Bilan de la semaine** | Ton temps d'écran jour par jour, tes focus, et ta série de jours tenus : ✿ 6 jours sans déblocage d'urgence ni limite dépassée. Le pré pousse avec elle, et fleurit dès le 7ᵉ jour. |
 | 👋 **Fait connaissance** | Au premier lancement, cinq questions, et Tarkyz te propose des règles qui te ressemblent. |
 | 🇬🇧 **Parle anglais aussi** | Tarkyz suit la langue de Windows. Un clic dans ⚙ paramètres, et il passe du français à l'anglais. |
 | ⬆️ **Reste à jour en un clic** | Une nouvelle version ? Tarkyz la télécharge, la vérifie et l'installe. Tes règles ne bougent pas. |
-| 🔒 **Tient bon quand tu craques** | Le mode strict connaît tes ruses et les a déjà déjouées. Pour une vraie urgence, une sortie existe… après 15 minutes d'attente. |
+| 🔒 **Tient bon quand tu craques** | Le mode strict connaît tes ruses et les a déjà déjouées. Pour une vraie urgence, une sortie existe… après 15 minutes d'attente, et une phrase à recopier à la main si tu le choisis. |
 
 ## 🎨 Quatre décors, vivants
 

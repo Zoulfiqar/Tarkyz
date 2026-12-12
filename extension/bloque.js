@@ -78,9 +78,9 @@ function render(state) {
     show("tentatives", attemptsText(name));
   } else if (exam) {
     seen = name;
-    document.title = t(`${name} est fermé pendant l'examen`, `${name} is closed during the exam`);
+    document.title = t(`${name} est fermé par ta liste blanche`, `${name} is closed by your allowlist`);
     show("titre", document.title);
-    show("detail", t(`Mode examen · règle « ${exam.rule} »`, `Exam mode · rule “${exam.rule}”`)
+    show("detail", t(`Liste blanche · règle « ${exam.rule} »`, `Allowlist · rule “${exam.rule}”`)
       + (exam.strict ? t(" · [■] mode strict", " · [■] strict mode") : "")
       + t(" · seuls ces sites sont ouverts :", " · only these sites are open:"));
     show("reste", remaining());

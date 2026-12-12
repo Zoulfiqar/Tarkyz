@@ -43,15 +43,15 @@
                 HorizontalAlignment="Left" Click="OnRequestClick" />
 
         <StackPanel x:Name="CodeEntryPanel" Visibility="Collapsed">
-            <TextBlock Style="{StaticResource Text.Label}" Text="ton code" Margin="0,0,0,4" />
+            <TextBlock x:Name="CodeLabel" Style="{StaticResource Text.Label}" Text="ton code" Margin="0,0,0,4" />
             <TextBlock x:Name="RevealedCodeText" FontFamily="{StaticResource MonoFont}" FontSize="26" FontWeight="Medium"
-                       Foreground="{DynamicResource Berry}" Margin="0,0,0,12" />
-            <TextBlock Style="{StaticResource Text.Small}" Margin="0,0,0,6"
+                       Foreground="{DynamicResource Berry}" Margin="0,0,0,12" TextWrapping="Wrap" />
+            <TextBlock x:Name="CodeHint" Style="{StaticResource Text.Small}" Margin="0,0,0,6" TextWrapping="Wrap"
                        Text="Retape-le pour confirmer que tu veux vraiment débloquer cette règle." />
             <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Danger}" Content="&gt; confirmer"
                         Margin="8,0,0,0" Click="OnConfirmClick" />
-                <TextBox x:Name="CodeBox" FontSize="18" />
+                <TextBox x:Name="CodeBox" FontSize="18" TextWrapping="Wrap" />
             </DockPanel>
         </StackPanel>
     </StackPanel>

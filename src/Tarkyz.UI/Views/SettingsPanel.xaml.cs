@@ -21,6 +21,9 @@ public partial class SettingsPanel : UserControl
         // The language in use is the highlighted one; the other switches.
         (Lang.English ? EnglishButton : FrenchButton).SetResourceReference(StyleProperty, "Btn.Primary");
 
+        ShowUnlock();
+        ShowWidget();
+
         var installed = Release.Name(Updates.Installed);
         if (Updates.Available is { } version)
         {
@@ -50,6 +53,46 @@ public partial class SettingsPanel : UserControl
     private void OnEnglishClick(object sender, RoutedEventArgs e)
     {
         if (!Lang.English) ((App)Application.Current).SwitchLanguage();
+    }
+
+    private void OnWidgetOnClick(object sender, RoutedEventArgs e) => SetWidget(true);
+
+    private void OnWidgetOffClick(object sender, RoutedEventArgs e) => SetWidget(false);
+
+    private void SetWidget(bool on)
+    {
+        var profile = Profile.Current.Copy();
+        profile.ClockWidget = on;
+        Profile.Save(profile);
+        ShowWidget();
+    }
+
+    private void ShowWidget()
+    {
+        var (chosen, other) = Profile.Current.ClockWidget ? (WidgetOnButton, WidgetOffButton) : (WidgetOffButton, WidgetOnButton);
+        chosen.SetResourceReference(StyleProperty, "Btn.Primary");
+        other.ClearValue(StyleProperty);
+    }
+
+    private void OnCodeClick(object sender, RoutedEventArgs e) => SetUnlockPhrase(false);
+
+    private void OnPhraseClick(object sender, RoutedEventArgs e) => SetUnlockPhrase(true);
+
+    private void SetUnlockPhrase(bool phrase)
+    {
+        var profile = Profile.Current.Copy();
+        profile.UnlockPhrase = phrase;
+        Profile.Save(profile);
+        ShowUnlock();
+    }
+
+    /// <summary>The choice in use is highlighted.</summary>
+    private void ShowUnlock()
+    {
+        var phrase = Profile.Current.UnlockPhrase;
+        var (chosen, other) = phrase ? (PhraseButton, CodeButton) : (CodeButton, PhraseButton);
+        chosen.SetResourceReference(StyleProperty, "Btn.Primary");
+        other.ClearValue(StyleProperty);
     }
 
     private void OnCloseClick(object sender, RoutedEventArgs e) => Finished?.Invoke();

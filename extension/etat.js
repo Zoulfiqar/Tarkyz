@@ -9,8 +9,8 @@ async function refresh() {
   const open = [...new Set((state.exam?.allowed ?? []).map((site) => site.name))];
   const [link, text] = {
     ok: [t("(●) reliée à Tarkyz", "(●) linked to Tarkyz"), state.exam
-      ? t(`Mode examen : seuls ${list(open, 6)} ${open.length === 1 ? "est ouvert" : "sont ouverts"}.`,
-        `Exam mode: only ${list(open, 6)} ${open.length === 1 ? "is" : "are"} open.`)
+      ? t(`Liste blanche : seuls ${list(open, 6)} ${open.length === 1 ? "est ouvert" : "sont ouverts"}.`,
+        `Allowlist: only ${list(open, 6)} ${open.length === 1 ? "is" : "are"} open.`)
       : names.length === 0
       ? t("Aucun site bloqué en ce moment. Profite !", "No site blocked right now. Enjoy!")
       : t(`${names.length === 1 ? "Bloqué" : "Bloqués"} en ce moment : ${list(names, 8)}`, `Blocked right now: ${list(names, 8)}`)],

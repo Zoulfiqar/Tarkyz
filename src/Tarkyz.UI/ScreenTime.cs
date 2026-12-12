@@ -56,6 +56,11 @@ public static class ScreenTime
     public static TimeSpan TotalOn(DateTime day) =>
         TimeSpan.FromSeconds(_days.TryGetValue(Key(day), out var apps) ? apps.Values.Sum() : 0);
 
+    /// <summary>Time spent in these apps on that day.</summary>
+    public static TimeSpan TimeOn(DateTime day, IEnumerable<string> apps) =>
+        TimeSpan.FromSeconds(_days.TryGetValue(Key(day), out var all)
+            ? apps.Distinct(StringComparer.OrdinalIgnoreCase).Sum(app => all.GetValueOrDefault(app))
+            : 0);
     public static bool HasDataOn(DateTime day) => _days.ContainsKey(Key(day));
 
     public static List<(string App, TimeSpan Time)> TopApps(DateTime day, int count) =>

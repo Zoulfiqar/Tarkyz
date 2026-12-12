@@ -32,6 +32,10 @@ public partial class SidebarPanel : UserControl
 
     public event Action? WeekRequested;
 
+    public event Action? GoalRequested;
+
+    public event Action? FullScreenRequested;
+
     public SidebarPanel()
     {
         InitializeComponent();
@@ -41,6 +45,9 @@ public partial class SidebarPanel : UserControl
         Profile.Changed += ShowSeries;
         DaysHeld.Changed += ShowSeries;
         ScreenTime.MinutePassed += () => { if (IsVisible) ShowSeries(); };
+        ScreenTime.MinutePassed += () => { if (IsVisible) ShowGoal(); };
+        Profile.Changed += ShowGoal;
+        Pomodoro.Changed += ShowGoal;
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         timer.Tick += (_, _) =>
         {
@@ -59,6 +66,7 @@ public partial class SidebarPanel : UserControl
         _rules = rules;
         ShowPomodoro();
         ShowWeek();
+        ShowGoal();
 
         var enabled = _rules.Where(r => r.Rule.Enabled).Select(r => r.Rule).ToList();
         var apps = enabled.SelectMany(r => r.BlockedApps).Select(a => Path.GetFileName(a))
@@ -176,8 +184,64 @@ public partial class SidebarPanel : UserControl
 
         var done = Pomodoro.DoneToday;
         DoneText.Text = done == 0 ? Lang.T("○ aucun aujourd'hui") : new string('●', Math.Min(done, 12)) + Lang.Pick($" {done} aujourd'hui", $" {done} today");
+
+        // Each focus finished this week leaves something in the scene, depending on the theme.
+        var week = Pomodoro.DoneThisWeek;
+        var (fr, en) = ThemeManager.Scene switch
+        {
+            Controls.SceneKind.Water => ("un canard sur l'eau", "a duck on the water"),
+            Controls.SceneKind.Clouds => ("un oiseau dans le ciel", "a bird in the sky"),
+            Controls.SceneKind.Stars => ("une étoile dorée", "a golden star"),
+            _ => ("un arbre dans le pré", "a tree in the meadow")
+        };
+        DoneText.ToolTip = Lang.Pick(
+            $"Chaque focus terminé laisse {fr} dans le décor. Cette semaine : {week}.",
+            $"Each finished focus leaves {en} in the scene. This week: {week}.");
         ShowNow();
     }
+
+    // ---------- positive goal ----------
+
+    private bool _goalCheered;
+
+    private void ShowGoal()
+    {
+        var profile = Profile.Current;
+        if (!profile.HasGoal)
+        {
+            GoalText.Text = Lang.T("Du temps pour ce qui compte ?");
+            GoalBar.Visibility = Visibility.Collapsed;
+            GoalNote.Text = Lang.T("Lecture, code, révisions… choisis un objectif positif.");
+            GoalButton.Content = Lang.T("choisir un objectif");
+            return;
+        }
+
+        var done = (int)profile.GoalDoneOn(DateTime.Today).TotalMinutes;
+        var target = profile.GoalMinutes;
+        GoalText.Text = $"★ {profile.GoalName}";
+        GoalBar.Visibility = Visibility.Visible;
+        GoalBar.Text = AsciiFx.ProgressBar(Math.Min(1, done / (double)target), 16) + $" {done}/{target} min";
+        GoalButton.Content = Lang.T("modifier");
+        if (done >= target)
+        {
+            GoalNote.Text = Lang.T("Objectif atteint aujourd'hui, bravo ! 🌻");
+            if (!_goalCheered) GoalReached?.Invoke();
+            _goalCheered = true;
+        }
+        else
+        {
+            GoalNote.Text = done == 0 ? Lang.T("Pas encore commencé aujourd'hui.")
+                : Lang.Pick($"Encore {target - done} min aujourd'hui.", $"{target - done} more min today.");
+            _goalCheered = false;
+        }
+    }
+
+    /// <summary>The goal was just reached: the window can celebrate.</summary>
+    public event Action? GoalReached;
+
+    private void OnFullScreenClick(object sender, RoutedEventArgs e) => FullScreenRequested?.Invoke();
+
+    private void OnGoalClick(object sender, RoutedEventArgs e) => GoalRequested?.Invoke();
 
     private void OnNextRhythmClick(object sender, RoutedEventArgs e)
     {

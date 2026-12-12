@@ -57,6 +57,18 @@
             </StackPanel>
         </Border>
 
+        <!-- Objectif positif -->
+        <TextBlock Style="{StaticResource Side.Title}" Text="★ mon objectif" />
+        <Border Style="{StaticResource Side.Box}">
+            <StackPanel>
+                <TextBlock x:Name="GoalText" Style="{StaticResource Text.Heading}" Foreground="{DynamicResource OnForest}"
+                           TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="GoalBar" Style="{StaticResource Text.Label}" Foreground="{DynamicResource Sun}" Margin="0,4,0,0" />
+                <TextBlock x:Name="GoalNote" Style="{StaticResource Side.Small}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                <Button x:Name="GoalButton" Style="{StaticResource Side.Button}" Margin="0,10,0,0" Click="OnGoalClick" />
+            </StackPanel>
+        </Border>
+
         <!-- Pomodoro -->
         <TextBlock Style="{StaticResource Side.Title}" Text="◔ pomodoro" />
         <Border Style="{StaticResource Side.Box}">
@@ -70,6 +82,8 @@
                     <Button x:Name="StopButton" Style="{StaticResource Side.Button}" Content="stop" Margin="3,0" Click="OnStopClick" />
                     <Button x:Name="OptionsButton" Style="{StaticResource Side.Button}" Content="options" Margin="3,0" Click="OnOptionsClick" />
                 </UniformGrid>
+                <Button Style="{StaticResource Side.Button}" Content="⛶ plein écran" Margin="0,6,0,0" Click="OnFullScreenClick"
+                        ToolTip="Rien que le minuteur, en grand" />
                 <TextBlock x:Name="DoneText" Style="{StaticResource Text.Label}" Foreground="{DynamicResource Sun}" Margin="0,8,0,0" />
             </StackPanel>
         </Border>

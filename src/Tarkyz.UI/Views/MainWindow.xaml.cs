@@ -22,6 +22,8 @@ public partial class MainWindow : Window
     private bool? _serviceReachable;
     private string? _lastSubtitle;
     private ClosingWarningWindow? _closingWarning;
+    private readonly ClockWidget _clockWidget = new();
+    private FocusWindow? _focusWindow;
     private string[] _warnedApps = Array.Empty<string>();
     private readonly System.Collections.Generic.HashSet<string> _dismissedApps = new(StringComparer.OrdinalIgnoreCase);
 
@@ -34,10 +36,20 @@ public partial class MainWindow : Window
         UpdateSceneLabel();
         Pomodoro.FindRule = id => _rules.FirstOrDefault(vm => vm.Rule.Id == id)?.Rule;
         Pomodoro.RulesTouched += async () => await LoadRulesAsync();
+        Pomodoro.Changed += ShowSeriesInMeadow;
         Sidebar.SetRules(_rules);
         Sidebar.PomodoroStartRequested += StartPomodoro;
         Sidebar.PomodoroOptionsRequested += OpenPomodoroOptions;
+        Sidebar.GoalRequested += OpenGoal;
+        Sidebar.GoalReached += () => Meadow.Sweep();
         Sidebar.WeekRequested += OpenWeek;
+        Sidebar.FullScreenRequested += OpenFullScreen;
+        _clockWidget.OpenRequested += () =>
+        {
+            Show();
+            WindowState = WindowState.Normal;
+            Activate();
+        };
         StateChanged += (_, _) => OnWindowStateChanged();
         GlassBackdrop.Attach(Scene);
         PreviewMouseMove += (_, e) => Meadow.Nudge(e.GetPosition(Meadow));
@@ -172,17 +184,53 @@ public partial class MainWindow : Window
         _lastActive = active;
 
         ShowSeriesInMeadow();
+        _clockWidget.Block = MainBlock();
+        _clockWidget.Refresh();
     }
 
     private int _lastActive = -1;
 
+    /// <summary>The block in progress that ends last (an open-ended one first), or null.</summary>
+    private (string Name, DateTime? End)? MainBlock()
+    {
+        var main = _rules.Where(vm => vm.IsActiveNow)
+            .OrderByDescending(vm => Tarkyz.Core.Strict.RuleEngine.ActiveUntil(vm.Rule) ?? DateTime.MaxValue)
+            .FirstOrDefault();
+        return main == null ? null : (main.Rule.Name, Tarkyz.Core.Strict.RuleEngine.ActiveUntil(main.Rule));
+    }
+
+    /// <summary>Full screen, nothing but the time.</summary>
+    private void OpenFullScreen()
+    {
+        if (_focusWindow != null)
+        {
+            _focusWindow.Activate();
+            return;
+        }
+        _focusWindow = new FocusWindow(MainBlock, Meadow.Growth, Meadow.Flowers, Meadow.Rewards);
+        _focusWindow.StartRequested += () =>
+        {
+            // A strict start is confirmed in this window: the full screen would hide the question.
+            if (Pomodoro.Phase == PomodoroPhase.Idle && Pomodoro.IsStrict)
+            {
+                _focusWindow?.Close();
+                Show();
+                Activate();
+            }
+            StartPomodoro();
+        };
+        _focusWindow.Closed += (_, _) => _focusWindow = null;
+        _focusWindow.Show();
+    }
+
     /// <summary>The grass grows with the series of days held: full height at two weeks,
-    /// flowers from the seventh day on.</summary>
+    /// flowers from the seventh day on. Each focus finished this week adds a tree, a duck…</summary>
     private void ShowSeriesInMeadow()
     {
         var days = DaysHeld.Current;
         Meadow.Growth = Math.Min(1, days / 14.0);
         Meadow.Flowers = days < 7 ? 0 : Math.Min(80, 8 + (days - 7) * 6);
+        Meadow.Rewards = Pomodoro.DoneThisWeek;
     }
 
     private readonly System.Collections.Generic.HashSet<string> _limitNotices = new();
@@ -379,6 +427,14 @@ public partial class MainWindow : Window
         var options = new PomodoroOptions(_rules.Select(vm => vm.Rule));
         options.Finished += HidePanel;
         ShowPanel(options);
+    }
+
+    private void OpenGoal()
+    {
+        if (EditorHost.Content != null) return;
+        var panel = new GoalPanel();
+        panel.Finished += HidePanel;
+        ShowPanel(panel);
     }
 
     // ---------- update ----------

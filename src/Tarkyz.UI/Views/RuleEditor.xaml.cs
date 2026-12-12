@@ -220,6 +220,14 @@ public partial class RuleEditor : UserControl
         ExamHint.Visibility = IsExam ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    /// <summary>Every day, from 00:00 to 00:00: the rule never stops on its own.</summary>
+    private void OnAlwaysClick(object sender, RoutedEventArgs e)
+    {
+        foreach (var (toggle, _) in DayToggles()) toggle.IsChecked = true;
+        StartTimeBox.Text = "00:00";
+        EndTimeBox.Text = "00:00";
+    }
+
     private void ShowQuickSites() =>
         QuickSites.ItemsSource = SiteCatalog.Popular.Where(s => !_domains.Contains(s.Domain)).ToList();
 
@@ -313,9 +321,9 @@ public partial class RuleEditor : UserControl
         {
             if (!TimeSpan.TryParse(StartTimeBox.Text, out var start) || !TimeSpan.TryParse(EndTimeBox.Text, out var end)
                 || start < TimeSpan.Zero || end < TimeSpan.Zero
-                || start >= TimeSpan.FromDays(1) || end >= TimeSpan.FromDays(1) || start == end)
+                || start >= TimeSpan.FromDays(1) || end >= TimeSpan.FromDays(1))
             {
-                ShowError("Heures invalides : écris-les comme 09:00 et 18:00, avec deux heures différentes.");
+                ShowError("Heures invalides : écris-les comme 09:00 et 18:00.");
                 return;
             }
             schedule = new Schedule { Days = days, StartTime = start, EndTime = end };
@@ -323,7 +331,7 @@ public partial class RuleEditor : UserControl
 
         if (IsExam && _domains.Count == 0)
         {
-            ShowError("Le mode examen a besoin d'au moins un site autorisé.");
+            ShowError("La liste blanche a besoin d'au moins un site autorisé.");
             return;
         }
 
@@ -342,7 +350,7 @@ public partial class RuleEditor : UserControl
             }
             if (IsExam)
             {
-                ShowError("Le mode examen ne se combine pas avec une limite par jour.");
+                ShowError("La liste blanche ne se combine pas avec une limite par jour.");
                 return;
             }
             limit = minutes;

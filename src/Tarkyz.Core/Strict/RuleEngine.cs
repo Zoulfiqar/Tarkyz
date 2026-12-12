@@ -247,15 +247,25 @@ public class RuleEngine
 
         var now = Clock.Now;
         var sessionEnd = inSession ? rule.ManualSessionEndsUtc?.ToLocalTime() : null;
-        var scheduleEnd = rule.Schedule is { } s && s.IsActiveAt(now) ? ScheduleEnd(s, now) : (DateTime?)null;
+        var scheduled = rule.Schedule is { } s && s.IsActiveAt(now);
+        if (scheduled && rule.Schedule!.IsAlways) return null; // a permanent rule has no end
+        var scheduleEnd = scheduled ? ScheduleEnd(rule.Schedule!, now) : null;
         var limitEnd = rule.LimitReached() ? now.Date.AddDays(1) : (DateTime?)null;
 
         // They can overlap: the rule stays active until the latest (null when there is none).
         return new[] { sessionEnd, scheduleEnd, limitEnd }.Max();
     }
 
-    private static DateTime ScheduleEnd(Schedule s, DateTime now)
+    private static DateTime? ScheduleEnd(Schedule s, DateTime now)
     {
+        if (s.IsWholeDay)
+        {
+            // Runs until the first chosen day is over; every day, it never ends.
+            if (s.IsAlways) return null;
+            var end = now.Date.AddDays(1);
+            while (s.Days.Contains(end.DayOfWeek)) end = end.AddDays(1);
+            return end;
+        }
         var todayEnd = now.Date + s.EndTime;
         if (s.StartTime <= s.EndTime) return todayEnd;
         // Overnight window: before midnight it ends tomorrow morning, after midnight today.

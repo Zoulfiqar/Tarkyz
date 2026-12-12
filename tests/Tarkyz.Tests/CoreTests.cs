@@ -143,6 +143,40 @@ public class RuleGuardTests
     }
 }
 
+public class UnlockPhraseTests
+{
+    [Fact]
+    public void TheSentenceEndsWithTheCodeAndStaysTheSame()
+    {
+        var phrase = UnlockPhrase.For("482193", english: false);
+        Assert.EndsWith("482193", phrase);
+        Assert.Equal(phrase, UnlockPhrase.For("482193", english: false));
+        Assert.EndsWith("482193", UnlockPhrase.For("482193", english: true));
+    }
+
+    [Fact]
+    public void CaseSpacesApostrophesAndAccentsDoNotCount()
+    {
+        var phrase = UnlockPhrase.For("000007", english: false);
+        var sloppy = phrase.ToUpperInvariant().Replace("'", "’").Replace("é", "e").Replace(" ", "  ");
+        Assert.True(UnlockPhrase.Matches(sloppy, phrase));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("000007")]
+    public void TheCodeAloneIsNotEnough(string? typed) =>
+        Assert.False(UnlockPhrase.Matches(typed, UnlockPhrase.For("000007", english: false)));
+
+    [Fact]
+    public void AWrongCodeAtTheEndFails()
+    {
+        var phrase = UnlockPhrase.For("123456", english: false);
+        Assert.False(UnlockPhrase.Matches(phrase.Replace("123456", "123457"), phrase));
+    }
+}
+
 public class ScheduleTests
 {
     private static readonly DateTime Monday = new(2026, 1, 5);
@@ -163,6 +197,36 @@ public class ScheduleTests
     [InlineData(24 + 23, false)]
     public void Night(double hour, bool active) =>
         Assert.Equal(active, Make(22, 6).IsActiveAt(Monday.AddHours(hour)));
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(23.99, true)]
+    [InlineData(24, false)]      // Tuesday is not chosen
+    [InlineData(-0.01, false)]
+    public void WholeDay(double hour, bool active) =>
+        Assert.Equal(active, Make(0, 0).IsActiveAt(Monday.AddHours(hour)));
+
+    [Fact]
+    public void EveryDayAllDayNeverEnds()
+    {
+        var always = new Schedule { Days = Enum.GetValues<DayOfWeek>().ToList(), StartTime = TimeSpan.Zero, EndTime = TimeSpan.Zero };
+        Assert.True(always.IsAlways);
+        var rule = new BlockRule { Schedule = always, AllowedDomains = new() { "wikipedia.org" } };
+        Assert.True(RuleEngine.IsActiveNow(rule));
+        Assert.Null(RuleEngine.ActiveUntil(rule));
+        Assert.NotNull(RuleGuard.Clean(rule).Schedule);
+    }
+
+    [Fact]
+    public void AWholeDayEndsAtTheFirstMidnightNotChosen()
+    {
+        var today = Clock.Now.DayOfWeek;
+        var rule = new BlockRule
+        {
+            Schedule = new Schedule { Days = new() { today, (DayOfWeek)(((int)today + 1) % 7) }, StartTime = TimeSpan.Zero, EndTime = TimeSpan.Zero }
+        };
+        Assert.Equal(Clock.Now.Date.AddDays(2), RuleEngine.ActiveUntil(rule));
+    }
 
     private static Schedule Make(int from, int to) => new()
     {

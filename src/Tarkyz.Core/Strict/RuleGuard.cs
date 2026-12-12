@@ -36,7 +36,7 @@ public static class RuleGuard
             s.Days = (s.Days ?? new List<DayOfWeek>()).Where(d => Enum.IsDefined(d)).Distinct().ToList();
             var day = TimeSpan.FromDays(1);
             if (s.Days.Count == 0 || s.StartTime < TimeSpan.Zero || s.StartTime >= day
-                || s.EndTime < TimeSpan.Zero || s.EndTime >= day || s.StartTime == s.EndTime)
+                || s.EndTime < TimeSpan.Zero || s.EndTime >= day)
                 rule.Schedule = null;
         }
         return rule;

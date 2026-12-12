@@ -22,13 +22,15 @@ Tarkyz is a free, open source app and website blocker for Windows 10 and 11. It 
 | 🚪 **Blocks apps and websites** | They no longer open. If an app is already open, you get one minute to save your work. |
 | ⏳ **Daily limits** | "30 minutes of Discord a day", and not one more. Websites too, with the browser extension. The counter resets at midnight. |
 | 🌿 **A page instead of an error** | With the optional extension for Edge, Chrome and Firefox (installed in `C:\Program Files\Tarkyz\Extension`, load it as an unpacked extension), a blocked site shows your scene and the time left. |
-| 📝 **Exam mode** | The other way round: every site is blocked but the ones you pick. It needs the extension, and other browsers are closed until the exam ends. |
+| 📝 **Allowlist** | The other way round: every site is blocked but the ones you pick. For an exam, or all the time with the « always » schedule. It needs the extension, and other browsers are closed meanwhile. |
 | 🗓️ **Schedules** | Each rule has its own days and hours. |
-| 🍅 **Pomodoro** | Distractions are blocked during focus and come back for the break. |
+| 🍅 **Pomodoro** | Distractions are blocked during focus and come back for the break. Full screen shows nothing but the timer, and each finished focus leaves a tree, a duck, a bird or a golden star in your scene. |
+| ★ **Positive goal** | Not just less screen: "1 h of reading a day", with a bar that fills up. |
+| ◔ **By the clock** | A small counter above the Windows clock, if you want it. |
 | 📊 **Weekly report** | Screen time day by day, focus sessions, and your streak of days held: ✿ 6 days with no emergency unlock and no limit passed. The meadow grows with it, and blooms from day 7. Stored on your PC only. |
 | 🇬🇧 **English and French** | Tarkyz follows the language of Windows. One click in ⚙ settings switches between English and French. |
 | ⬆️ **One-click updates** | Checked only when you ask, or once a day if you turn it on. Downloads are verified before they are installed. |
-| 🔒 **Strict mode** | An active rule cannot be removed on impulse. For real emergencies, there is a way out, after a 15-minute wait. |
+| 🔒 **Strict mode** | An active rule cannot be removed on impulse. For real emergencies, there is a way out, after a 15-minute wait, and a sentence to copy out by hand if you choose. |
 | 🎨 **Four living scenes** | Grass, water, clouds and stars, drawn live with nothing but text characters. Or let them follow the time of day. |
 
 ## 🌿 A page instead of an error

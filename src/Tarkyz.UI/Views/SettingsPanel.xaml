@@ -29,6 +29,24 @@
                         <Button x:Name="EnglishButton" Content="english" Click="OnEnglishClick" />
                     </StackPanel>
 
+                    <!-- Compteur près de l'horloge -->
+                    <TextBlock Style="{StaticResource Text.Heading}" Text="◔ compteur près de l'horloge" Margin="0,28,0,0" />
+                    <TextBlock Style="{StaticResource Text.Small}" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Text="Un petit compteur juste au-dessus de l'horloge de Windows, pendant un Pomodoro ou un blocage. Un clic ouvre Tarkyz." />
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button x:Name="WidgetOnButton" Content="afficher" Margin="0,0,8,0" Click="OnWidgetOnClick" />
+                        <Button x:Name="WidgetOffButton" Content="ne pas afficher" Click="OnWidgetOffClick" />
+                    </StackPanel>
+
+                    <!-- Déblocage d'urgence -->
+                    <TextBlock Style="{StaticResource Text.Heading}" Text="[!] déblocage d'urgence" Margin="0,28,0,0" />
+                    <TextBlock Style="{StaticResource Text.Small}" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Text="Après l'attente, pour débloquer une règle stricte : retaper un code, ou recopier à la main une phrase qui fait réfléchir." />
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button x:Name="CodeButton" Content="un code" Margin="0,0,8,0" Click="OnCodeClick" />
+                        <Button x:Name="PhraseButton" Content="une phrase à recopier" Click="OnPhraseClick" />
+                    </StackPanel>
+
                     <!-- Mise à jour -->
                     <TextBlock Style="{StaticResource Text.Heading}" Text="↑ mise à jour" Margin="0,28,0,0" />
                     <TextBlock x:Name="VersionText" Style="{StaticResource Text.Small}" Margin="0,4,0,0" TextWrapping="Wrap" />

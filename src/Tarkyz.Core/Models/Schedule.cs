@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Tarkyz.Core.Models;
 
@@ -15,8 +16,15 @@ public class Schedule
     /// the window is treated as spanning midnight.</summary>
     public TimeSpan EndTime { get; set; } = new TimeSpan(18, 0, 0);
 
+    /// <summary>The same start and end (00:00 to 00:00): the whole of each chosen day.</summary>
+    public bool IsWholeDay => StartTime == EndTime;
+
+    /// <summary>Every day, all day: the rule never stops on its own.</summary>
+    public bool IsAlways => IsWholeDay && Days.Distinct().Count() == 7;
+
     public bool IsActiveAt(DateTime localNow)
     {
+        if (IsWholeDay) return Days.Contains(localNow.DayOfWeek);
         if (!Days.Contains(localNow.DayOfWeek) && !SpansFromPreviousDay(localNow))
             return false;
 

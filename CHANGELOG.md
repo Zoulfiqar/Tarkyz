@@ -5,6 +5,12 @@
 - ✿ Ta série de jours tenus s'affiche dans la colonne de gauche, avec ton record. Un déblocage d'urgence ou une limite de temps d'écran dépassée la remet à zéro ; un jour sans PC ne casse rien
 - 🌱 Le pré pousse avec ta série : herbe rase et raide au début, hautes herbes qui ondulent à deux semaines, et des fleurs dès le 7ᵉ jour
 - 🌬️ Une rafale traverse le pré quand un blocage commence, et sur la page de blocage quand tu tentes un site bloqué
+- 📝 Le mode examen devient la liste blanche : tout bloquer sauf quelques sites, pour un examen ou en permanence grâce au nouveau planning « toujours » (00:00 à 00:00 = toute la journée)
+- ✍️ Déblocage d'urgence au choix : retaper un code, ou recopier à la main une phrase qui fait réfléchir (« Mon moi de demain sera déçu, mais je débloque quand même »). Le copier-coller est refusé
+- 🦆 Chaque focus Pomodoro terminé laisse quelque chose dans ton décor pour la semaine : un arbre dans le pré, un canard jaune sur l'eau, un oiseau dans les nuages, une étoile dorée la nuit
+- ★ Objectif positif : « 1 h de lecture par jour », compté dans les applis de ton choix ou tes focus Pomodoro, avec sa barre dans la colonne de gauche
+- ◔ Un petit compteur juste au-dessus de l'horloge de Windows pendant un Pomodoro ou un blocage (à activer dans ⚙ paramètres)
+- ⛶ Mode plein écran : rien que le minuteur, en grand, sur ton décor apaisé
 
 ## 0.6 · décembre 2026
 

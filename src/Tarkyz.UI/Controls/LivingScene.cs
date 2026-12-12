@@ -88,6 +88,10 @@ public sealed class LivingScene : FrameworkElement
     /// <summary>Flowers in the grass: a few once a week is held, more as it goes on.</summary>
     public int Flowers { get; set; }
 
+    /// <summary>Focus periods finished this week: each leaves a tree in the meadow, a duck on the
+    /// water, a bird in the clouds or a golden star in the night sky.</summary>
+    public int Rewards { get; set; }
+
     /// <summary>Sends one gust of wind across the meadow, from left to right.</summary>
     public void Sweep()
     {
@@ -255,6 +259,7 @@ public sealed class LivingScene : FrameworkElement
         }
 
         if (Flowers > 0 && kind == SceneKind.Grass) DrawFlowers(pixels, width, height, t, wind * swing, Flowers);
+        if (Rewards > 0) DrawRewards(pixels, width, height, t, wind * swing, kind, Rewards);
         if (Fireflies && kind == SceneKind.Grass) DrawFireflies(pixels, width, height, t);
         _bitmap.WritePixels(new Int32Rect(0, 0, width, height), pixels, width * 4, 0);
     }
@@ -297,6 +302,104 @@ public sealed class LivingScene : FrameworkElement
                         var xx = x + px * 2 + (k & 1);
                         if (yy >= 0 && yy < height && xx >= 0 && xx < width) pixels[yy * width + xx] = color;
                     }
+                }
+            }
+        }
+    }
+
+    // A tree (leaves g/l, apple r, trunk b), a duck (body y, eye k, beak o), a bird with its
+    // wings up then flat (d), a golden star (s, heart c).
+    private static readonly string[] TreeShape = { "..ggg..", ".gglgg.", "ggrgggg", "gggglrg", ".ggggg.", "...b...", "...b..." };
+    private static readonly string[] DuckShape = { ".....yy.", "....ykyo", "y...yyy.", "yyyyyyy.", ".yyyyy.." };
+    private static readonly string[] BirdUp = { "d.....d", ".d...d.", "..d.d..", "...d..." };
+    private static readonly string[] BirdFlat = { ".......", "ddd.ddd", "...d...", "......." };
+    private static readonly string[] StarShape = { "..s..", ".sss.", "sscss", ".sss.", "..s.." };
+
+    private static void DrawRewards(int[] pixels, int width, int height, double t, double wind, SceneKind kind, int count)
+    {
+        var night = ThemeManager.IsDark;
+        int Dim(int color) => night ? Mix(color, 0x0A0F14, 0.35) : color;
+        var n = Math.Min(count, 40);
+
+        switch (kind)
+        {
+            case SceneKind.Grass:
+                // The nearest trees, lower down, are drawn last.
+                foreach (var i in Enumerable.Range(0, n).OrderBy(i => Hash(i + 1000, 2)))
+                {
+                    var x = Hash(i + 1000, 1) * (width - 28);
+                    var y = (0.2 + 0.72 * Hash(i + 1000, 2)) * height;
+                    var apples = i % 3 == 0;
+                    var lean = wind * 3 * Math.Sin(x * 0.011 + y * 0.006 - t * 1.1 + Hash(i + 1000, 3) * 2);
+                    Blit(pixels, width, height, TreeShape, x, y, 4, lean, 1, c => Dim(c switch
+                    {
+                        'l' => 0x8CC152,
+                        'r' => apples ? 0xE8503A : 0x2F6B24,
+                        'b' => 0x6E4B2A,
+                        _ => 0x2F6B24
+                    }));
+                }
+                break;
+
+            case SceneKind.Water:
+                for (var i = 0; i < n; i++)
+                {
+                    var speed = 3 + 5 * Hash(i + 2000, 3);
+                    var x = (Hash(i + 2000, 1) * width + t * speed) % (width + 60) - 30;
+                    var y = (0.18 + 0.74 * Hash(i + 2000, 2)) * height + 2 * Math.Sin(t * 1.5 + i);
+                    Blit(pixels, width, height, DuckShape, x, y, 4, 0, 1, c => Dim(c switch
+                    {
+                        'k' => 0x1A1A1A,
+                        'o' => 0xF08C2B,
+                        _ => 0xFFD43B
+                    }));
+                }
+                break;
+
+            case SceneKind.Clouds:
+                for (var i = 0; i < n; i++)
+                {
+                    var speed = 14 + 16 * Hash(i + 3000, 3);
+                    var x = (Hash(i + 3000, 1) * width + t * speed) % (width + 40) - 20;
+                    var y = (0.06 + 0.6 * Hash(i + 3000, 2)) * height + 6 * Math.Sin(t * 0.8 + i);
+                    var wings = Math.Sin(t * 6 + i * 1.3) > 0 ? BirdUp : BirdFlat;
+                    Blit(pixels, width, height, wings, x, y, 3, 0, 1, _ => night ? 0xC8D2E6 : 0x2B3A55);
+                }
+                break;
+
+            default:
+                for (var i = 0; i < n; i++)
+                {
+                    var x = Hash(i + 4000, 1) * (width - 15);
+                    var y = (0.04 + 0.76 * Hash(i + 4000, 2)) * height;
+                    var shine = 0.65 + 0.35 * Math.Sin(t * (1.5 + Hash(i + 4000, 3)) + i * 1.7);
+                    Blit(pixels, width, height, StarShape, x, y, 3, 0, shine, c => c == 'c' ? 0xFFFBE8 : 0xFFD566);
+                }
+                break;
+        }
+    }
+
+    /// <summary>Draws a little picture, each character a square of scale × scale pixels. The top
+    /// leans by <paramref name="lean"/> pixels while the foot stays put; below 1, it shows through.</summary>
+    private static void Blit(int[] pixels, int width, int height, string[] shape, double x0, double y0,
+        int scale, double lean, double opacity, Func<char, int> color)
+    {
+        var last = Math.Max(1, shape.Length - 1);
+        for (var py = 0; py < shape.Length; py++)
+        {
+            var x = (int)(x0 + lean * (last - py) / last);
+            for (var px = 0; px < shape[py].Length; px++)
+            {
+                var what = shape[py][px];
+                if (what == '.') continue;
+                var c = color(what);
+                for (var k = 0; k < scale * scale; k++)
+                {
+                    var yy = (int)y0 + py * scale + k / scale;
+                    var xx = x + px * scale + k % scale;
+                    if (yy < 0 || yy >= height || xx < 0 || xx >= width) continue;
+                    ref var pixel = ref pixels[yy * width + xx];
+                    pixel = opacity >= 1 ? c : Mix(pixel, c, opacity);
                 }
             }
         }

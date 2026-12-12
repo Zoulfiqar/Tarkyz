@@ -22,6 +22,23 @@ public sealed class Profile
     public double TargetHours { get; set; }
     /// <summary>Keys from <see cref="AllDistractions"/>.</summary>
     public List<string> Distractions { get; set; } = new();
+    /// <summary>A positive goal: time each day for what matters (« lecture », « code »…). Empty = none.</summary>
+    public string GoalName { get; set; } = string.Empty;
+    public int GoalMinutes { get; set; }
+    /// <summary>Apps whose time counts toward the goal, as the screen time names them.</summary>
+    public List<string> GoalApps { get; set; } = new();
+    /// <summary>Finished Pomodoro focus periods count too.</summary>
+    public bool GoalFocus { get; set; }
+
+    public bool HasGoal => GoalMinutes > 0 && (GoalApps.Count > 0 || GoalFocus);
+
+    /// <summary>Time given to the goal on that day.</summary>
+    public TimeSpan GoalDoneOn(DateTime day) =>
+        ScreenTime.TimeOn(day, GoalApps) + (GoalFocus ? TimeSpan.FromMinutes(Pomodoro.DoneOn(day) * Pomodoro.Settings.Focus) : TimeSpan.Zero);
+    /// <summary>A small counter above the clock while a Pomodoro or a block runs.</summary>
+    public bool ClockWidget { get; set; }
+    /// <summary>Emergency unlock: a sentence to copy out by hand instead of the bare code.</summary>
+    public bool UnlockPhrase { get; set; }
     /// <summary>Last day (yyyy-MM-dd) the "target reached" notice was shown.</summary>
     public string? NoticeDay { get; set; }
 

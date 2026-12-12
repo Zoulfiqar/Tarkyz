@@ -54,6 +54,8 @@ public class RuleCardViewModel : INotifyPropertyChanged
         get
         {
             if (Rule.Schedule is not { Days.Count: > 0 } s) return Lang.T(HasLimit ? "◔ limite par jour" : "pas de planning");
+            if (s.IsAlways) return Lang.T("◷ toujours active");
+            if (s.IsWholeDay) return $"◷ {DaysText(s.Days)} · " + Lang.T("toute la journée");
             return $"◷ {DaysText(s.Days)} · {s.StartTime:hh\\:mm}-{s.EndTime:hh\\:mm}";
         }
     }

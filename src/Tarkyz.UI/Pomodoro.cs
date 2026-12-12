@@ -84,6 +84,9 @@ public static class Pomodoro
     public static int DoneOn(DateTime day) =>
         Saved.Done.GetValueOrDefault(day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
 
+    /// <summary>Focus periods finished over the last seven days: each one leaves something in the scene.</summary>
+    public static int DoneThisWeek => Enumerable.Range(0, 7).Sum(d => DoneOn(DateTime.Today.AddDays(-d)));
+
     public static TimeSpan Remaining
     {
         get
