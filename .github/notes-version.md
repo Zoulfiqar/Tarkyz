@@ -1,4 +1,4 @@
-## 🚀 L'installer
+## 🚀 Installer Tarkyz
 
 1. Télécharge `Tarkyz-installation.exe` ci-dessous.
 2. Double-clique dessus et accepte la demande de Windows.

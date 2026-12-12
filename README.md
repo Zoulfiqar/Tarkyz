@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <b>Tu voulais juste regarder une vidéo. Trois heures plus tard, tu es encore là.</b>
+  <b>Tu voulais juste regarder une vidéo, ou lire deux ou trois tweets. Trois heures plus tard, tu es encore dessus.</b>
 </p>
 
 <p align="center">
@@ -47,7 +47,7 @@ Avec l'extension pour Edge, Chrome ou Firefox, un site bloqué n'affiche plus un
   <img src="docs/extension-water-light.png" alt="YouTube bloqué, sur l'eau" width="49%">
 </p>
 
-## L'installer
+## Installer Tarkyz
 
 1. Télécharge `Tarkyz-installation.exe` sur la page [Releases](../../releases).
 2. Double-clique dessus et accepte la demande de Windows.

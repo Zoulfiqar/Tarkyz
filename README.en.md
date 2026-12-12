@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <b>You only meant to watch one video. Three hours later, you're still there.</b>
+  <b>You only meant to watch one video, or read two or three tweets. Three hours later, you're still at it.</b>
 </p>
 
 <p align="center">
@@ -47,7 +47,7 @@ With the extension for Edge, Chrome or Firefox, a blocked site no longer shows a
   <img src="docs/extension-water-light.png" alt="YouTube blocked, on the water" width="49%">
 </p>
 
-## Install
+## Install Tarkyz
 
 1. Download `Tarkyz-installation.exe` from the [Releases](../../releases) page.
 2. Double-click it and accept the Windows prompt.
