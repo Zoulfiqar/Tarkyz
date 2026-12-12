@@ -230,7 +230,7 @@ jobs:
           path: ${{ runner.temp }}/captures
           if-no-files-found: ignore
 
-  # Un tag v0.2 prépare une version en brouillon : il reste à la relire et à la publier.
+  # Un tag v0.2 prépare une version en brouillon : il reste à la signer (outils/signer-version.ps1), la relire et la publier.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [build, installateur, essai]
@@ -249,6 +249,15 @@ jobs:
         with:
           name: Tarkyz-installateur
           path: .
+
+      # Sans clé publique, la mise à jour en un clic refuserait toute version : rien ne sort.
+      - name: Vérifier la clé de publication
+        shell: pwsh
+        run: |
+          if ((Get-Content installer/mise-a-jour.ps1 -Raw) -notmatch "'<RSAKeyValue>") {
+            Write-Error "Aucune clé publique dans installer/mise-a-jour.ps1 : lance outils/signer-version.ps1 -NouvelleCle (voir son en-tête)."
+            exit 1
+          }
 
       - name: Créer la version en brouillon
         shell: pwsh

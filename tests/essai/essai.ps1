@@ -369,9 +369,18 @@ $code = Invoke-Script "$installDir\mise-a-jour.ps1" @()
 Check "Chercher une mise a jour fonctionne" 1 { $code -eq 0 -and (Get-Item $app).VersionInfo.ProductVersion -eq $here }
 $code = Invoke-Script "$installDir\mise-a-jour.ps1" @("-Force")
 # Juste apres une sortie, la version publiee peut etre celle-ci : elle se reinstalle alors a l'identique.
-$latest = (Invoke-RestMethod "https://api.github.com/repos/Zoulfiqar/Tarkyz/releases/latest" -Headers @{ "User-Agent" = "Tarkyz-essai" }).tag_name.TrimStart("v")
+$release = Invoke-RestMethod "https://api.github.com/repos/Zoulfiqar/Tarkyz/releases/latest" -Headers @{ "User-Agent" = "Tarkyz-essai" }
+$latest = $release.tag_name.TrimStart("v")
 $same = $here -like "$latest*"
-Check "La derniere version publiee se telecharge et s'installe" 15 { $code -eq 0 -and ($same -or (Get-Item $app).VersionInfo.ProductVersion -ne $here) -and (Test-Running TarkyzService) }
+# Elle n'est installee que si elle porte la signature de l'auteur (et si ce script connait sa cle).
+$signed = @($release.assets | Where-Object { $_.name -eq "Tarkyz-installation.zip.sig" }).Count -gt 0 -and
+    (Get-Content "$installDir\mise-a-jour.ps1" -Raw) -match "'<RSAKeyValue>"
+if ($signed) {
+    Check "La derniere version publiee se telecharge et s'installe" 15 { $code -eq 0 -and ($same -or (Get-Item $app).VersionInfo.ProductVersion -ne $here) -and (Test-Running TarkyzService) }
+}
+else {
+    Check "Une version sans signature est refusee" 1 { $code -ne 0 -and (Get-Item $app).VersionInfo.ProductVersion -eq $here -and (Test-Running TarkyzService) }
+}
 Check "Le telechargement est nettoye" 1 { -not (Test-Path "$installDir\telechargement") }
 [IO.File]::WriteAllText("$installDir\App\vieux.txt", "reste d'une ancienne version")
 $code = Invoke-Script "$Package\installer\install.ps1" @("-Prebuilt", "$Package\build")

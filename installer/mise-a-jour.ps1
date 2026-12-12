@@ -2,6 +2,10 @@
 #
 # Ce script vit dans Program Files et telecharge lui-meme, dans un dossier reserve aux
 # administrateurs : aucun autre programme ne peut glisser ses fichiers a la place.
+# Chaque version est signee hors de GitHub, avec une cle que seul l'auteur detient (voir
+# outils\signer-version.ps1). Le script refuse tout fichier dont la signature ne correspond pas a
+# une cle ci-dessous : meme quelqu'un qui pourrait modifier les versions sur GitHub ne peut pas
+# en faire installer une autre.
 # -Force : reinstalle la derniere version publiee, meme si elle n'est pas plus recente.
 
 param([switch]$Force)
@@ -14,9 +18,33 @@ $installDir = "$env:ProgramFiles\Tarkyz"
 $stage = "$installDir\telechargement"
 $site = "https://github.com/Zoulfiqar/Tarkyz/releases"
 
+# Cles publiques de publication (RSA 3072). Une seule suffit ; une seconde permet de changer de cle.
+# outils\signer-version.ps1 -NouvelleCle remplit cette liste.
+$publicKeys = @(
+    # CLE-DE-PUBLICATION
+)
+
 function Remove-Folder([string]$path) {
     # Contrairement a Remove-Item, ne suit jamais un lien vers un autre dossier.
     if ([IO.Directory]::Exists($path)) { [IO.Directory]::Delete($path, $true) }
+}
+
+function Test-Signature([string]$version, [string]$hash, [string]$signatureFile) {
+    # Ce qui est signe : le nom du fichier, la version et son empreinte. Une ancienne version signee
+    # ne peut donc pas etre presentee sous un nouveau numero.
+    $message = [Text.Encoding]::UTF8.GetBytes("Tarkyz-installation.zip`nv$version`n$($hash.ToLowerInvariant())`n")
+    try { $signature = [Convert]::FromBase64String([IO.File]::ReadAllText($signatureFile).Trim()) } catch { return $false }
+    foreach ($key in $publicKeys) {
+        $rsa = New-Object Security.Cryptography.RSACng
+        try {
+            $rsa.FromXmlString($key)
+            if ($rsa.KeySize -ge 3072 -and $rsa.VerifyData($message, $signature,
+                    [Security.Cryptography.HashAlgorithmName]::SHA256, [Security.Cryptography.RSASignaturePadding]::Pss)) { return $true }
+        }
+        catch { }
+        finally { $rsa.Dispose() }
+    }
+    return $false
 }
 
 function ConvertTo-Version([string]$text) {
@@ -47,19 +75,21 @@ try {
         Write-Host "Tarkyz $installed est deja la derniere version." -ForegroundColor Green
     }
     else {
+        if ($publicKeys.Count -eq 0) { throw "Aucune cle de publication dans ce script : la mise a jour automatique est impossible." }
         Write-Host "Telechargement de Tarkyz $latest (environ 150 Mo)..." -ForegroundColor Cyan
         Remove-Folder $stage
         New-Item -ItemType Directory $stage | Out-Null
         $zip = "$stage\Tarkyz-installation.zip"
         $web = New-Object Net.WebClient
         $web.Headers.Add("User-Agent", "Tarkyz")
-        $web.DownloadFile("$site/download/v$latest/Tarkyz-installation.zip.sha256", "$zip.sha256")
+        try { $web.DownloadFile("$site/download/v$latest/Tarkyz-installation.zip.sig", "$zip.sig") }
+        catch { throw "La version $latest n'est pas signee : rien n'a ete installe." }
         $web.DownloadFile("$site/download/v$latest/Tarkyz-installation.zip", $zip)
 
-        Write-Host "Verification..." -ForegroundColor Cyan
-        $expected = ([IO.File]::ReadAllText("$zip.sha256").Trim() -split "\s+")[0]
-        if ($expected -notmatch "^[0-9a-fA-F]{64}$" -or (Get-FileHash $zip -Algorithm SHA256).Hash -ne $expected) {
-            throw "Le fichier telecharge est abime ou a ete modifie : rien n'a ete installe."
+        Write-Host "Verification de la signature..." -ForegroundColor Cyan
+        $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
+        if (-not (Test-Signature $latest $hash "$zip.sig")) {
+            throw "La signature ne correspond pas : le fichier est abime ou a ete modifie. Rien n'a ete installe."
         }
 
         Add-Type -AssemblyName System.IO.Compression.FileSystem
