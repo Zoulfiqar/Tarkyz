@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:fx="clr-namespace:Tarkyz.UI.Controls"
         Title="Tarkyz" WindowStyle="None" ResizeMode="NoResize" WindowState="Maximized" Topmost="True"
-        Background="Black" FontFamily="{StaticResource SansFont}" KeyDown="OnKeyDown" MouseMove="OnMouseMove">
+        Background="Black" FontFamily="{StaticResource SansFont}" PreviewKeyDown="OnKeyDown" MouseMove="OnMouseMove">
     <Grid>
         <fx:LivingScene x:Name="Scene" />
         <!-- Darker in the middle, so the time reads well over the scene. -->

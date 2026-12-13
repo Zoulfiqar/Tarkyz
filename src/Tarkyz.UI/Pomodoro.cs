@@ -88,12 +88,20 @@ public static class Pomodoro
     public static int DoneOn(DateTime day) =>
         Saved.Done.GetValueOrDefault(day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
 
-    /// <summary>Minutes of focus finished that day (days saved before this was counted: a guess from the count).</summary>
-    public static int MinutesOn(DateTime day)
+    /// <summary>Minutes of focus done that day, the focus under way included
+    /// (days saved before this was counted: a guess from the count).</summary>
+    public static int MinutesOn(DateTime day) =>
+        SavedMinutesOn(day) + (day.Date == DateTime.Today ? FocusMinutesSoFar : 0);
+
+    private static int SavedMinutesOn(DateTime day)
     {
         var key = day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         return Saved.Minutes.TryGetValue(key, out var minutes) ? minutes : DoneOn(day) * Settings.Focus;
     }
+
+    /// <summary>Whole minutes already spent in the focus period under way (paused or not).</summary>
+    private static int FocusMinutesSoFar =>
+        Phase == PomodoroPhase.Focus ? Math.Max(0, (int)(Length(PomodoroPhase.Focus) - Remaining).TotalMinutes) : 0;
 
     public static int MinutesToday => MinutesOn(DateTime.Today);
 
@@ -165,7 +173,11 @@ public static class Pomodoro
     public static void Skip()
     {
         if (Phase == PomodoroPhase.Idle) return;
-        if (Phase == PomodoroPhase.Focus) EndBlocking();
+        if (Phase == PomodoroPhase.Focus)
+        {
+            EndBlocking();
+            Bank(FocusMinutesSoFar, finished: false); // the minutes worked still count toward the goal
+        }
         Enter(Next(), run: true);
     }
 
@@ -173,10 +185,26 @@ public static class Pomodoro
     {
         if (Phase == PomodoroPhase.Idle) return;
         var wasFocus = Phase == PomodoroPhase.Focus;
+        if (wasFocus) Bank(FocusMinutesSoFar, finished: false);
         Phase = PomodoroPhase.Idle;
         Running = false;
         if (wasFocus) EndBlocking();
         Changed?.Invoke();
+    }
+
+    /// <summary>Adds focus minutes to today, and cheers the first time the daily goal is reached.</summary>
+    private static void Bank(int minutes, bool finished)
+    {
+        if (minutes <= 0 && !finished) return;
+        var before = SavedMinutesOn(DateTime.Today);
+        Saved.Minutes[Today] = before + minutes;
+        if (finished) Saved.Done[Today] = DoneToday + 1;
+        Save();
+        var goal = Settings.DailyGoal;
+        if (goal > 0 && before < goal && before + minutes >= goal && Settings.Notify)
+            Announced?.Invoke(Lang.T("Objectif du jour atteint"),
+                Lang.Pick($"{Duration(before + minutes)} de focus aujourd'hui. Bravo, belle journée de travail.",
+                    $"{Duration(before + minutes)} of focus today. Well done, that was a good day's work."));
     }
 
     public static void UsePreset(int index)
@@ -215,17 +243,7 @@ public static class Pomodoro
         if (ended == PomodoroPhase.Focus)
         {
             EndBlocking();
-            if (!slept)
-            {
-                var before = GoalReached;
-                Saved.Minutes[Today] = MinutesToday + (int)Math.Round(Length(PomodoroPhase.Focus).TotalMinutes);
-                Saved.Done[Today] = DoneToday + 1;
-                Save();
-                if (!before && GoalReached && Settings.Notify)
-                    Announced?.Invoke(Lang.T("Objectif du jour atteint"),
-                        Lang.Pick($"{Duration(MinutesToday)} de focus aujourd'hui. Bravo, belle journée de travail.",
-                            $"{Duration(MinutesToday)} of focus today. Well done, that was a good day's work."));
-            }
+            if (!slept) Bank((int)Math.Round(Length(PomodoroPhase.Focus).TotalMinutes), finished: true);
         }
 
         var next = Next();

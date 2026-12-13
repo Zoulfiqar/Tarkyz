@@ -8,7 +8,8 @@ namespace Tarkyz.UI.Views;
 
 /// <summary>
 /// Full screen, nothing but the time: the Pomodoro under way (or the block in progress) over the
-/// calm living scene. Escape, or the button that shows when the mouse moves, leaves it. Leaving
+/// calm living scene. Escape or F, or the button that shows when the mouse moves, leaves it; Space
+/// starts or pauses, as in the main window (caught before the buttons, which would take it). Leaving
 /// never stops a block: that stays the job of the rules.
 /// </summary>
 public partial class FocusWindow : Window
@@ -116,9 +117,23 @@ public partial class FocusWindow : Window
 
     private void OnKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Escape) return;
+        if (e.IsRepeat || Keyboard.Modifiers != ModifierKeys.None) return;
+        switch (e.Key)
+        {
+            case Key.Escape:
+            case Key.F:
+                Close();
+                break;
+            case Key.Space:
+                // Same as the button: pause, or start (the main window confirms a strict start).
+                if (Pomodoro.Running) { if (Pomodoro.CanPause) Pomodoro.Pause(); }
+                else StartRequested?.Invoke();
+                Refresh();
+                break;
+            default:
+                return;
+        }
         e.Handled = true;
-        Close();
     }
 
     private void OnMouseMove(object sender, MouseEventArgs e)

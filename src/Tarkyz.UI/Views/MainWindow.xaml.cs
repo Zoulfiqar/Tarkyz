@@ -53,6 +53,8 @@ public partial class MainWindow : Window
         StateChanged += (_, _) => OnWindowStateChanged();
         GlassBackdrop.Attach(Scene);
         PreviewMouseMove += (_, e) => Meadow.Nudge(e.GetPosition(Meadow));
+        PreviewKeyDown += OnShortcutKey;
+        KeyDown += OnEscapeKey;
         ThemeManager.ThemeChanged += UpdateMeadow;
         ThemeManager.ThemeChanged += UpdateThemeLabel; // the scene can change on its own, with the hour
         UpdateMeadow();
@@ -393,6 +395,55 @@ public partial class MainWindow : Window
         if (e.Key != System.Windows.Input.Key.Escape) return;
         e.Handled = true;
         _question?.TrySetResult(false);
+    }
+
+    // ---------- keyboard ----------
+
+    /// <summary>Space starts or pauses the Pomodoro, F opens the full screen, N a new rule.
+    /// Only on the main view, and never while typing.</summary>
+    private void OnShortcutKey(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.IsRepeat || System.Windows.Input.Keyboard.Modifiers != System.Windows.Input.ModifierKeys.None) return;
+        if (EditorHost.Content != null || WelcomeHost.Content != null || _question != null) return;
+        if (System.Windows.Input.Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase or PasswordBox or ComboBox) return;
+
+        switch (e.Key)
+        {
+            case System.Windows.Input.Key.Space:
+                if (!Pomodoro.Running) StartPomodoro();
+                else if (Pomodoro.CanPause) Pomodoro.Pause();
+                break;
+            case System.Windows.Input.Key.F:
+                OpenFullScreen();
+                break;
+            case System.Windows.Input.Key.N:
+                OpenEditor(null);
+                break;
+            default:
+                return;
+        }
+        e.Handled = true;
+    }
+
+    /// <summary>Escape closes the question or the open panel, wherever the focus is.
+    /// Reached only when nothing handled it on the way.</summary>
+    private void OnEscapeKey(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Escape) return;
+        if (_question != null)
+        {
+            _question.TrySetResult(false);
+            e.Handled = true;
+        }
+        else if (EditorHost.Content is UIElement panel)
+        {
+            // Each panel knows how to close itself (the rule editor first closes its suggestions).
+            panel.RaiseEvent(new System.Windows.Input.KeyEventArgs(e.KeyboardDevice, e.InputSource, e.Timestamp, e.Key)
+            {
+                RoutedEvent = PreviewKeyDownEvent
+            });
+            e.Handled = true;
+        }
     }
 
     private async void OnStartSessionClick(object sender, RoutedEventArgs e)

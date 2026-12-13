@@ -14,7 +14,7 @@ Everything the README leaves out, gathered here for anyone who wants the full pi
 
 **The allowlist.** The other way round: everything is closed except the sites you choose, like Moodle or Wikipedia. Handy for an exam, or for good. It needs the extension, and browsers without it are closed meanwhile. To keep private browsing, tick "Allow in private browsing" in the extension's settings: otherwise that browser is closed too, so a private window can't slip around the allowlist.
 
-**Pomodoro.** Four rhythms, or your own. Distractions switch off during focus and come back for the break. The full screen button leaves nothing but the timer, big, over your scene. In the options you can set a goal for the day, say 6 hours of focus: the bar moves on with each focus you finish.
+**Pomodoro.** Four rhythms, or your own. Distractions switch off during focus and come back for the break. The full screen button leaves nothing but the timer, big, over your scene. In the options you can set a goal for the day, say 6 hours of focus: the bar creeps forward minute by minute while you work. The keyboard is enough: space to start or pause, F for full screen, Escape to close.
 
 **A positive goal.** Not just less screen, but more of what matters: "an hour of reading a day". You choose the apps that count, or your focus sessions, and a bar fills up in the left column.
 

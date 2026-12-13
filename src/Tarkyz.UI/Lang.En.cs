@@ -366,7 +366,7 @@ public static partial class Lang
         ["moyen"] = "medium",
         ["fort"] = "loud",
         ["objectif du jour"] = "today's goal",
-        ["Le temps de focus que tu veux faire chaque jour. Seuls les focus terminés comptent."] = "The focus time you want each day. Only finished focus periods count.",
+        ["Le temps de focus que tu veux faire chaque jour. Chaque minute de focus compte, même si tu passes ou arrêtes avant la fin."] = "The focus time you want each day. Every minute of focus counts, even if you skip or stop before the end.",
         ["aucun"] = "none",
         ["Passer directement à la suite, sans compter ce focus"] = "Go straight to what comes next, without counting this focus",
         ["Objectif du jour atteint"] = "Today's goal reached",

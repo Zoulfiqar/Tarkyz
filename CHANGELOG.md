@@ -1,5 +1,10 @@
 # 📜 Journal des versions
 
+## 0.8.1 · décembre 2026
+
+- ◔ L'objectif du jour avance minute par minute pendant un focus, au lieu d'attendre sa toute fin. Les minutes d'un focus passé ou arrêté en route comptent aussi
+- ⌨ Le clavier marche partout, sans rien apprendre : espace lance ou met en pause le Pomodoro, F ouvre et ferme le plein écran, N crée une règle, et Échap ferme ce qui est ouvert, où que soit le curseur
+
 ## 0.8 · décembre 2026
 
 - ♪ Des sons d'ambiance qui suivent ton décor : le vent dans la prairie, l'eau qui coule, la pluie dans les nuages, les grenouilles et un grillon lointain la nuit. Jamais, pendant les focus, ou quand Tarkyz est à l'écran : c'est toi qui choisis dans ⚙ paramètres, et rien ne joue tant que tu ne l'as pas demandé

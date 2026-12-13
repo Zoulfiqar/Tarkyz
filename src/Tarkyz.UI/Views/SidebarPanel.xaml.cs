@@ -49,10 +49,17 @@ public partial class SidebarPanel : UserControl
         Profile.Changed += ShowGoal;
         Pomodoro.Changed += ShowGoal;
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        var shownMinutes = -1;
         timer.Tick += (_, _) =>
         {
             ShowNow();
             if (DateTime.Now.DayOfWeek != _shownDay) ShowWeek();
+            // The daily goal moves minute by minute during a focus.
+            if (Pomodoro.Settings.DailyGoal > 0 && Pomodoro.MinutesToday != shownMinutes)
+            {
+                shownMinutes = Pomodoro.MinutesToday;
+                ShowPomodoro();
+            }
         };
         IsVisibleChanged += (_, _) =>
         {

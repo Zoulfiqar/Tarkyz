@@ -39,7 +39,7 @@
                     <TextBlock Style="{StaticResource Text.Label}" Text="objectif du jour" Margin="0,24,0,6" />
                     <WrapPanel x:Name="GoalChoices" />
                     <TextBlock Style="{StaticResource Text.Small}" TextWrapping="Wrap"
-                               Text="Le temps de focus que tu veux faire chaque jour. Seuls les focus terminés comptent." />
+                               Text="Le temps de focus que tu veux faire chaque jour. Chaque minute de focus compte, même si tu passes ou arrêtes avant la fin." />
 
                     <TextBlock Style="{StaticResource Text.Label}" Text="bloquer pendant le focus" Margin="0,24,0,6" />
                     <WrapPanel x:Name="RulePanel" />
