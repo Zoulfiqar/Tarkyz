@@ -14,7 +14,7 @@ Tout ce que le README ne dit pas, rangé ici pour qui veut aller au fond des cho
 
 **La liste blanche.** L'inverse du blocage : tout est fermé sauf les sites que tu choisis, comme Moodle ou Wikipédia. Pratique pour un examen, ou pour toujours. Elle a besoin de l'extension, et les navigateurs qui ne l'ont pas se ferment pendant ce temps. Pour garder la navigation privée, coche « Autoriser en navigation privée » dans les réglages de l'extension : sinon, le navigateur se ferme lui aussi, pour qu'une fenêtre privée n'y échappe pas.
 
-**Le Pomodoro.** Quatre rythmes, ou le tien. Les distractions se coupent pendant le focus et reviennent à la pause. Le bouton plein écran ne laisse que le minuteur, en grand, sur ton décor.
+**Le Pomodoro.** Quatre rythmes, ou le tien. Les distractions se coupent pendant le focus et reviennent à la pause. Le bouton plein écran ne laisse que le minuteur, en grand, sur ton décor. Dans les options, tu peux te fixer un objectif du jour, par exemple 6 h de focus : la barre avance à chaque focus terminé.
 
 **Un objectif positif.** Pas seulement moins d'écran, mais plus de ce qui compte : « une heure de lecture par jour ». Tu choisis les applis qui comptent, ou tes focus, et une barre se remplit dans la colonne de gauche.
 

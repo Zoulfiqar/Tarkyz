@@ -14,6 +14,7 @@ public partial class PomodoroOptions : UserControl
 {
     private readonly List<BlockRule> _rules;
     private string? _ruleId;
+    private int _goal;
 
     public event Action? Finished;
 
@@ -30,10 +31,28 @@ public partial class PomodoroOptions : UserControl
         AutoFocusBox.IsChecked = s.AutoFocus;
         SoundBox.IsChecked = s.Sound;
         NotifyBox.IsChecked = s.Notify;
+        _goal = s.DailyGoal;
 
         foreach (var p in Pomodoro.Presets)
             PresetPanel.Children.Add(Choice($"{Lang.T(p.Name)} {p.Focus}/{p.ShortBreak}", () => Fill(p.Focus, p.ShortBreak, p.LongBreak, p.Cycles)));
         ShowRules();
+        ShowGoals();
+    }
+
+    /// <summary>A few round amounts: a goal is a direction, not a stopwatch.</summary>
+    private void ShowGoals()
+    {
+        GoalChoices.Children.Clear();
+        foreach (var minutes in new[] { 0, 60, 120, 180, 240, 360, 480 })
+        {
+            var button = Choice(minutes == 0 ? Lang.T("aucun") : Pomodoro.Duration(minutes), () =>
+            {
+                _goal = minutes;
+                ShowGoals();
+            });
+            if (minutes == _goal) button.SetResourceReference(StyleProperty, "Btn.Primary");
+            GoalChoices.Children.Add(button);
+        }
     }
 
     private void Fill(int focus, int shortBreak, int longBreak, int cycles)
@@ -95,6 +114,7 @@ public partial class PomodoroOptions : UserControl
         s.AutoFocus = AutoFocusBox.IsChecked == true;
         s.Sound = SoundBox.IsChecked == true;
         s.Notify = NotifyBox.IsChecked == true;
+        s.DailyGoal = _goal;
         Pomodoro.SaveSettings();
         Finished?.Invoke();
     }

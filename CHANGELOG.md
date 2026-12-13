@@ -5,6 +5,8 @@
 - ♪ Des sons d'ambiance qui suivent ton décor : le vent dans la prairie, l'eau qui coule, la pluie dans les nuages. Jamais, pendant les focus, ou quand Tarkyz est à l'écran : c'est toi qui choisis dans ⚙ paramètres, et rien ne joue tant que tu ne l'as pas demandé
 - 🔔 Une vraie clochette à la fin d'un focus et d'une pause, à la place du bip de Windows, avec son volume
 - Tous ces sons sont fabriqués par Tarkyz lui-même, sans enregistrement ni téléchargement
+- ◔ Un objectif du jour pour le Pomodoro, de 1 h à 8 h de focus, avec sa barre dans la colonne de gauche et en plein écran, et un petit mot quand il est atteint
+- ⛶ En plein écran, les boutons « passer » et « stop » rejoignent « pause »
 
 ## 0.7 · décembre 2026
 

@@ -34,7 +34,7 @@ public sealed class Profile
 
     /// <summary>Time given to the goal on that day.</summary>
     public TimeSpan GoalDoneOn(DateTime day) =>
-        ScreenTime.TimeOn(day, GoalApps) + (GoalFocus ? TimeSpan.FromMinutes(Pomodoro.DoneOn(day) * Pomodoro.Settings.Focus) : TimeSpan.Zero);
+        ScreenTime.TimeOn(day, GoalApps) + (GoalFocus ? TimeSpan.FromMinutes(Pomodoro.MinutesOn(day)) : TimeSpan.Zero);
     /// <summary>A small counter above the clock while a Pomodoro or a block runs.</summary>
     public bool ClockWidget { get; set; }
     /// <summary>Emergency unlock: a sentence to copy out by hand instead of the bare code.</summary>

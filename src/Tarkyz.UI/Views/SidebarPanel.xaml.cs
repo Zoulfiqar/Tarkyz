@@ -184,6 +184,9 @@ public partial class SidebarPanel : UserControl
 
         var done = Pomodoro.DoneToday;
         DoneText.Text = done == 0 ? Lang.T("○ aucun aujourd'hui") : new string('●', Math.Min(done, 12)) + Lang.Pick($" {done} aujourd'hui", $" {done} today");
+        if (s.DailyGoal > 0)
+            DoneText.Text += "\n" + AsciiFx.ProgressBar(Math.Min(1, Pomodoro.MinutesToday / (double)s.DailyGoal), 12)
+                             + " " + Pomodoro.GoalText + (Pomodoro.GoalReached ? " ★" : string.Empty);
 
         // Each focus finished this week leaves something in the scene, depending on the theme.
         var week = Pomodoro.DoneThisWeek;

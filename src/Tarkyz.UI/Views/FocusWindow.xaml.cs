@@ -75,6 +75,10 @@ public partial class FocusWindow : Window
 
         PlayButton.Content = Lang.T(Pomodoro.Running ? "pause" : idle ? "> lancer un focus" : "reprendre");
         PlayButton.IsEnabled = !Pomodoro.Running || Pomodoro.CanPause;
+        SkipButton.Visibility = StopButton.Visibility = idle ? Visibility.Collapsed : Visibility.Visible;
+        GoalLine.Text = Pomodoro.Settings.DailyGoal > 0
+            ? Lang.T("objectif du jour") + " · " + Pomodoro.GoalText + (Pomodoro.GoalReached ? " ★" : string.Empty)
+            : string.Empty;
 
         // The buttons fade away a few seconds after the mouse stops.
         var still = Environment.TickCount64 - _lastMove > 3000;
@@ -93,6 +97,18 @@ public partial class FocusWindow : Window
     {
         if (Pomodoro.Running) Pomodoro.Pause();
         else StartRequested?.Invoke();
+        Refresh();
+    }
+
+    private void OnSkipClick(object sender, RoutedEventArgs e)
+    {
+        Pomodoro.Skip();
+        Refresh();
+    }
+
+    private void OnStopClick(object sender, RoutedEventArgs e)
+    {
+        Pomodoro.Stop();
         Refresh();
     }
 

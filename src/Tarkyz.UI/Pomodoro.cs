@@ -25,6 +25,8 @@ public sealed class PomodoroSettings
     public bool Notify { get; set; } = true;
     /// <summary>Rule switched on during each focus period; null = a plain timer.</summary>
     public string? RuleId { get; set; }
+    /// <summary>Minutes of focus wanted each day; 0 = no goal.</summary>
+    public int DailyGoal { get; set; }
 }
 
 /// <summary>
@@ -46,6 +48,8 @@ public static class Pomodoro
     {
         public PomodoroSettings Settings { get; set; } = new();
         public Dictionary<string, int> Done { get; set; } = new();
+        /// <summary>Minutes of focus finished each day: the length can change from one focus to the next.</summary>
+        public Dictionary<string, int> Minutes { get; set; } = new();
     }
 
     private static readonly string FilePath = Path.Combine(
@@ -83,6 +87,28 @@ public static class Pomodoro
 
     public static int DoneOn(DateTime day) =>
         Saved.Done.GetValueOrDefault(day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+
+    /// <summary>Minutes of focus finished that day (days saved before this was counted: a guess from the count).</summary>
+    public static int MinutesOn(DateTime day)
+    {
+        var key = day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        return Saved.Minutes.TryGetValue(key, out var minutes) ? minutes : DoneOn(day) * Settings.Focus;
+    }
+
+    public static int MinutesToday => MinutesOn(DateTime.Today);
+
+    public static bool GoalReached => Settings.DailyGoal > 0 && MinutesToday >= Settings.DailyGoal;
+
+    /// <summary>« 45 min », « 2 h », « 2 h 30 ».</summary>
+    public static string Duration(int minutes)
+    {
+        if (minutes < 60) return $"{minutes} min";
+        var (h, m) = (minutes / 60, minutes % 60);
+        return m == 0 ? $"{h} h" : Lang.Pick($"{h} h {m:00}", $"{h} h {m:00} min");
+    }
+
+    /// <summary>« 2 h 30 / 6 h », the progress toward today's goal.</summary>
+    public static string GoalText => $"{Duration(MinutesToday)} / {Duration(Settings.DailyGoal)}";
 
     /// <summary>Focus periods finished over the last seven days: each one leaves something in the scene.</summary>
     public static int DoneThisWeek => Enumerable.Range(0, 7).Sum(d => DoneOn(DateTime.Today.AddDays(-d)));
@@ -191,8 +217,14 @@ public static class Pomodoro
             EndBlocking();
             if (!slept)
             {
+                var before = GoalReached;
+                Saved.Minutes[Today] = MinutesToday + (int)Math.Round(Length(PomodoroPhase.Focus).TotalMinutes);
                 Saved.Done[Today] = DoneToday + 1;
                 Save();
+                if (!before && GoalReached && Settings.Notify)
+                    Announced?.Invoke(Lang.T("Objectif du jour atteint"),
+                        Lang.Pick($"{Duration(MinutesToday)} de focus aujourd'hui. Bravo, belle journée de travail.",
+                            $"{Duration(MinutesToday)} of focus today. Well done, that was a good day's work."));
             }
         }
 
@@ -381,7 +413,10 @@ public static class Pomodoro
         try
         {
             foreach (var old in Saved.Done.Keys.OrderByDescending(d => d, StringComparer.Ordinal).Skip(60).ToList())
+            {
                 Saved.Done.Remove(old);
+                Saved.Minutes.Remove(old);
+            }
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
             File.WriteAllText(FilePath, JsonSerializer.Serialize(Saved));
         }
