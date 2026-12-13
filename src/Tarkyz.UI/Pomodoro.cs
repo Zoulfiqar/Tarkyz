@@ -200,7 +200,7 @@ public static class Pomodoro
         var run = !slept && (next == PomodoroPhase.Focus ? Settings.AutoFocus : Settings.AutoBreak);
         Enter(next, run);
 
-        if (Settings.Sound) System.Media.SystemSounds.Asterisk.Play();
+        if (Settings.Sound) Sounds.Ring(ended == PomodoroPhase.Focus ? Tarkyz.Core.Sound.Chime.FocusDone : Tarkyz.Core.Sound.Chime.BreakDone);
         if (Settings.Notify)
         {
             Announced?.Invoke(

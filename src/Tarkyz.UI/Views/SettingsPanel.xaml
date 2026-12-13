@@ -38,6 +38,23 @@
                         <Button x:Name="WidgetOffButton" Content="ne pas afficher" Click="OnWidgetOffClick" />
                     </StackPanel>
 
+                    <!-- Sons -->
+                    <TextBlock Style="{StaticResource Text.Heading}" Text="♪ sons" Margin="0,28,0,0" />
+                    <TextBlock Style="{StaticResource Text.Small}" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Text="Un fond sonore doux qui suit ton décor : le vent dans la prairie, l'eau qui coule, la pluie dans les nuages. Le ciel étoilé reste silencieux." />
+                    <WrapPanel Margin="0,10,0,0">
+                        <Button x:Name="AmbienceNeverButton" Content="jamais" Margin="0,0,8,8" Click="OnAmbienceClick" Tag="Never" />
+                        <Button x:Name="AmbienceFocusButton" Content="pendant les focus" Margin="0,0,8,8" Click="OnAmbienceClick" Tag="Focus" />
+                        <Button x:Name="AmbienceScreenButton" Content="quand Tarkyz est à l'écran" Margin="0,0,8,8" Click="OnAmbienceClick" Tag="OnScreen" />
+                    </WrapPanel>
+                    <TextBlock Style="{StaticResource Text.Small}" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Text="Le volume vaut aussi pour la clochette du Pomodoro. Un clic la fait sonner." />
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button x:Name="VolumeLowButton" Content="doux" Margin="0,0,8,0" Click="OnVolumeClick" Tag="25" />
+                        <Button x:Name="VolumeMidButton" Content="moyen" Margin="0,0,8,0" Click="OnVolumeClick" Tag="50" />
+                        <Button x:Name="VolumeHighButton" Content="fort" Click="OnVolumeClick" Tag="80" />
+                    </StackPanel>
+
                     <!-- Déblocage d'urgence -->
                     <TextBlock Style="{StaticResource Text.Heading}" Text="[!] déblocage d'urgence" Margin="0,28,0,0" />
                     <TextBlock Style="{StaticResource Text.Small}" Margin="0,4,0,0" TextWrapping="Wrap"

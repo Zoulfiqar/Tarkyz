@@ -356,5 +356,14 @@ public static partial class Lang
         ["◆ sites"] = "◆ sites",
         ["◔ pomodoro"] = "◔ pomodoro",
         ["Tarkyz"] = "Tarkyz",
+        ["♪ sons"] = "♪ sounds",
+        ["Un fond sonore doux qui suit ton décor : le vent dans la prairie, l'eau qui coule, la pluie dans les nuages. Le ciel étoilé reste silencieux."] = "A soft soundscape that follows your scene: wind in the meadow, running water, rain in the clouds. The starry sky stays silent.",
+        ["jamais"] = "never",
+        ["pendant les focus"] = "during focus",
+        ["quand Tarkyz est à l'écran"] = "when Tarkyz is on screen",
+        ["Le volume vaut aussi pour la clochette du Pomodoro. Un clic la fait sonner."] = "The volume also sets the Pomodoro bell. A click rings it.",
+        ["doux"] = "soft",
+        ["moyen"] = "medium",
+        ["fort"] = "loud",
     };
 }

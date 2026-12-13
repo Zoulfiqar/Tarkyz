@@ -1,5 +1,11 @@
 # 📜 Journal des versions
 
+## Prochaine version
+
+- ♪ Des sons d'ambiance qui suivent ton décor : le vent dans la prairie, l'eau qui coule, la pluie dans les nuages. Jamais, pendant les focus, ou quand Tarkyz est à l'écran : c'est toi qui choisis dans ⚙ paramètres, et rien ne joue tant que tu ne l'as pas demandé
+- 🔔 Une vraie clochette à la fin d'un focus et d'une pause, à la place du bip de Windows, avec son volume
+- Tous ces sons sont fabriqués par Tarkyz lui-même, sans enregistrement ni téléchargement
+
 ## 0.7 · décembre 2026
 
 - ✿ Ta série de jours tenus s'affiche dans la colonne de gauche, avec ton record. Un déblocage d'urgence ou une limite de temps d'écran dépassée la remet à zéro ; un jour sans PC ne casse rien

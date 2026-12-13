@@ -22,6 +22,8 @@ Everything the README leaves out, gathered here for anyone who wants the full pi
 
 **Strict mode.** A strict, active rule can't be deleted on a whim. It even locks an hour before it starts. For a real emergency there is a way out, but it takes a fifteen-minute wait, then a code, or a sentence to copy out by hand if you prefer.
 
+**Sounds, if you like.** A soft soundscape that follows your scene (wind, water, rain), during focus or while Tarkyz is on screen, and a bell when a focus ends. It's all in ⚙ settings, and nothing plays until you ask.
+
 **A small counter by the clock.** During a Pomodoro or a block, if you turn it on in the settings.
 
 **Two languages.** Tarkyz follows the language of Windows, and switches between English and French with one click in the settings.

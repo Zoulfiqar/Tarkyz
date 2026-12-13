@@ -23,6 +23,7 @@ public partial class SettingsPanel : UserControl
 
         ShowUnlock();
         ShowWidget();
+        ShowSounds();
 
         var installed = Release.Name(Updates.Installed);
         if (Updates.Available is { } version)
@@ -72,6 +73,44 @@ public partial class SettingsPanel : UserControl
         var (chosen, other) = Profile.Current.ClockWidget ? (WidgetOnButton, WidgetOffButton) : (WidgetOffButton, WidgetOnButton);
         chosen.SetResourceReference(StyleProperty, "Btn.Primary");
         other.ClearValue(StyleProperty);
+    }
+
+    private void OnAmbienceClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string tag } || !Enum.TryParse<AmbienceMode>(tag, out var mode)) return;
+        var profile = Profile.Current.Copy();
+        profile.Ambience = mode;
+        Profile.Save(profile);
+        ShowSounds();
+    }
+
+    private void OnVolumeClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string tag } || !int.TryParse(tag, out var volume)) return;
+        var profile = Profile.Current.Copy();
+        profile.SoundVolume = volume;
+        Profile.Save(profile);
+        ShowSounds();
+        Sounds.Ring(Tarkyz.Core.Sound.Chime.FocusDone); // to hear the new volume
+    }
+
+    /// <summary>The choices in use are highlighted.</summary>
+    private void ShowSounds()
+    {
+        var mode = Profile.Current.Ambience;
+        Highlight(AmbienceNeverButton, mode == AmbienceMode.Never);
+        Highlight(AmbienceFocusButton, mode == AmbienceMode.Focus);
+        Highlight(AmbienceScreenButton, mode == AmbienceMode.OnScreen);
+        var volume = Profile.Current.SoundVolume;
+        Highlight(VolumeLowButton, volume < 38);
+        Highlight(VolumeMidButton, volume is >= 38 and < 65);
+        Highlight(VolumeHighButton, volume >= 65);
+    }
+
+    private static void Highlight(Button button, bool chosen)
+    {
+        if (chosen) button.SetResourceReference(StyleProperty, "Btn.Primary");
+        else button.ClearValue(StyleProperty);
     }
 
     private void OnCodeClick(object sender, RoutedEventArgs e) => SetUnlockPhrase(false);

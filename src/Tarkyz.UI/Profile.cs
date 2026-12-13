@@ -39,6 +39,10 @@ public sealed class Profile
     public bool ClockWidget { get; set; }
     /// <summary>Emergency unlock: a sentence to copy out by hand instead of the bare code.</summary>
     public bool UnlockPhrase { get; set; }
+    /// <summary>The soundscape of the scene: never, during focus periods, or while Tarkyz is on screen.</summary>
+    public AmbienceMode Ambience { get; set; }
+    /// <summary>Volume of the soundscape and the bells, from 0 to 100.</summary>
+    public int SoundVolume { get; set; } = 50;
     /// <summary>Last day (yyyy-MM-dd) the "target reached" notice was shown.</summary>
     public string? NoticeDay { get; set; }
 

@@ -46,6 +46,7 @@ public partial class App : Application
         Pomodoro.Announced += Notify;
         if (e.Args.Contains("--relance")) Pomodoro.ResumeAfterRestart();
         Updates.Start();
+        Sounds.Start();
 
         // The window exists from the start, as it watches the rules; started with Windows,
         // it stays hidden near the clock.
