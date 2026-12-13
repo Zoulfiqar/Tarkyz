@@ -15,7 +15,7 @@ namespace Tarkyz.UI;
 public enum AmbienceMode { Never, Focus, OnScreen }
 
 /// <summary>
-/// The soundscape that follows the scene (wind, water, rain) and the Pomodoro bells.
+/// The soundscape that follows the scene (wind, water, rain, a pond at night) and the Pomodoro bells.
 /// The sounds are computed by <see cref="SoundSynth"/> and written once to %LocalAppData%\Tarkyz\sons.
 /// Nothing plays unless the user asks for it in the settings, except the bells, which the
 /// Pomodoro already offered.
@@ -90,7 +90,7 @@ public static class Sounds
     {
         SceneKind.Water => Ambience.Water,
         SceneKind.Clouds => Ambience.Rain,
-        SceneKind.Stars => null, // the night stays silent
+        SceneKind.Stars => Ambience.Night,
         _ => Ambience.Wind
     };
 

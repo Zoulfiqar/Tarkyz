@@ -357,7 +357,7 @@ public static partial class Lang
         ["◔ pomodoro"] = "◔ pomodoro",
         ["Tarkyz"] = "Tarkyz",
         ["♪ sons"] = "♪ sounds",
-        ["Un fond sonore doux qui suit ton décor : le vent dans la prairie, l'eau qui coule, la pluie dans les nuages. Le ciel étoilé reste silencieux."] = "A soft soundscape that follows your scene: wind in the meadow, running water, rain in the clouds. The starry sky stays silent.",
+        ["Un fond sonore doux qui suit ton décor : le vent dans la prairie, l'eau qui coule, la pluie dans les nuages, les grenouilles près de l'étang la nuit."] = "A soft soundscape that follows your scene: wind in the meadow, running water, rain in the clouds, frogs by the pond at night.",
         ["jamais"] = "never",
         ["pendant les focus"] = "during focus",
         ["quand Tarkyz est à l'écran"] = "when Tarkyz is on screen",

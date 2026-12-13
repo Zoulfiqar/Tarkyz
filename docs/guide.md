@@ -22,7 +22,7 @@ Tout ce que le README ne dit pas, rangé ici pour qui veut aller au fond des cho
 
 **Le mode strict.** Une règle stricte et active ne se supprime pas sur un coup de tête. Elle se verrouille même une heure avant de commencer. Pour une vraie urgence, il y a une sortie, mais elle demande quinze minutes d'attente, puis un code, ou une phrase à recopier à la main si tu préfères.
 
-**Des sons, si tu veux.** Un fond sonore doux qui suit ton décor (le vent, l'eau, la pluie), pendant les focus ou quand Tarkyz est à l'écran, et une clochette à la fin d'un focus. Tout se règle dans ⚙ paramètres, et rien ne joue tant que tu ne l'as pas demandé.
+**Des sons, si tu veux.** Un fond sonore doux qui suit ton décor (le vent, l'eau, la pluie, une nuit au bord de l'étang), pendant les focus ou quand Tarkyz est à l'écran, et une clochette à la fin d'un focus. Tout se règle dans ⚙ paramètres, et rien ne joue tant que tu ne l'as pas demandé.
 
 **Un petit compteur près de l'horloge.** Pendant un Pomodoro ou un blocage, si tu l'allumes dans les paramètres.
 

@@ -4,7 +4,7 @@ using System.IO;
 namespace Tarkyz.Core.Sound;
 
 /// <summary>The four soundscapes, one per scene.</summary>
-public enum Ambience { Wind, Water, Rain }
+public enum Ambience { Wind, Water, Rain, Night }
 
 /// <summary>The Pomodoro bells.</summary>
 public enum Chime { FocusDone, BreakDone }
@@ -18,7 +18,7 @@ public static class SoundSynth
     public const int Rate = 22050;
 
     /// <summary>Changes when a sound changes, so the files written on the PC are made again.</summary>
-    public const int Version = 8;
+    public const int Version = 9;
 
     /// <summary>Long enough not to hear the loop, short enough to be made in a blink.</summary>
     public const double LoopSeconds = 24;
@@ -45,6 +45,7 @@ public static class SoundSynth
             case Ambience.Wind: Wind(output, random); break;
             case Ambience.Water: Water(output, random); break;
             case Ambience.Rain: Rain(output, random); break;
+            case Ambience.Night: Night(output, random); break;
         }
         Normalize(output, 0.3f); // ambiences stay well below the bells
         return output;
@@ -129,6 +130,65 @@ public static class SoundSynth
             Drop(output, at, 900 + random.NextDouble() * 600, 0.015);
     }
 
+    /// <summary>A warm summer night by a pond: a slow breeze, frogs answering each other far off,
+    /// and one faint cricket. Everything is low and distant: nothing shrill.</summary>
+    private static void Night(float[] output, Random random)
+    {
+        double brown = 0, low = 0, lower = 0;
+        for (var i = 0; i < output.Length; i++)
+        {
+            var t = (double)i / Rate;
+            var swell = 0.55 + 0.3 * Math.Sin(t * 0.26) + 0.15 * Math.Sin(t * 0.11 + 1);
+            var white = random.NextDouble() * 2 - 1;
+            brown = (brown + 0.02 * white) / 1.02;
+            low += Pole(110 + 70 * swell) * (brown * 3.5 - low);
+            lower += Pole(110 + 70 * swell) * (low - lower);
+            output[i] = (float)(lower * swell * 0.8);
+        }
+
+        var seconds = output.Length / (double)Rate;
+        // Two frogs, one a little lower, each with its own pace: a soft « rrrup » every few seconds.
+        foreach (var (pitch, every, gain) in new[] { (420.0, 5.0, 0.05), (560.0, 7.0, 0.03) })
+            for (var at = random.NextDouble() * every; at < seconds - 1; at += every * (0.8 + 0.4 * random.NextDouble()))
+                Croak(output, at, pitch * (0.97 + 0.06 * random.NextDouble()), gain);
+
+        // One cricket, far away: low for a cricket, very quiet, slow and regular.
+        for (var at = 0.3; at < seconds - 0.3; at += 1.4 + 0.2 * random.NextDouble())
+            for (var pulse = 0; pulse < 3; pulse++)
+                Tone(output, at + pulse * 0.07, 1750, 0.045, 0.006);
+    }
+
+    /// <summary>A frog's call: a short trill of rounded pulses, warm with a few harmonics.</summary>
+    private static void Croak(float[] output, double at, double freq, double gain)
+    {
+        var pulses = 5 + (int)(freq % 3);
+        for (var p = 0; p < pulses; p++)
+        {
+            var start = (int)((at + p * 0.055) * Rate);
+            var length = (int)(0.04 * Rate);
+            var fade = 1 - 0.5 * p / pulses;
+            for (var k = 0; k < length && start + k < output.Length; k++)
+            {
+                var t = (double)k / Rate;
+                var envelope = Math.Pow(Math.Sin(Math.PI * k / length), 2) * fade;
+                var wave = Math.Sin(2 * Math.PI * freq * t) + 0.4 * Math.Sin(2 * Math.PI * freq * 2 * t)
+                           + 0.15 * Math.Sin(2 * Math.PI * freq * 3 * t);
+                output[start + k] += (float)(wave * envelope * gain);
+            }
+        }
+    }
+
+    /// <summary>A short, rounded tone that never clicks.</summary>
+    private static void Tone(float[] output, double at, double freq, double length, double gain)
+    {
+        var start = (int)(at * Rate);
+        var count = (int)(length * Rate);
+        for (var k = 0; k < count && start + k < output.Length; k++)
+        {
+            var envelope = Math.Pow(Math.Sin(Math.PI * k / count), 2);
+            output[start + k] += (float)(Math.Sin(2 * Math.PI * freq * k / Rate) * envelope * gain);
+        }
+    }
     private static void Bubble(float[] output, double at, double freq, double gain, double decay)
     {
         var start = (int)(at * Rate);
