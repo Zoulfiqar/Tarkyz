@@ -1,6 +1,6 @@
 # 📜 Journal des versions
 
-## Prochaine version
+## 0.8.2 · décembre 2026
 
 - [!] Après un déblocage d'urgence, la règle revient toute seule à la fin du blocage en cours, au plus tard 24 h après. Avant, elle restait désactivée pour toujours. Un bouton « réactiver » permet aussi de la rallumer tout de suite
 - ✍️ Si tu as choisi la phrase à recopier pour les urgences, il n'y a plus de code à la fin. Et les nouvelles phrases sont bien plus piquantes
