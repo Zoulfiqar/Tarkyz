@@ -43,6 +43,7 @@ public class RuleEngine
         rule.ManuallyActive = false;
         rule.ManualSessionStartedUtc = null;
         rule.ManualSessionEndsUtc = null;
+        rule.ResumeUtc = null;
         // Always assign a fresh id server-side so a client can't create a duplicate of a
         // locked rule's id and confuse later lookups.
         rule.Id = Guid.NewGuid().ToString("N");
@@ -82,6 +83,7 @@ public class RuleEngine
             return RuleMutationResult.DeniedStrictModeActive;
 
         rule.Enabled = enabled;
+        rule.ResumeUtc = null;
         if (!enabled)
         {
             rule.ManuallyActive = false;
@@ -90,6 +92,55 @@ public class RuleEngine
 
         _store.SaveRules(rules);
         return RuleMutationResult.Success;
+    }
+
+    /// <summary>The emergency exit: turns the rule off, even locked, but only for the block in
+    /// progress. The service turns it back on afterwards (see <see cref="ResumeDue"/>).</summary>
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public RuleMutationResult Lift(string ruleId)
+    {
+        var rules = _store.LoadRules();
+        var rule = rules.FirstOrDefault(r => r.Id == ruleId);
+        if (rule == null) return RuleMutationResult.NotFound;
+
+        rule.ResumeUtc = EndOfBlockUtc(rule);
+        rule.Enabled = false;
+        rule.ManuallyActive = false;
+        rule.ManualSessionEndsUtc = null;
+        _store.SaveRules(rules);
+        return RuleMutationResult.Success;
+    }
+
+    /// <summary>When the block in progress, or the one about to start, is over: 24 hours at most, so
+    /// that one emergency does not undo a permanent rule for good.</summary>
+    private static DateTime EndOfBlockUtc(BlockRule rule)
+    {
+        var latest = Clock.UtcNow.AddHours(24);
+        var ends = new List<DateTime?>();
+        if (IsActiveNow(rule)) ends.Add(ActiveUntil(rule));
+
+        var soon = Clock.Now.AddHours(1);
+        if (rule.Schedule is { } s && s.IsActiveAt(soon)) ends.Add(ScheduleEnd(s, soon));
+        else if (rule.DailyLimitMinutes != null && rule.UsedToday() > TimeSpan.Zero) ends.Add(Clock.Now.Date.AddDays(1));
+
+        if (ends.Count == 0 || ends.Contains(null)) return latest;
+        var end = ends.Max()!.Value.ToUniversalTime();
+        return end > latest || end <= Clock.UtcNow ? latest : end;
+    }
+
+    /// <summary>Turns back on the rules whose emergency is over. Called at every tick of the service.</summary>
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public void ResumeDue()
+    {
+        var rules = _store.LoadRules();
+        var due = rules.Where(r => !r.Enabled && r.ResumeUtc <= Clock.UtcNow).ToList();
+        if (due.Count == 0) return;
+        foreach (var rule in due)
+        {
+            rule.Enabled = true;
+            rule.ResumeUtc = null;
+        }
+        _store.SaveRules(rules);
     }
 
     [MethodImpl(MethodImplOptions.Synchronized)]
@@ -147,6 +198,7 @@ public class RuleEngine
             var removesSomething =
                 !existing.BlockedApps.All(updated.BlockedApps.Contains) ||
                 !existing.BlockedDomains.All(updated.BlockedDomains.Contains) ||
+                (existing.BlockAdult && !updated.BlockAdult) ||
                 (existing.IsExam && (!updated.IsExam || !updated.AllowedDomains.All(existing.AllowedDomains.Contains)));
 
             if (removesSomething)
@@ -158,12 +210,16 @@ public class RuleEngine
             existing.Name = updated.Name;
             existing.BlockedApps = updated.BlockedApps;
             existing.BlockedDomains = updated.BlockedDomains;
+            existing.BlockAdult = updated.BlockAdult;
             if (existing.IsExam) existing.AllowedDomains = updated.AllowedDomains;
             _store.SaveRules(rules);
             return RuleMutationResult.Success;
         }
 
-        // The session under way and the time already used today are not the client's to change.
+        // The session under way and the time already used today are not the client's to change. On or
+        // off goes through SetEnabled: an editor left open must not turn off a rule that came back.
+        updated.Enabled = existing.Enabled;
+        updated.ResumeUtc = existing.ResumeUtc;
         updated.ManuallyActive = existing.ManuallyActive;
         updated.ManualSessionStartedUtc = existing.ManualSessionStartedUtc;
         updated.ManualSessionEndsUtc = existing.ManualSessionEndsUtc;

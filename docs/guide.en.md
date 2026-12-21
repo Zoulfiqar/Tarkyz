@@ -8,6 +8,8 @@ Everything the README leaves out, gathered here for anyone who wants the full pi
 
 **Block apps and websites.** You pick them, and they no longer open. If an app is already open when the rule starts, you get one minute to save your work before it closes.
 
+**Shut the door on adult sites.** Tick one box in the rule, and about a hundred well-known sites close in every browser. With the extension, Tarkyz also recognises others by their address. A lesser-known site can still slip through, and pictures in a search engine or on social media aren't filtered.
+
 **Ration instead of forbid.** "30 minutes of Discord a day", and not one more. Websites count too, with the browser extension. The counter resets at midnight.
 
 **Follow your rhythm.** Each rule has its own days and hours: evenings, mornings, weekdays. A range like 22:00 to 06:00 goes past midnight, and the « always » button keeps a rule on day and night.
@@ -20,7 +22,7 @@ Everything the README leaves out, gathered here for anyone who wants the full pi
 
 **The weekly report.** Screen time day by day, your focus sessions, and your streak of days held. A day is held when you used the PC with no emergency unlock and without going over your screen time limit. A day without the PC breaks nothing.
 
-**Strict mode.** A strict, active rule can't be deleted on a whim. It even locks an hour before it starts. For a real emergency there is a way out, but it takes a fifteen-minute wait, then a code, or a sentence to copy out by hand if you prefer.
+**Strict mode.** A strict, active rule can't be deleted on a whim. It even locks an hour before it starts. For a real emergency there is a way out, but it takes a fifteen-minute wait, then a code, or, if you prefer, a rather unflattering sentence to copy out by hand. The rule then comes back by itself when the current block is over, 24 hours later at most. You can also turn it back on sooner.
 
 **Sounds, if you like.** A soft soundscape that follows your scene (wind, water, rain, a night by the pond), during focus or while Tarkyz is on screen, and a bell when a focus ends. It's all in ⚙ settings, and nothing plays until you ask.
 
@@ -37,7 +39,7 @@ Meadow, water, clouds or stars: everything is drawn live with letters and signs,
 It also keeps track of your efforts:
 
 - the grass grows with your streak, and flowers appear from day seven;
-- each finished focus leaves something for the week: an apple tree in the meadow, a yellow duck on the water, a bird in the clouds or a golden star in the night;
+- each finished focus leaves something for the week: a tall flower in the meadow, a yellow duck on the water, a bird in the clouds or a golden star in the night;
 - when a block starts, a gust of wind sweeps across the meadow.
 
 ## Adding the extension to your browser

@@ -58,7 +58,7 @@
                     <!-- Déblocage d'urgence -->
                     <TextBlock Style="{StaticResource Text.Heading}" Text="[!] déblocage d'urgence" Margin="0,28,0,0" />
                     <TextBlock Style="{StaticResource Text.Small}" Margin="0,4,0,0" TextWrapping="Wrap"
-                               Text="Après l'attente, pour débloquer une règle stricte : retaper un code, ou recopier à la main une phrase qui fait réfléchir." />
+                               Text="Après l'attente, pour débloquer une règle stricte : retaper un code, ou recopier à la main une phrase qui pique." />
                     <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                         <Button x:Name="CodeButton" Content="un code" Margin="0,0,8,0" Click="OnCodeClick" />
                         <Button x:Name="PhraseButton" Content="une phrase à recopier" Click="OnPhraseClick" />

@@ -7,7 +7,7 @@ const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
-const { findSite, findSiteByHost, examBlocks } = require("../../extension/adresses.js");
+const { findSite, findSiteByHost, findBlocked, adultHost, examBlocks } = require("../../extension/adresses.js");
 
 const sites = [
   { domain: "youtube.com", name: "YouTube" },
@@ -129,6 +129,25 @@ test("fond.js compte le temps sur un site limité : devant toi, ou qui fait du s
     { usage: "youtube.com", seconds: 5 },
     { usage: "youtube.com", seconds: 10 },
   ]);
+});
+
+test("les sites pour adultes sont reconnus à leur adresse, pas les autres", () => {
+  for (const host of ["free-porno.example", "www.pornhub.com", "exemple.xxx", "fr.xhamster9.com", "HENTAI.example.", "truc.sex"]) {
+    assert.strictEqual(adultHost(host), true, host);
+  }
+  for (const host of ["pornic.fr", "www.ville-pornichet.fr", "essex.ac.uk", "sussex.police.uk", "xxxlutz.de", "popcorn.app", "unicorn.org", "wikipedia.org"]) {
+    assert.strictEqual(adultHost(host), false, host);
+  }
+});
+
+test("le blocage des sites pour adultes ne vaut que si une règle le demande", () => {
+  const adult = { name: "18+", rule: "Net" };
+  assert.strictEqual(findBlocked({ sites, adult }, "https://free-porno.example/x")?.name, "18+");
+  assert.strictEqual(findBlocked({ sites, adult }, "https://old.reddit.com/")?.name, "Reddit");
+  assert.strictEqual(findBlocked({ sites, adult }, "https://wikipedia.org/wiki/Porno"), null); // l'adresse du site, pas la page
+  assert.strictEqual(findBlocked({ sites, adult }, "file:///C:/porno.txt"), null);
+  assert.strictEqual(findBlocked({ sites, adult: null }, "https://free-porno.example/"), null);
+  assert.strictEqual(findBlocked({ sites }, "https://free-porno.example/"), null); // un Tarkyz plus ancien
 });
 
 test("mode examen : seules les pages web hors de la liste sont bloquées", () => {

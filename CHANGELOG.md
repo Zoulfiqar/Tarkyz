@@ -1,5 +1,13 @@
 # 📜 Journal des versions
 
+## Prochaine version
+
+- [!] Après un déblocage d'urgence, la règle revient toute seule à la fin du blocage en cours, au plus tard 24 h après. Avant, elle restait désactivée pour toujours. Un bouton « réactiver » permet aussi de la rallumer tout de suite
+- ✍️ Si tu as choisi la phrase à recopier pour les urgences, il n'y a plus de code à la fin. Et les nouvelles phrases sont bien plus piquantes
+- ◆ Une case dans chaque règle pour bloquer les sites pour adultes : une centaine de sites connus dans tous les navigateurs, et les autres reconnus à leur adresse avec l'extension
+- ✿ Dans la prairie, chaque focus terminé fait maintenant pousser une grande fleur à la place d'un arbre
+- En plein écran, les boutons se lisent bien aussi avec les thèmes clairs
+
 ## 0.8.1 · décembre 2026
 
 - ◔ L'objectif du jour avance minute par minute pendant un focus, au lieu d'attendre sa toute fin. Les minutes d'un focus passé ou arrêté en route comptent aussi

@@ -19,6 +19,10 @@ public class BlockRule
     /// <summary>Domains to block, e.g. "youtube.com". Subdomains are blocked automatically.</summary>
     public List<string> BlockedDomains { get; set; } = new();
 
+    /// <summary>Also blocks adult sites: the best known ones (see AdultSites), and through the browser
+    /// extension any other that its address gives away.</summary>
+    public bool BlockAdult { get; set; }
+
     /// <summary>Exam mode: while the rule is active, every site but these is blocked (by the browser
     /// extension), and browsers without it are closed. Empty = not an exam rule.</summary>
     public List<string> AllowedDomains { get; set; } = new();
@@ -56,6 +60,10 @@ public class BlockRule
 
     /// <summary>Whether the rule is enabled at all (master on/off switch).</summary>
     public bool Enabled { get; set; } = true;
+
+    /// <summary>After an emergency unlock: when the service turns the rule back on by itself.
+    /// Only the service writes it.</summary>
+    public DateTime? ResumeUtc { get; set; }
 
     /// <summary>Strict Mode: while the rule is active, it cannot be disabled/deleted/edited
     /// without going through the Emergency flow.</summary>

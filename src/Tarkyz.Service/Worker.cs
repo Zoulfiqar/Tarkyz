@@ -99,6 +99,7 @@ public class Worker : BackgroundService
         StartWatcher();
         CountWithoutUi();
 
+        _ruleEngine.ResumeDue();
         var rules = _store.LoadRules();
         var locked = rules.Any(RuleEngine.IsLocked);
         var clockTrusted = Clock.Guard(locked);
@@ -108,7 +109,8 @@ public class Worker : BackgroundService
 
         var activeRules = rules.Where(RuleEngine.IsActiveNow).ToList();
 
-        var allBlockedDomains = activeRules.SelectMany(r => r.BlockedDomains).Distinct();
+        var allBlockedDomains = activeRules
+            .SelectMany(r => r.BlockAdult ? r.BlockedDomains.Concat(AdultSites.Domains) : r.BlockedDomains).Distinct();
         try
         {
             _hostsBlocker.ApplyBlockedDomains(allBlockedDomains);

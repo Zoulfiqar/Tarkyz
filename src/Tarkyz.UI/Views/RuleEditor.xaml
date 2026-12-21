@@ -132,6 +132,14 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
+                    <StackPanel x:Name="AdultPanel" Margin="0,8,0,0">
+                        <CheckBox x:Name="AdultBox" Style="{StaticResource AsciiSwitch}">
+                            <TextBlock Style="{StaticResource Text.Small}" Text="◆ bloquer aussi les sites pour adultes" />
+                        </CheckBox>
+                        <TextBlock Style="{StaticResource Text.Small}" Margin="0,4,0,0"
+                                   Text="Une centaine de sites connus sont bloqués dans tous les navigateurs. Avec l'extension, Tarkyz reconnaît aussi les autres à leur adresse. Un site peu connu peut encore passer." />
+                    </StackPanel>
+
                     <!-- Limite par jour -->
                     <TextBlock Style="{StaticResource Text.Label}" Text="◔ limite par jour (optionnel)" Margin="0,20,0,6" />
                     <StackPanel x:Name="LimitPanel">

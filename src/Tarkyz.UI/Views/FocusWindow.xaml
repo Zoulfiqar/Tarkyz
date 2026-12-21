@@ -4,6 +4,23 @@
         xmlns:fx="clr-namespace:Tarkyz.UI.Controls"
         Title="Tarkyz" WindowStyle="None" ResizeMode="NoResize" WindowState="Maximized" Topmost="True"
         Background="Black" FontFamily="{StaticResource SansFont}" PreviewKeyDown="OnKeyDown" MouseMove="OnMouseMove">
+    <Window.Resources>
+        <!-- Toujours blanc sur sombre : le voile est noir dans tous les thèmes, même les clairs. -->
+        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Background" Value="#99000000" />
+            <Setter Property="BorderBrush" Value="#80FFFFFF" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#CC000000" />
+                    <Setter Property="BorderBrush" Value="White" />
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="Black" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
     <Grid>
         <fx:LivingScene x:Name="Scene" />
         <!-- Darker in the middle, so the time reads well over the scene. -->

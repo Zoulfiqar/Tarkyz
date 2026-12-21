@@ -145,6 +145,9 @@
                                                 <Button Content="&gt; lancer une session" Margin="8,0,0,0" Tag="{Binding}"
                                                         Click="OnStartSessionClick"
                                                         Visibility="{Binding CanStartSession, Converter={StaticResource BoolToVis}}" />
+                                                <Button Style="{StaticResource Btn.Primary}" Content="&gt; réactiver" Margin="8,0,0,0"
+                                                        Tag="{Binding}" Click="OnEnableRuleClick"
+                                                        Visibility="{Binding CanEnable, Converter={StaticResource BoolToVis}}" />
                                                 <Button Content="{Binding EditLabel}" Margin="8,0,0,0" Tag="{Binding}"
                                                         Click="OnEditRuleClick" />
                                                 <Button Style="{StaticResource Btn.Danger}" Content="× supprimer" Margin="8,0,0,0"

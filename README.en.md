@@ -34,7 +34,7 @@ The rest, and there is plenty, is in [the guide](docs/guide.en.md).
 
 ## A scene that grows with you
 
-No photo, no video: a meadow, water, clouds or a starry sky, drawn live with letters and signs. The grass grows with the days you hold, flowers come after a week, and each finished focus leaves something behind: an apple tree, a duck, a bird, a star.
+No photo, no video: a meadow, water, clouds or a starry sky, drawn live with letters and signs. The grass grows with the days you hold, flowers come after a week, and each finished focus leaves something behind: a tall flower, a duck, a bird, a star.
 
 <p align="center">
   <img src="docs/decors.svg" alt="The four scenes: meadow, water, clouds, stars" width="100%">

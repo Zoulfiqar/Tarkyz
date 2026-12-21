@@ -246,6 +246,14 @@ public static class BrowserBridge
                 until = site.UntilUtc is { } end ? new DateTimeOffset(end).ToUnixTimeMilliseconds() : (long?)null,
                 limit = site.LimitMinutes
             }),
+            adult = response.Adult is { } adult ? new
+            {
+                name = adult.Name,
+                rule = adult.Rule,
+                strict = adult.Strict,
+                until = adult.UntilUtc is { } adultEnd ? new DateTimeOffset(adultEnd).ToUnixTimeMilliseconds() : (long?)null,
+                limit = adult.LimitMinutes
+            } : null,
             exam = response.Exam is { } exam ? new
             {
                 rule = exam.Rule,

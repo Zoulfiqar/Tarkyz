@@ -25,10 +25,11 @@ public class RuleCardViewModel : INotifyPropertyChanged
     public IReadOnlyList<string> Tags => Rule.BlockedApps
         .Select(a => "▲ " + Path.GetFileName(a))
         .Concat(Rule.BlockedDomains.Select(d => "◆ " + d))
+        .Concat(Rule.BlockAdult ? new[] { Lang.T("◆ sites pour adultes") } : Array.Empty<string>())
         .Concat(Rule.AllowedDomains.Select(d => Lang.T("◇ seulement ") + d))
         .ToList();
 
-    public bool HasTags => Rule.BlockedApps.Count + Rule.BlockedDomains.Count + Rule.AllowedDomains.Count > 0;
+    public bool HasTags => Rule.BlockedApps.Count + Rule.BlockedDomains.Count + Rule.AllowedDomains.Count > 0 || Rule.BlockAdult;
 
     public bool IsActiveNow => RuleEngine.IsActiveNow(Rule);
 
@@ -79,6 +80,14 @@ public class RuleCardViewModel : INotifyPropertyChanged
     {
         get
         {
+            if (!Rule.Enabled && Rule.ResumeUtc is { } resume)
+            {
+                // After an emergency: 24 hours later at most, so today or tomorrow.
+                var at = resume.ToLocalTime();
+                return at.Date > DateTime.Today
+                    ? Lang.Pick($"se réactive demain à {at:HH:mm}", $"back on tomorrow at {at:HH:mm}")
+                    : Lang.Pick($"se réactive à {at:HH:mm}", $"back on at {at:HH:mm}");
+            }
             if (!IsActiveNow || RuleEngine.ActiveUntil(Rule) is not { } end) return string.Empty;
             var left = end - DateTime.Now;
             if (left <= TimeSpan.Zero) return string.Empty;
@@ -116,6 +125,7 @@ public class RuleCardViewModel : INotifyPropertyChanged
     // Which actions the card offers. A locked rule can still gain apps/sites (« renforcer »),
     // but deleting it or ending it early only goes through the emergency flow.
     public bool CanStartSession => Rule.Enabled && !IsActiveNow;
+    public bool CanEnable => !Rule.Enabled;
     public bool CanDelete => !IsLocked;
     public bool CanRequestEmergency => IsLocked;
     public string EditLabel => Lang.T(IsLocked ? "> renforcer" : "> modifier");

@@ -226,7 +226,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>The grass grows with the series of days held: full height at two weeks,
-    /// flowers from the seventh day on. Each focus finished this week adds a tree, a duck…</summary>
+    /// flowers from the seventh day on. Each focus finished this week adds a big flower, a duck…</summary>
     private void ShowSeriesInMeadow()
     {
         var days = DaysHeld.Current;
@@ -319,6 +319,25 @@ public partial class MainWindow : Window
     private void OnEditRuleClick(object sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: RuleCardViewModel vm }) OpenEditor(vm.Rule);
+    }
+
+    /// <summary>Turns a rule back on, after an emergency for instance.</summary>
+    private async void OnEnableRuleClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: RuleCardViewModel vm }) return;
+
+        // A strict rule may lock at once, and the emergency exit only works once every 24 hours.
+        if (vm.Rule.StrictMode && !await AskAsync(Lang.Pick($"Réactiver « {vm.Name} » ?", $"Turn “{vm.Name}” back on?"),
+                "Cette règle est stricte : si c'est son heure, elle se verrouille tout de suite. Si tu viens d'utiliser ton déblocage d'urgence, il faudra attendre 24 h pour le prochain.",
+                "> réactiver", danger: false)) return;
+
+        await App.ServiceClient.SendAsync(new IpcMessage
+        {
+            Command = IpcCommand.SetEnabled,
+            RuleId = vm.Rule.Id,
+            Enabled = true
+        });
+        await LoadRulesAsync();
     }
 
     private async void OnDeleteRuleClick(object sender, RoutedEventArgs e)

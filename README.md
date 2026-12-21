@@ -34,7 +34,7 @@ Le reste, et il y en a, est dans [le guide](docs/guide.md).
 
 ## Un décor qui pousse avec toi
 
-Pas de photo, pas de vidéo : une prairie, de l'eau, des nuages ou un ciel étoilé, dessinés en direct avec des lettres et des signes. L'herbe grandit avec les jours que tu tiens, des fleurs viennent au bout d'une semaine, et chaque focus terminé y laisse quelque chose : un pommier, un canard, un oiseau, une étoile.
+Pas de photo, pas de vidéo : une prairie, de l'eau, des nuages ou un ciel étoilé, dessinés en direct avec des lettres et des signes. L'herbe grandit avec les jours que tu tiens, des fleurs viennent au bout d'une semaine, et chaque focus terminé y laisse quelque chose : une grande fleur, un canard, un oiseau, une étoile.
 
 <p align="center">
   <img src="docs/decors.svg" alt="Les quatre décors : prairie, eau, nuages, étoiles" width="100%">

@@ -375,6 +375,11 @@ public class RequestHandlerTests : InFolder
         Assert.True(right.Success);
         Assert.False(Only.Enabled);
         Assert.False(RuleEngine.IsLocked(Only));
+        Assert.NotNull(Only.ResumeUtc); // only until the end of this block
+
+        Assert.True(Send(new IpcMessage { Command = IpcCommand.SetEnabled, RuleId = rule.Id, Enabled = true }).Success);
+        Assert.True(Only.Enabled);
+        Assert.Null(Only.ResumeUtc);
     }
 
     [Fact]

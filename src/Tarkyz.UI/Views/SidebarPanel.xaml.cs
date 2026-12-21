@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using Tarkyz.Core.Blocking;
 using Tarkyz.Core.Models;
 using Tarkyz.UI.Controls;
 using Tarkyz.UI.ViewModels;
@@ -78,7 +79,7 @@ public partial class SidebarPanel : UserControl
         var enabled = _rules.Where(r => r.Rule.Enabled).Select(r => r.Rule).ToList();
         var apps = enabled.SelectMany(r => r.BlockedApps).Select(a => Path.GetFileName(a))
             .Distinct(StringComparer.OrdinalIgnoreCase).Count();
-        var sites = enabled.SelectMany(r => r.BlockedDomains).Distinct().Count();
+        var sites = enabled.SelectMany(r => r.BlockAdult ? r.BlockedDomains.Concat(AdultSites.Domains) : r.BlockedDomains).Distinct().Count();
         WatchText.Text = Lang.Pick($"■ {apps} appli{(apps > 1 ? "s" : "")} et {sites} site{(sites > 1 ? "s" : "")} dans tes règles",
             $"■ {apps} app{(apps != 1 ? "s" : "")} and {sites} site{(sites != 1 ? "s" : "")} in your rules");
         ShowScreenTime();
@@ -202,7 +203,7 @@ public partial class SidebarPanel : UserControl
             Controls.SceneKind.Water => ("un canard sur l'eau", "a duck on the water"),
             Controls.SceneKind.Clouds => ("un oiseau dans le ciel", "a bird in the sky"),
             Controls.SceneKind.Stars => ("une étoile dorée", "a golden star"),
-            _ => ("un arbre dans le pré", "a tree in the meadow")
+            _ => ("une grande fleur dans le pré", "a tall flower in the meadow")
         };
         DoneText.ToolTip = Lang.Pick(
             $"Chaque focus terminé laisse {fr} dans le décor. Cette semaine : {week}.",

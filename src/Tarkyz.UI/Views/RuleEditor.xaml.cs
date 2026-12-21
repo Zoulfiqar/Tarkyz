@@ -41,6 +41,7 @@ public partial class RuleEditor : UserControl
         _apps = new ObservableCollection<string>(_rule.BlockedApps);
         _domains = new ObservableCollection<string>(_rule.IsExam ? _rule.AllowedDomains : _rule.BlockedDomains);
         ExamBox.IsChecked = _rule.IsExam;
+        AdultBox.IsChecked = _rule.BlockAdult;
         ShowExam();
         AppsList.ItemsSource = _apps;
         DomainsList.ItemsSource = _domains;
@@ -68,6 +69,7 @@ public partial class RuleEditor : UserControl
             LimitPanel.IsEnabled = false;
             StrictModeBox.IsEnabled = false;
             ExamBox.IsEnabled = false;
+            AdultBox.IsEnabled = !_rule.BlockAdult; // adding is allowed
         }
 
         Loaded += async (_, _) =>
@@ -218,6 +220,7 @@ public partial class RuleEditor : UserControl
     {
         SitesLabel.Text = Lang.T(IsExam ? "◇ sites autorisés (tout le reste est bloqué)" : "◆ sites");
         ExamHint.Visibility = IsExam ? Visibility.Visible : Visibility.Collapsed;
+        AdultPanel.Visibility = IsExam ? Visibility.Collapsed : Visibility.Visible; // everything else is closed already
     }
 
     /// <summary>Every day, from 00:00 to 00:00: the rule never stops on its own.</summary>
@@ -344,7 +347,7 @@ public partial class RuleEditor : UserControl
                 ShowError("La limite s'écrit en minutes, par exemple 30.");
                 return;
             }
-            if (_apps.Count == 0 && _domains.Count == 0)
+            if (_apps.Count == 0 && _domains.Count == 0 && AdultBox.IsChecked != true)
             {
                 ShowError("La limite compte le temps passé sur les applis et les sites de la règle : ajoutes-en au moins un.");
                 return;
@@ -369,6 +372,7 @@ public partial class RuleEditor : UserControl
             Name = NameBox.Text.Trim(),
             BlockedApps = _apps.ToList(),
             BlockedDomains = IsExam ? new List<string>() : _domains.ToList(),
+            BlockAdult = !IsExam && AdultBox.IsChecked == true,
             AllowedDomains = IsExam ? _domains.ToList() : new List<string>(),
             StrictMode = StrictModeBox.IsChecked == true,
             Schedule = schedule,

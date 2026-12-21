@@ -88,7 +88,7 @@ public sealed class LivingScene : FrameworkElement
     /// <summary>Flowers in the grass: a few once a week is held, more as it goes on.</summary>
     public int Flowers { get; set; }
 
-    /// <summary>Focus periods finished this week: each leaves a tree in the meadow, a duck on the
+    /// <summary>Focus periods finished this week: each leaves a tall flower in the meadow, a duck on the
     /// water, a bird in the clouds or a golden star in the night sky.</summary>
     public int Rewards { get; set; }
 
@@ -307,9 +307,33 @@ public sealed class LivingScene : FrameworkElement
         }
     }
 
-    // A tree (leaves g/l, apple r, trunk b), a duck (body y, eye k, beak o), a bird with its
+    // Tall flowers (petals p/q, heart o, stem and leaves g), a duck (body y, eye k, beak o), a bird with its
     // wings up then flat (d), a golden star (s, heart c).
-    private static readonly string[] TreeShape = { "..ggg..", ".gglgg.", "ggrgggg", "gggglrg", ".ggggg.", "...b...", "...b..." };
+    private static readonly string[] DaisyShape =
+    {
+        "...ppp...", ".ppqpqpp.", ".pqpppqp.", "pppooOppp", "pqpoOoppq", "pppOooppp", ".pqpppqp.", ".ppqpqpp.", "...ppp...",
+        "....g....", "....g....", ".gg.g....", "..ggg.gg.", "....ggg..", "....g....", "....g...."
+    };
+    private static readonly string[] PoppyShape =
+    {
+        "..ppppp..", ".ppqppqp.", "pppqpqppp", "ppqoooqpp", "pppoOoppp", ".ppqoqpp.", "..ppppp..",
+        "....g....", "....g....", "....g....", "....g.gg.", ".gg.ggg..", "..ggg....", "....g....", "....g...."
+    };
+    private static readonly string[] TulipShape =
+    {
+        ".p..p..p.", ".pp.p.pp.", ".ppqpqpp.", ".ppqpqpp.", ".ppqpqpp.", ".ppppppp.", "..ppppp..", "...ppp...",
+        "....g....", "....g....", "g...g...g", "gg..g..gg", ".gg.g.gg.", "..ggggg..", "....g...."
+    };
+
+    /// <summary>One kind of tall flower: petal, petal's shade, heart, heart's shade.</summary>
+    private static readonly (string[] Shape, int Petal, int Shade, int Heart, int HeartShade)[] TallFlowers =
+    {
+        (DaisyShape, 0xFFFDF4, 0xDCE0D2, 0xF6C445, 0xD99A26),
+        (PoppyShape, 0xE8503A, 0xBC3427, 0x2A1A1C, 0x5A3A2E),
+        (TulipShape, 0xF29AB8, 0xD46C94, 0, 0),
+        (DaisyShape, 0x9DB2F2, 0x7489D6, 0xFFE08A, 0xE0B04A),
+        (TulipShape, 0xF8D254, 0xDDA42E, 0, 0)
+    };
     private static readonly string[] DuckShape = { ".....yy.", "....ykyo", "y...yyy.", "yyyyyyy.", ".yyyyy.." };
     private static readonly string[] BirdUp = { "d.....d", ".d...d.", "..d.d..", "...d..." };
     private static readonly string[] BirdFlat = { ".......", "ddd.ddd", "...d...", "......." };
@@ -324,18 +348,19 @@ public sealed class LivingScene : FrameworkElement
         switch (kind)
         {
             case SceneKind.Grass:
-                // The nearest trees, lower down, are drawn last.
+                // The nearest flowers, lower down, are drawn last.
                 foreach (var i in Enumerable.Range(0, n).OrderBy(i => Hash(i + 1000, 2)))
                 {
-                    var x = Hash(i + 1000, 1) * (width - 28);
+                    var flower = TallFlowers[i % TallFlowers.Length];
+                    var x = Hash(i + 1000, 1) * (width - 27);
                     var y = (0.2 + 0.72 * Hash(i + 1000, 2)) * height;
-                    var apples = i % 3 == 0;
-                    var lean = wind * 3 * Math.Sin(x * 0.011 + y * 0.006 - t * 1.1 + Hash(i + 1000, 3) * 2);
-                    Blit(pixels, width, height, TreeShape, x, y, 4, lean, 1, c => Dim(c switch
+                    var lean = wind * 5 * Math.Sin(x * 0.011 + y * 0.006 - t * 1.1 + Hash(i + 1000, 3) * 2);
+                    Blit(pixels, width, height, flower.Shape, x, y, 3, lean, 1, c => Dim(c switch
                     {
-                        'l' => 0x8CC152,
-                        'r' => apples ? 0xE8503A : 0x2F6B24,
-                        'b' => 0x6E4B2A,
+                        'p' => flower.Petal,
+                        'q' => flower.Shade,
+                        'o' => flower.Heart,
+                        'O' => flower.HeartShade,
                         _ => 0x2F6B24
                     }));
                 }

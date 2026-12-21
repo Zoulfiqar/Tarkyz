@@ -70,6 +70,7 @@ public class RequestHandler
                 Command = request.Command,
                 Exam = HeardFrom(request.Exe),
                 Sites = BlockedSite.From(_ruleEngine.GetAll()),
+                Adult = BlockedSite.AdultFrom(_ruleEngine.GetAll()),
                 Limited = LimitedSite.From(_ruleEngine.GetAll())
             },
 
@@ -192,8 +193,8 @@ public class RequestHandler
         if (result == EmergencyConfirmResult.Success)
         {
             // The whole point of the emergency flow: this is the ONE path that may
-            // disable a currently-locked strict rule.
-            _ruleEngine.SetEnabled(ruleId, enabled: false, emergencyOverride: true);
+            // disable a currently-locked strict rule. It comes back once this block is over.
+            _ruleEngine.Lift(ruleId);
         }
 
         return new IpcMessage

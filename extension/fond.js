@@ -10,7 +10,7 @@
 if (typeof importScripts === "function") importScripts("adresses.js");
 
 const HOST = "com.tarkyz.navigateur";
-const ABSENT = { link: "absent", sites: [], limited: [], exam: null };
+const ABSENT = { link: "absent", sites: [], limited: [], adult: null, exam: null };
 const TICK = 5000;
 
 let state = null;
@@ -22,17 +22,17 @@ const ready = chrome.storage.session.get("state").then((saved) => {
 });
 
 /** Ce qui est bloqué, en bref : quand ça change, les onglets déjà ouverts sont revus. */
-const blockedKey = (s) => JSON.stringify([(s?.sites ?? []).map((site) => site.domain), s?.exam?.allowed ?? null]);
+const blockedKey = (s) => JSON.stringify([(s?.sites ?? []).map((site) => site.domain), Boolean(s?.adult), s?.exam?.allowed ?? null]);
 
 function setState(next) {
   const changed = blockedKey(next) !== blockedKey(state);
   state = next;
-  if (changed && (next.sites?.length || next.exam)) void closeOpenPages();
+  if (changed && (next.sites?.length || next.adult || next.exam)) void closeOpenPages();
   return chrome.storage.session.set({ state });
 }
 
 /** Ce que Tarkyz bloque à cette adresse : un site, ou l'examen en cours. */
-const blocks = (address) => findSite(state.sites, address) ?? (examBlocks(state.exam, address) ? state.exam : null);
+const blocks = (address) => findBlocked(state, address) ?? (examBlocks(state.exam, address) ? state.exam : null);
 
 const blockedPage = (address) => chrome.runtime.getURL("bloque.html") + "#" + encodeURIComponent(address);
 
@@ -110,7 +110,7 @@ async function onNavigation(details) {
   if (details.frameId !== 0 || details.tabId < 0) return;
   if (details.documentLifecycle === "prerender") return; // pas encore à l'écran
   await ready;
-  const site = findSite(state.sites, details.url);
+  const site = findBlocked(state, details.url);
   if (!site && !examBlocks(state.exam, details.url)) return;
   if (site) await countAttempt(site, details.tabId, details.url);
   try {

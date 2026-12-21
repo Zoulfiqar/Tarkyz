@@ -162,12 +162,12 @@ public class RuleGuardTests
 public class UnlockPhraseTests
 {
     [Fact]
-    public void TheSentenceEndsWithTheCodeAndStaysTheSame()
+    public void TheSentenceNeverShowsTheCodeAndStaysTheSame()
     {
         var phrase = UnlockPhrase.For("482193", english: false);
-        Assert.EndsWith("482193", phrase);
+        Assert.DoesNotContain(phrase, char.IsDigit);
         Assert.Equal(phrase, UnlockPhrase.For("482193", english: false));
-        Assert.EndsWith("482193", UnlockPhrase.For("482193", english: true));
+        Assert.DoesNotContain(UnlockPhrase.For("482193", english: true), char.IsDigit);
     }
 
     [Fact]
@@ -186,10 +186,10 @@ public class UnlockPhraseTests
         Assert.False(UnlockPhrase.Matches(typed, UnlockPhrase.For("000007", english: false)));
 
     [Fact]
-    public void AWrongCodeAtTheEndFails()
+    public void AnUnfinishedSentenceFails()
     {
         var phrase = UnlockPhrase.For("123456", english: false);
-        Assert.False(UnlockPhrase.Matches(phrase.Replace("123456", "123457"), phrase));
+        Assert.False(UnlockPhrase.Matches(phrase[..^3], phrase));
     }
 }
 
@@ -409,6 +409,84 @@ public class RuleEngineTests : InFolder
         var rule = LockedRule();
         Assert.Equal(RuleMutationResult.Success, _engine.SetEnabled(rule.Id, false, emergencyOverride: true));
         Assert.False(RuleEngine.IsLocked(Only));
+    }
+
+    [Fact]
+    public void AfterAnEmergencyTheRuleComesBackWhenItsBlockIsOver()
+    {
+        var rule = LockedRule();
+        var ends = rule.ManualSessionEndsUtc!.Value;
+        _engine.Lift(rule.Id);
+
+        Assert.False(Only.Enabled);
+        Assert.InRange((Only.ResumeUtc!.Value - ends).TotalSeconds, -2, 2);
+        _engine.ResumeDue();
+        Assert.False(Only.Enabled); // not before
+
+        var rules = _store.LoadRules();
+        rules[0].ResumeUtc = DateTime.UtcNow.AddMinutes(-1);
+        _store.SaveRules(rules);
+        _engine.ResumeDue();
+        Assert.True(Only.Enabled);
+        Assert.Null(Only.ResumeUtc);
+        Assert.False(RuleEngine.IsActiveNow(Only)); // the session it had is over
+    }
+
+    [Fact]
+    public void APermanentRuleComesBackADayAfterAnEmergency()
+    {
+        var rule = _engine.Create(new BlockRule
+        {
+            StrictMode = true, Schedule = new Schedule { Days = Enum.GetValues<DayOfWeek>().ToList(), StartTime = TimeSpan.Zero, EndTime = TimeSpan.Zero }
+        });
+        Assert.True(RuleEngine.IsLocked(Only));
+        _engine.Lift(rule.Id);
+        Assert.InRange((Only.ResumeUtc!.Value - DateTime.UtcNow).TotalHours, 23.9, 24.1);
+    }
+
+    [Fact]
+    public void ARuleTurnedOffByHandStaysOff()
+    {
+        var rule = _engine.Create(new BlockRule());
+        _engine.SetEnabled(rule.Id, false);
+        _engine.ResumeDue();
+        Assert.False(Only.Enabled);
+    }
+
+    [Fact]
+    public void EditingARuleNeverTurnsItOnOrOff()
+    {
+        var rule = LockedRule();
+        _engine.Lift(rule.Id);
+        var resume = Only.ResumeUtc;
+        _engine.Update(new BlockRule { Id = rule.Id, Name = "autre" });
+        Assert.False(Only.Enabled);
+        Assert.Equal(resume, Only.ResumeUtc);
+    }
+
+    [Fact]
+    public void ALockedRuleKeepsBlockingAdultSites()
+    {
+        var rule = LockedRule();
+        rule.BlockAdult = true; // adding is allowed
+        Assert.Equal(RuleMutationResult.Success, _engine.Update(rule));
+        Assert.True(Only.BlockAdult);
+        rule.BlockAdult = false;
+        Assert.Equal(RuleMutationResult.DeniedStrictModeActive, _engine.Update(rule));
+    }
+
+    [Fact]
+    public void AdultSitesAreValidAndToldToTheExtension()
+    {
+        Assert.Equal(AdultSites.Domains.Count, AdultSites.Domains.Distinct().Count());
+        foreach (var domain in AdultSites.Domains) Assert.Equal(domain, DomainName.Clean(domain));
+
+        var rule = new BlockRule { Name = "r", BlockAdult = true, ManuallyActive = true };
+        Assert.Equal(AdultSites.Domains.Count, BlockedSite.From(new[] { rule }).Count(s => s.Name == AdultSites.Name));
+        Assert.Equal("r", BlockedSite.AdultFrom(new[] { rule })!.Rule);
+        rule.ManuallyActive = false;
+        Assert.Null(BlockedSite.AdultFrom(new[] { rule }));
+        Assert.Empty(BlockedSite.From(new[] { rule }));
     }
 
     [Fact]

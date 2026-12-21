@@ -8,6 +8,8 @@ Tout ce que le README ne dit pas, rangé ici pour qui veut aller au fond des cho
 
 **Bloquer des applis et des sites.** Tu choisis, ils ne s'ouvrent plus. Si une appli est déjà ouverte au moment où la règle commence, tu as une minute pour enregistrer ton travail avant qu'elle se ferme.
 
+**Fermer la porte aux sites pour adultes.** Une case à cocher dans la règle, et une centaine de sites connus se ferment dans tous les navigateurs. Avec l'extension, Tarkyz reconnaît aussi les autres à leur adresse. Un site peu connu peut encore passer, et les images d'un moteur de recherche ou d'un réseau social ne sont pas filtrées.
+
 **Doser au lieu d'interdire.** « 30 minutes de Discord par jour », et pas une de plus. Les sites comptent aussi, si l'extension est installée. Le compteur repart à minuit.
 
 **Suivre ton rythme.** Chaque règle a ses jours et ses heures : le soir, le matin, la semaine. Une plage comme 22:00 à 06:00 passe minuit, et le bouton « toujours » la garde active jour et nuit.
@@ -20,7 +22,7 @@ Tout ce que le README ne dit pas, rangé ici pour qui veut aller au fond des cho
 
 **Le bilan de la semaine.** Ton temps d'écran jour par jour, tes focus, et ta série de jours tenus. Un jour est tenu quand tu as utilisé le PC sans déblocage d'urgence et sans dépasser ta limite de temps d'écran. Un jour sans PC ne casse rien.
 
-**Le mode strict.** Une règle stricte et active ne se supprime pas sur un coup de tête. Elle se verrouille même une heure avant de commencer. Pour une vraie urgence, il y a une sortie, mais elle demande quinze minutes d'attente, puis un code, ou une phrase à recopier à la main si tu préfères.
+**Le mode strict.** Une règle stricte et active ne se supprime pas sur un coup de tête. Elle se verrouille même une heure avant de commencer. Pour une vraie urgence, il y a une sortie, mais elle demande quinze minutes d'attente, puis un code, ou, si tu préfères, une phrase peu flatteuse à recopier à la main. La règle revient ensuite toute seule, à la fin du blocage en cours et au plus tard 24 heures après. Tu peux aussi la rallumer avant, avec le bouton « réactiver ».
 
 **Des sons, si tu veux.** Un fond sonore doux qui suit ton décor (le vent, l'eau, la pluie, une nuit au bord de l'étang), pendant les focus ou quand Tarkyz est à l'écran, et une clochette à la fin d'un focus. Tout se règle dans ⚙ paramètres, et rien ne joue tant que tu ne l'as pas demandé.
 
@@ -37,7 +39,7 @@ Prairie, eau, nuages ou étoiles : tout est dessiné en direct avec des lettres 
 Il garde aussi la trace de tes efforts :
 
 - l'herbe pousse avec ta série de jours tenus, et des fleurs apparaissent dès le septième jour ;
-- chaque focus terminé laisse, pour la semaine, un pommier dans le pré, un canard jaune sur l'eau, un oiseau dans les nuages ou une étoile dorée dans la nuit ;
+- chaque focus terminé laisse, pour la semaine, une grande fleur dans le pré, un canard jaune sur l'eau, un oiseau dans les nuages ou une étoile dorée dans la nuit ;
 - quand un blocage commence, une rafale de vent traverse le pré.
 
 ## Ajouter l'extension à ton navigateur

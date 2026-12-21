@@ -59,7 +59,7 @@ function render(state) {
 
   const host = address?.hostname.replace(/\.$/, "") ?? "";
   const bare = host.replace(/^(www|m)\./, "");
-  site = findSiteByHost(state.sites, host);
+  site = address ? findBlocked(state, address.href) : null;
   const exam = !site && address && examBlocks(state.exam, address.href) ? state.exam : null;
   block = site ?? exam;
   const name = site?.name ?? seen ?? (bare || t("Ce site", "This site"));

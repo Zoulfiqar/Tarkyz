@@ -6,7 +6,7 @@ async function refresh() {
   if (state.theme) document.documentElement.dataset.theme = state.theme;
   document.documentElement.dataset.scene = state.scene ?? "grass";
 
-  const names = [...new Set(state.sites.map((site) => site.name))];
+  const names = [...new Set([...state.sites, ...(state.adult ? [state.adult] : [])].map((site) => site.name))];
   const open = [...new Set((state.exam?.allowed ?? []).map((site) => site.name))];
   const [link, text] = {
     ok: [t("(●) reliée à Tarkyz", "(●) linked to Tarkyz"), state.exam

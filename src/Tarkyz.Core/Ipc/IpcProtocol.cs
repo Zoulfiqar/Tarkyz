@@ -60,6 +60,10 @@ public class IpcMessage
     /// <summary>With GetBlockedSites: for the browser extension.</summary>
     public List<BlockedSite>? Sites { get; set; }
 
+    /// <summary>With GetBlockedSites: the rule that blocks adult sites right now, if any. The extension
+    /// recognises those that are not in <see cref="Sites"/> by their address.</summary>
+    public BlockedSite? Adult { get; set; }
+
     /// <summary>With GetBlockedSites: open sites whose time the extension counts.</summary>
     public List<LimitedSite>? Limited { get; set; }
 
