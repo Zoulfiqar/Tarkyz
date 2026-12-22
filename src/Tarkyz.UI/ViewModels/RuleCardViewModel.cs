@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
+using Tarkyz.Core.Blocking;
 using Tarkyz.Core.Models;
 using Tarkyz.Core.Strict;
 using Tarkyz.UI.Controls;
@@ -21,11 +22,12 @@ public class RuleCardViewModel : INotifyPropertyChanged
 
     public string Name => Rule.Name;
 
-    /// <summary>Apps (▲, file name only) then sites (◆).</summary>
+    /// <summary>Apps (▲, file name only) then sites (◆). All the discreet ones share a single « ◆ ••• ».</summary>
     public IReadOnlyList<string> Tags => Rule.BlockedApps
         .Select(a => "▲ " + Path.GetFileName(a))
-        .Concat(Rule.BlockedDomains.Select(d => "◆ " + d))
-        .Concat(Rule.BlockAdult ? new[] { Lang.T("◆ sites pour adultes") } : Array.Empty<string>())
+        .Concat(Rule.BlockedDomains.Where(d => !BlockedSite.IsHidden(Rule, d)).Select(d => "◆ " + d))
+        .Concat(Rule.BlockAdult || Rule.BlockedDomains.Any(d => BlockedSite.IsHidden(Rule, d))
+            ? new[] { "◆ " + BlockedSite.HiddenName } : Array.Empty<string>())
         .Concat(Rule.AllowedDomains.Select(d => Lang.T("◇ seulement ") + d))
         .ToList();
 

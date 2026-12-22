@@ -210,6 +210,7 @@ public class RuleEngine
             existing.Name = updated.Name;
             existing.BlockedApps = updated.BlockedApps;
             existing.BlockedDomains = updated.BlockedDomains;
+            existing.HiddenDomains = updated.HiddenDomains;
             existing.BlockAdult = updated.BlockAdult;
             if (existing.IsExam) existing.AllowedDomains = updated.AllowedDomains;
             _store.SaveRules(rules);

@@ -10,7 +10,11 @@ Tout ce que le README ne dit pas, rangé ici pour qui veut aller au fond des cho
 
 **Fermer la porte aux sites pour adultes.** Une case à cocher dans la règle, et une centaine de sites connus se ferment dans tous les navigateurs. Avec l'extension, Tarkyz reconnaît aussi les autres à leur adresse. Un site peu connu peut encore passer, et les images d'un moteur de recherche ou d'un réseau social ne sont pas filtrées.
 
+**Bloquer sans le crier sur les toits.** Coche « ajouter discrètement » et le site se ferme comme les autres, mais son nom ne s'affiche plus : la règle montre « ••• », et la page de blocage dit simplement « Ce site est bloqué ». Pour les sites pour adultes, c'est toujours le cas. Dans la règle, passe la souris sur « ••• » pour retrouver le nom.
+
 **Doser au lieu d'interdire.** « 30 minutes de Discord par jour », et pas une de plus. Les sites comptent aussi, si l'extension est installée. Le compteur repart à minuit.
+
+**Partir d'une règle toute prête.** « Révisions », « Matin sans réseaux », « Nuit calme », « Une heure de jeux »… Quand tu crées une règle, un clic remplit tout. Tu changes ce que tu veux, puis tu enregistres.
 
 **Suivre ton rythme.** Chaque règle a ses jours et ses heures : le soir, le matin, la semaine. Une plage comme 22:00 à 06:00 passe minuit, et le bouton « toujours » la garde active jour et nuit.
 
@@ -21,6 +25,8 @@ Tout ce que le README ne dit pas, rangé ici pour qui veut aller au fond des cho
 **Un objectif positif.** Pas seulement moins d'écran, mais plus de ce qui compte : « une heure de lecture par jour ». Tu choisis les applis qui comptent, ou tes focus, et une barre se remplit dans la colonne de gauche.
 
 **Le bilan de la semaine.** Ton temps d'écran jour par jour, tes focus, et ta série de jours tenus. Un jour est tenu quand tu as utilisé le PC sans déblocage d'urgence et sans dépasser ta limite de temps d'écran. Un jour sans PC ne casse rien.
+
+**Voir quand l'envie revient.** Clique sur l'icône de l'extension : elle te dit combien de fois tu as voulu ouvrir un site bloqué ces 7 derniers jours, lesquels, et vers quelle heure. Ces chiffres restent dans ton navigateur, et les sites discrets n'y ont pas de nom.
 
 **Le mode strict.** Une règle stricte et active ne se supprime pas sur un coup de tête. Elle se verrouille même une heure avant de commencer. Pour une vraie urgence, il y a une sortie, mais elle demande quinze minutes d'attente, puis un code, ou, si tu préfères, une phrase peu flatteuse à recopier à la main. La règle revient ensuite toute seule, à la fin du blocage en cours et au plus tard 24 heures après. Tu peux aussi la rallumer avant, avec le bouton « réactiver ».
 

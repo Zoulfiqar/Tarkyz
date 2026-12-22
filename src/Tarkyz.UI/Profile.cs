@@ -125,6 +125,14 @@ public sealed class Profile
         return found;
     }
 
+    /// <summary>The same rules whatever the goals, for the rule editor. Not the Focus one: it needs the Pomodoro.</summary>
+    public List<Proposal> ReadyMadeRules()
+    {
+        var everything = Copy();
+        everything.Goals = AllGoals.Select(g => g.Key).ToList();
+        return everything.SuggestRules().Skip(1).ToList();
+    }
+
     /// <summary>The chosen distractions of a kind, or sensible ones when none was chosen.</summary>
     private List<Distraction> Picked(Func<Distraction, bool> wanted, params string[] otherwise)
     {

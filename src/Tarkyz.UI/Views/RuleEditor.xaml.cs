@@ -24,7 +24,16 @@ public partial class RuleEditor : UserControl
     private readonly bool _isLocked;
     private readonly ObservableCollection<string> _apps;
     private readonly ObservableCollection<string> _domains;
+    private readonly HashSet<string> _hidden;
     private List<AppSuggestion> _catalog = new();
+
+    /// <summary>A site in the list. A discreet one only gives its name when the mouse is over it.</summary>
+    private sealed record SiteChip(string Domain, bool Hidden, bool CanChange)
+    {
+        public string Text => Hidden ? BlockedSite.HiddenName : Domain;
+        public string Eye => Hidden ? "○" : "◉";
+        public Visibility EyeVisibility => CanChange ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     /// <summary>Raised once, when the panel should go away. True = the rule was saved.</summary>
     public event Action<bool>? Finished;
@@ -40,12 +49,16 @@ public partial class RuleEditor : UserControl
 
         _apps = new ObservableCollection<string>(_rule.BlockedApps);
         _domains = new ObservableCollection<string>(_rule.IsExam ? _rule.AllowedDomains : _rule.BlockedDomains);
+        _hidden = new HashSet<string>(_rule.HiddenDomains);
         ExamBox.IsChecked = _rule.IsExam;
         AdultBox.IsChecked = _rule.BlockAdult;
         ShowExam();
         AppsList.ItemsSource = _apps;
-        DomainsList.ItemsSource = _domains;
-        _domains.CollectionChanged += (_, _) => ShowQuickSites();
+        _domains.CollectionChanged += (_, _) =>
+        {
+            ShowSites();
+            ShowQuickSites();
+        };
         ShowQuickSites();
 
         AsciiFx.SetDecodeText(HeaderText, _isNew ? "> nouvelle règle"
@@ -59,6 +72,12 @@ public partial class RuleEditor : UserControl
             foreach (var (toggle, day) in DayToggles()) toggle.IsChecked = _rule.Schedule.Days.Contains(day);
             StartTimeBox.Text = _rule.Schedule.StartTime.ToString(@"hh\:mm");
             EndTimeBox.Text = _rule.Schedule.EndTime.ToString(@"hh\:mm");
+        }
+
+        if (_isNew)
+        {
+            ReadyRules.ItemsSource = Profile.Current.ReadyMadeRules();
+            ReadyPanel.Visibility = Visibility.Visible;
         }
 
         if (_isLocked)
@@ -86,6 +105,30 @@ public partial class RuleEditor : UserControl
         (DayThu, DayOfWeek.Thursday), (DayFri, DayOfWeek.Friday), (DaySat, DayOfWeek.Saturday),
         (DaySun, DayOfWeek.Sunday)
     };
+
+    /// <summary>Fills the form in; nothing is created before « enregistrer ».</summary>
+    private void OnReadyRuleClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: Profile.Proposal ready }) return;
+        var rule = ready.Rule;
+
+        NameBox.Text = rule.Name;
+        ExamBox.IsChecked = false;
+        _hidden.Clear();
+        _apps.Clear();
+        foreach (var app in rule.BlockedApps) _apps.Add(app);
+        _domains.Clear();
+        foreach (var domain in rule.BlockedDomains) _domains.Add(domain);
+
+        LimitBox.Text = rule.DailyLimitMinutes?.ToString() ?? string.Empty;
+        foreach (var (toggle, day) in DayToggles()) toggle.IsChecked = rule.Schedule?.Days.Contains(day) == true;
+        StartTimeBox.Text = rule.Schedule?.StartTime.ToString(@"hh\:mm") ?? "09:00";
+        EndTimeBox.Text = rule.Schedule?.EndTime.ToString(@"hh\:mm") ?? "18:00";
+
+        ReadyWhy.Text = ready.Why;
+        ReadyWhy.Visibility = Visibility.Visible;
+        ClearError();
+    }
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
@@ -221,6 +264,21 @@ public partial class RuleEditor : UserControl
         SitesLabel.Text = Lang.T(IsExam ? "◇ sites autorisés (tout le reste est bloqué)" : "◆ sites");
         ExamHint.Visibility = IsExam ? Visibility.Visible : Visibility.Collapsed;
         AdultPanel.Visibility = IsExam ? Visibility.Collapsed : Visibility.Visible; // everything else is closed already
+        HiddenPanel.Visibility = AdultPanel.Visibility;
+        ShowSites();
+    }
+
+    private void ShowSites() => DomainsList.ItemsSource = _domains.Select(d =>
+    {
+        var adult = AdultSites.Covers(d);
+        return new SiteChip(d, !IsExam && (adult || _hidden.Contains(d)), !IsExam && !adult);
+    }).ToList();
+
+    private void OnHideDomainClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string domain }) return;
+        if (!_hidden.Remove(domain)) _hidden.Add(domain);
+        ShowSites();
     }
 
     /// <summary>Every day, from 00:00 to 00:00: the rule never stops on its own.</summary>
@@ -271,7 +329,9 @@ public partial class RuleEditor : UserControl
             return false;
         }
 
+        if (!IsExam && HiddenBox.IsChecked == true) _hidden.Add(domain);
         if (!_domains.Contains(domain)) _domains.Add(domain);
+        else ShowSites(); // already there, but maybe discreet from now on
         DomainInput.Clear();
         ClearError();
         return true;
@@ -297,6 +357,7 @@ public partial class RuleEditor : UserControl
             ShowError("Règle verrouillée : impossible de retirer un site pendant qu'elle est active.");
             return;
         }
+        _hidden.Remove(domain);
         _domains.Remove(domain);
     }
 
@@ -372,6 +433,7 @@ public partial class RuleEditor : UserControl
             Name = NameBox.Text.Trim(),
             BlockedApps = _apps.ToList(),
             BlockedDomains = IsExam ? new List<string>() : _domains.ToList(),
+            HiddenDomains = IsExam ? new List<string>() : _hidden.ToList(),
             BlockAdult = !IsExam && AdultBox.IsChecked == true,
             AllowedDomains = IsExam ? _domains.ToList() : new List<string>(),
             StrictMode = StrictModeBox.IsChecked == true,

@@ -10,7 +10,11 @@ Everything the README leaves out, gathered here for anyone who wants the full pi
 
 **Shut the door on adult sites.** Tick one box in the rule, and about a hundred well-known sites close in every browser. With the extension, Tarkyz also recognises others by their address. A lesser-known site can still slip through, and pictures in a search engine or on social media aren't filtered.
 
+**Block without telling the whole room.** Tick "add discreetly" and the site closes like any other, but its name is no longer shown: the rule says "•••", and the block page simply says "This site is blocked". Adult sites are always treated this way. While editing the rule, hover over "•••" to see the name again.
+
 **Ration instead of forbid.** "30 minutes of Discord a day", and not one more. Websites count too, with the browser extension. The counter resets at midnight.
+
+**Start from a ready-made rule.** "Study time", "Social-free morning", "One hour of games"… When you create a rule, one click fills everything in. Change what you like, then save.
 
 **Follow your rhythm.** Each rule has its own days and hours: evenings, mornings, weekdays. A range like 22:00 to 06:00 goes past midnight, and the « always » button keeps a rule on day and night.
 
@@ -21,6 +25,8 @@ Everything the README leaves out, gathered here for anyone who wants the full pi
 **A positive goal.** Not just less screen, but more of what matters: "an hour of reading a day". You choose the apps that count, or your focus sessions, and a bar fills up in the left column.
 
 **The weekly report.** Screen time day by day, your focus sessions, and your streak of days held. A day is held when you used the PC with no emergency unlock and without going over your screen time limit. A day without the PC breaks nothing.
+
+**See when the urge comes back.** Click the extension's icon: it tells you how many times you tried to open a blocked site in the last 7 days, which ones, and around what time. These numbers stay in your browser, and discreet sites have no name there.
 
 **Strict mode.** A strict, active rule can't be deleted on a whim. It even locks an hour before it starts. For a real emergency there is a way out, but it takes a fifteen-minute wait, then a code, or, if you prefer, a rather unflattering sentence to copy out by hand. The rule then comes back by itself when the current block is over, 24 hours later at most. You can also turn it back on sooner.
 

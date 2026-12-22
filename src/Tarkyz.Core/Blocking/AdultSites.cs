@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Tarkyz.Core.Blocking;
 
@@ -9,8 +10,8 @@ namespace Tarkyz.Core.Blocking;
 /// </summary>
 public static class AdultSites
 {
-    /// <summary>What the extension shows instead of the site's name: discreet, and the same in every language.</summary>
-    public const string Name = "18+";
+    /// <summary>One of these sites, or a subdomain of one.</summary>
+    public static bool Covers(string domain) => Domains.Any(d => domain == d || SiteCatalog.IsUnder(domain, d));
 
     public static IReadOnlyList<string> Domains { get; } = new[]
     {

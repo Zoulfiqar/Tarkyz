@@ -482,11 +482,28 @@ public class RuleEngineTests : InFolder
         foreach (var domain in AdultSites.Domains) Assert.Equal(domain, DomainName.Clean(domain));
 
         var rule = new BlockRule { Name = "r", BlockAdult = true, ManuallyActive = true };
-        Assert.Equal(AdultSites.Domains.Count, BlockedSite.From(new[] { rule }).Count(s => s.Name == AdultSites.Name));
+        Assert.Equal(AdultSites.Domains.Count, BlockedSite.From(new[] { rule }).Count(s => s.Name == BlockedSite.HiddenName));
         Assert.Equal("r", BlockedSite.AdultFrom(new[] { rule })!.Rule);
         rule.ManuallyActive = false;
         Assert.Null(BlockedSite.AdultFrom(new[] { rule }));
         Assert.Empty(BlockedSite.From(new[] { rule }));
+    }
+
+    [Fact]
+    public void ADiscreetSiteIsBlockedWithoutItsName()
+    {
+        var rule = LockedRule();
+        rule.BlockedDomains = rule.BlockedDomains.Concat(new[] { "youtube.com", "exemple.fr", "fr.pornhub.com" }).ToList();
+        rule.HiddenDomains = new() { "youtube.com", "pas-dans-la-regle.fr" };
+        Assert.Equal(RuleMutationResult.Success, _engine.Update(rule));
+        Assert.Equal(new[] { "youtube.com" }, Only.HiddenDomains);
+
+        var plain = new BlockRule { Name = "autre", BlockedDomains = new() { "youtube.com" }, ManuallyActive = true };
+        var sites = BlockedSite.From(new[] { Only, plain });
+        Assert.Equal(BlockedSite.HiddenName, sites.Single(s => s.Domain == "youtube.com").Name);
+        Assert.Equal(BlockedSite.HiddenName, sites.Single(s => s.Domain == "youtu.be").Name);
+        Assert.Equal(BlockedSite.HiddenName, sites.Single(s => s.Domain == "fr.pornhub.com").Name);
+        Assert.Equal("exemple.fr", sites.Single(s => s.Domain == "exemple.fr").Name);
     }
 
     [Fact]

@@ -19,6 +19,25 @@
                                Margin="0,0,0,8" Visibility="Collapsed"
                                Text="[■] Règle verrouillée : tu peux ajouter des apps et des sites, pas en retirer ni changer le planning." />
 
+                    <!-- Règles toutes prêtes (nouvelle règle seulement) -->
+                    <StackPanel x:Name="ReadyPanel" Margin="0,12,0,0" Visibility="Collapsed">
+                        <TextBlock Style="{StaticResource Text.Small}" Text="Pars d'une règle toute prête, puis change ce que tu veux :" Margin="0,0,0,6" />
+                        <ItemsControl x:Name="ReadyRules" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Content="{Binding Rule.Name}" Tag="{Binding}" ToolTip="{Binding Why}"
+                                            Padding="8,4" Margin="0,0,6,6" fx:AsciiFx.HoverArrow="False" Click="OnReadyRuleClick" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock x:Name="ReadyWhy" Style="{StaticResource Text.Small}" Foreground="{DynamicResource Moss}" Visibility="Collapsed" />
+                    </StackPanel>
+
                     <!-- Nom -->
                     <TextBlock Style="{StaticResource Text.Label}" Text="nom" Margin="0,16,0,6" />
                     <TextBox x:Name="NameBox" FontFamily="{StaticResource SansFont}" FontSize="14" />
@@ -104,8 +123,11 @@
                             <DataTemplate>
                                 <Border Style="{StaticResource Chip}" Padding="8,2,2,2" ui:Lang.Translated="True">
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Style="{StaticResource Chip.Text}" Text="{Binding}" />
-                                        <Button Style="{StaticResource Btn.Bare}" Content="×" Tag="{Binding}"
+                                        <TextBlock Style="{StaticResource Chip.Text}" Text="{Binding Text}" ToolTip="{Binding Domain}" />
+                                        <Button Style="{StaticResource Btn.Bare}" Content="{Binding Eye}" Tag="{Binding Domain}"
+                                                Visibility="{Binding EyeVisibility}" Click="OnHideDomainClick"
+                                                ToolTip="Cacher ou montrer le nom du site" Margin="4,0,0,0" />
+                                        <Button Style="{StaticResource Btn.Bare}" Content="×" Tag="{Binding Domain}"
                                                 Click="OnRemoveDomainClick" ToolTip="Retirer" Margin="4,0,0,0" />
                                     </StackPanel>
                                 </Border>
@@ -117,6 +139,13 @@
                                 fx:AsciiFx.HoverArrow="False" ToolTip="Ajouter" />
                         <TextBox x:Name="DomainInput" KeyDown="OnDomainInputKeyDown" ToolTip="Un nom (youtube) ou une adresse (exemple.com), puis Entrée" />
                     </DockPanel>
+                    <StackPanel x:Name="HiddenPanel" Margin="0,8,0,0">
+                        <CheckBox x:Name="HiddenBox" Style="{StaticResource AsciiSwitch}">
+                            <TextBlock Style="{StaticResource Text.Small}" Text="○ ajouter discrètement" />
+                        </CheckBox>
+                        <TextBlock Style="{StaticResource Text.Small}" Margin="0,4,0,0"
+                                   Text="Le site est bloqué comme les autres, mais Tarkyz et son extension écrivent ••• ou « ce site » à la place de son nom. Pour un site déjà ajouté, clique sur ◉. Les sites pour adultes connus sont toujours discrets." />
+                    </StackPanel>
                     <TextBlock Style="{StaticResource Text.Small}" Text="Ajout rapide :" Margin="0,10,0,6" />
                     <ItemsControl x:Name="QuickSites" Focusable="False">
                         <ItemsControl.ItemsPanel>

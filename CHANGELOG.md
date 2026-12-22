@@ -1,5 +1,11 @@
 # 📜 Journal des versions
 
+## Prochaine version
+
+- ○ Des sites discrets : Tarkyz les bloque sans jamais écrire leur nom, ni dans l'appli, ni sur la page de blocage, ni dans l'adresse de cette page. Les sites pour adultes le sont toujours, et tu peux choisir les autres dans chaque règle
+- ↺ Le bilan de tes tentatives, dans la fenêtre de l'extension : combien de fois tu as voulu ouvrir un site bloqué ces 7 derniers jours, lesquels, et vers quelle heure. Rien ne quitte ton navigateur
+- + Des règles toutes prêtes quand tu en crées une : révisions, matin sans réseaux, nuit calme… Un clic remplit tout, et tu changes ce que tu veux avant d'enregistrer
+
 ## 0.8.2 · décembre 2026
 
 - [!] Après un déblocage d'urgence, la règle revient toute seule à la fin du blocage en cours, au plus tard 24 h après. Avant, elle restait désactivée pour toujours. Un bouton « réactiver » permet aussi de la rallumer tout de suite

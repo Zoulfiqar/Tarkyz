@@ -6,15 +6,20 @@ async function refresh() {
   if (state.theme) document.documentElement.dataset.theme = state.theme;
   document.documentElement.dataset.scene = state.scene ?? "grass";
 
-  const names = [...new Set([...state.sites, ...(state.adult ? [state.adult] : [])].map((site) => site.name))];
+  // Les sites discrets sont comptés, jamais nommés.
+  const all = [...new Set([...state.sites, ...(state.adult ? [state.adult] : [])].map((site) => site.name))];
+  const names = all.filter((name) => name !== HIDDEN);
+  const others = all.length > names.length ? t(" et d'autres", " and others") : "";
   const open = [...new Set((state.exam?.allowed ?? []).map((site) => site.name))];
   const [link, text] = {
     ok: [t("(●) reliée à Tarkyz", "(●) linked to Tarkyz"), state.exam
       ? t(`Liste blanche : seuls ${list(open, 6)} ${open.length === 1 ? "est ouvert" : "sont ouverts"}.`,
         `Allowlist: only ${list(open, 6)} ${open.length === 1 ? "is" : "are"} open.`)
+      : names.length === 0 && others
+      ? t("Des sites sont bloqués en ce moment.", "Some sites are blocked right now.")
       : names.length === 0
       ? t("Aucun site bloqué en ce moment. Profite !", "No site blocked right now. Enjoy!")
-      : t(`${names.length === 1 ? "Bloqué" : "Bloqués"} en ce moment : ${list(names, 8)}`, `Blocked right now: ${list(names, 8)}`)],
+      : t(`${names.length === 1 ? "Bloqué" : "Bloqués"} en ce moment : ${list(names, 8)}${others}`, `Blocked right now: ${list(names, 8)}${others}`)],
     service: [t("(×) service injoignable", "(×) service unreachable"),
       t("Tarkyz est installé, mais son moteur ne répond pas.", "Tarkyz is installed, but its engine isn't answering.")],
     absent: [t("(×) Tarkyz introuvable", "(×) Tarkyz not found"),
@@ -35,11 +40,33 @@ async function refresh() {
     .slice(0, 6)
     .map((site) => {
       const item = document.createElement("li");
-      item.textContent = t(`◔ ${site.name} : ${Math.floor(site.used / 60)} min sur ${site.limit} aujourd'hui`,
-        `◔ ${site.name}: ${Math.floor(site.used / 60)} of ${site.limit} min today`);
+      const name = site.name === HIDDEN ? t("Autres sites", "Other sites") : site.name;
+      item.textContent = t(`◔ ${name} : ${Math.floor(site.used / 60)} min sur ${site.limit} aujourd'hui`,
+        `◔ ${name}: ${Math.floor(site.used / 60)} of ${site.limit} min today`);
       return item;
     }));
   limits.hidden = limits.children.length === 0;
+  await showWeek(state);
+}
+
+/** « 7 derniers jours : 31 tentatives, surtout vers 22 h », puis les sites les plus tentés. */
+async function showWeek(state) {
+  const { attempts, hours } = await chrome.storage.local.get(["attempts", "hours"]);
+  const hidden = state.sites.filter((site) => site.name === HIDDEN).map((site) => site.domain);
+  const week = weekSummary(attempts, hours, hidden);
+  document.getElementById("bilan").hidden = week.total === 0;
+
+  const clock = (hour) => `${hour % 12 || 12} ${hour < 12 ? "am" : "pm"}`;
+  document.getElementById("bilan-titre").textContent = t(
+    `7 derniers jours : ${week.total} ${week.total === 1 ? "tentative" : "tentatives"}${week.peak === null ? "" : `, surtout vers ${week.peak} h`}`,
+    `Last 7 days: ${week.total} ${week.total === 1 ? "attempt" : "attempts"}${week.peak === null ? "" : `, mostly around ${clock(week.peak)}`}`);
+
+  const rows = week.others > 0 ? [...week.sites, [t("Autres sites", "Other sites"), week.others]] : week.sites;
+  document.getElementById("bilan-sites").replaceChildren(...rows.map(([name, count]) => {
+    const item = document.createElement("li");
+    item.textContent = t(`× ${name} : ${count} fois`, `× ${name}: ${count === 1 ? "once" : `${count} times`}`);
+    return item;
+  }));
 }
 
 /** Les premiers noms, puis « … » s'il y en a plus. */
@@ -48,5 +75,6 @@ function list(names, most) {
 }
 
 chrome.storage.session.onChanged.addListener(refresh);
+chrome.storage.local.onChanged.addListener(refresh);
 translatePage();
 refresh();

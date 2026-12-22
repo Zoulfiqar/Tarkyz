@@ -9,6 +9,14 @@ namespace Tarkyz.Core.Blocking;
 /// <summary>A site blocked right now, as the browser extension's page explains it.</summary>
 public class BlockedSite
 {
+    /// <summary>Takes the place of the name of a discreet site: the same in every language, and it says
+    /// nothing of the site. The extension knows it too (HIDDEN in adresses.js).</summary>
+    public const string HiddenName = "•••";
+
+    /// <summary>Adult sites are always discreet; the others when the rule says so.</summary>
+    public static bool IsHidden(BlockRule rule, string domain) =>
+        rule.HiddenDomains.Contains(domain) || AdultSites.Covers(domain);
+
     /// <summary>« youtu.be ». All its subdomains are blocked as well.</summary>
     public string Domain { get; set; } = string.Empty;
 
@@ -30,14 +38,19 @@ public class BlockedSite
         .Where(RuleEngine.IsActiveNow)
         .SelectMany(rule => SitesOf(rule).Select(site => Describe(rule, site.Domain, site.Name)))
         .GroupBy(site => site.Domain)
-        .Select(same => same.OrderByDescending(site => site.UntilUtc ?? DateTime.MaxValue).First())
+        .Select(same =>
+        {
+            var site = same.OrderByDescending(s => s.UntilUtc ?? DateTime.MaxValue).First();
+            if (same.Any(s => s.Name == HiddenName)) site.Name = HiddenName; // discreet in one rule, discreet everywhere
+            return site;
+        })
         .ToList();
 
     /// <summary>The active rule that blocks adult sites the longest, or null. It has no domain: the
     /// extension recognises these sites by their address.</summary>
     public static BlockedSite? AdultFrom(IEnumerable<BlockRule> rules) => rules
         .Where(rule => rule.BlockAdult && RuleEngine.IsActiveNow(rule))
-        .Select(rule => Describe(rule, string.Empty, AdultSites.Name))
+        .Select(rule => Describe(rule, string.Empty, HiddenName))
         .OrderByDescending(site => site.UntilUtc ?? DateTime.MaxValue)
         .FirstOrDefault();
 
@@ -55,8 +68,8 @@ public class BlockedSite
     internal static IEnumerable<(string Domain, string Name)> SitesOf(BlockRule rule) => rule.BlockedDomains
         .Select(DomainName.Clean)
         .OfType<string>()
-        .SelectMany(domain => SiteCatalog.Expand(domain).Select(d => (Domain: d, Name: SiteCatalog.NameOf(domain))))
-        .Concat(rule.BlockAdult ? AdultSites.Domains.Select(d => (Domain: d, Name: AdultSites.Name)) : [])
+        .SelectMany(domain => SiteCatalog.Expand(domain).Select(d => (Domain: d, Name: IsHidden(rule, domain) ? HiddenName : SiteCatalog.NameOf(domain))))
+        .Concat(rule.BlockAdult ? AdultSites.Domains.Select(d => (Domain: d, Name: HiddenName)) : [])
         .Where(site => !DomainName.IsProtected(site.Domain));
 }
 
@@ -81,7 +94,12 @@ public class LimitedSite
             UsedSeconds = Math.Round(rule.UsedToday().TotalSeconds)
         }))
         .GroupBy(site => site.Domain)
-        .Select(same => same.OrderBy(site => site.LimitMinutes * 60 - site.UsedSeconds).First())
+        .Select(same =>
+        {
+            var site = same.OrderBy(s => s.LimitMinutes * 60 - s.UsedSeconds).First();
+            if (same.Any(s => s.Name == BlockedSite.HiddenName)) site.Name = BlockedSite.HiddenName;
+            return site;
+        })
         .ToList();
 
     /// <summary>The domains a rule blocks, aliases included, never a protected one.</summary>

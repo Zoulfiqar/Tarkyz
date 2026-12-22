@@ -26,7 +26,7 @@ let attempts = {}; // aujourd'hui : site → tentatives
 /** Seule une adresse web est acceptée : jamais de « javascript: » ou de fichier. */
 function readAddress() {
   try {
-    const url = new URL(decodeURIComponent(location.hash.slice(1)));
+    const url = new URL(fromHash(location.hash));
     return url.protocol === "http:" || url.protocol === "https:" ? url : null;
   } catch {
     return null;
@@ -62,20 +62,24 @@ function render(state) {
   site = address ? findBlocked(state, address.href) : null;
   const exam = !site && address && examBlocks(state.exam, address.href) ? state.exam : null;
   block = site ?? exam;
-  const name = site?.name ?? seen ?? (bare || t("Ce site", "This site"));
+  // Un site discret le reste une fois libre : son adresse cachée s'en souvient.
+  const discreet = location.hash.startsWith("#~") || isDiscreet(site, address?.href);
+  const name = discreet ? t("Ce site", "This site") : site?.name ?? seen ?? (bare || t("Ce site", "This site"));
   showAllowed(exam);
 
   if (site) {
     seen = name;
     document.title = t(`${name} est bloqué par Tarkyz`, `${name} is blocked by Tarkyz`);
     show("titre", document.title);
-    show("detail", t(`Règle « ${site.rule} »`, `Rule “${site.rule}”`)
-      + (site.limit ? t(` · limite de ${site.limit} min atteinte`, ` · ${site.limit} min limit reached`) : "")
-      + (site.strict ? t(" · [■] mode strict", " · [■] strict mode") : ""));
+    show("detail", [
+      discreet ? "" : t(`Règle « ${site.rule} »`, `Rule “${site.rule}”`), // le nom de la règle peut en dire trop
+      site.limit ? t(`limite de ${site.limit} min atteinte`, `${site.limit} min limit reached`) : "",
+      site.strict ? t("[■] mode strict", "[■] strict mode") : ""
+    ].filter(Boolean).join(" · "));
     show("reste", remaining());
     show("mot", WORDS[Math.floor(Date.now() / 600000) % WORDS.length]);
     show("objectif", state.goal ? t(`Ton objectif : ${state.goal}`, `Your goal: ${state.goal}`) : "");
-    show("tentatives", attemptsText(name));
+    show("tentatives", attemptsText(site.name));
   } else if (exam) {
     seen = name;
     document.title = t(`${name} est fermé par ta liste blanche`, `${name} is closed by your allowlist`);

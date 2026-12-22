@@ -2,7 +2,7 @@
 
 // Écoute Tarkyz, qui dit quels sites sont bloqués, et montre bloque.html à leur place.
 // Le vrai blocage est fait par Windows : sans cette extension, les sites restent bloqués.
-// Seul le nombre de tentatives par site est gardé, dans ce navigateur, une semaine. Et pour les
+// Seul le nombre de tentatives, par site et par heure, est gardé, dans ce navigateur, une semaine. Et pour les
 // sites qui ont une limite par jour, l'extension dit à Tarkyz le temps passé dessus : rien d'autre
 // n'est envoyé, nulle part.
 
@@ -34,7 +34,7 @@ function setState(next) {
 /** Ce que Tarkyz bloque à cette adresse : un site, ou l'examen en cours. */
 const blocks = (address) => findBlocked(state, address) ?? (examBlocks(state.exam, address) ? state.exam : null);
 
-const blockedPage = (address) => chrome.runtime.getURL("bloque.html") + "#" + encodeURIComponent(address);
+const blockedPage = (address) => chrome.runtime.getURL("bloque.html") + toHash(address, isDiscreet(findBlocked(state, address), address));
 
 /** Quand un blocage commence, les onglets déjà ouverts sur ses sites passent sur la page Tarkyz. */
 async function closeOpenPages() {
@@ -97,11 +97,15 @@ function countAttempt(site, tabId, address) {
 
   // L'une après l'autre : deux onglets ouverts ensemble comptent bien pour deux.
   counting = counting.then(async () => {
-    const { attempts = {} } = await chrome.storage.local.get("attempts");
+    const { attempts = {}, hours = {} } = await chrome.storage.local.get(["attempts", "hours"]);
     const day = (attempts[todayKey()] ??= {});
     day[site.name] = (day[site.name] ?? 0) + 1;
-    for (const old of Object.keys(attempts).sort().slice(0, -KEEP_DAYS)) delete attempts[old];
-    await chrome.storage.local.set({ attempts });
+    const byHour = (hours[todayKey()] ??= {}); // tous sites confondus
+    const hour = new Date().getHours();
+    byHour[hour] = (byHour[hour] ?? 0) + 1;
+    const first = firstDayKept();
+    for (const days of [attempts, hours]) for (const day of Object.keys(days)) if (day < first) delete days[day];
+    await chrome.storage.local.set({ attempts, hours });
   }).catch(() => { /* compter n'est pas indispensable */ });
   return counting;
 }

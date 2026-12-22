@@ -19,6 +19,10 @@ public class BlockRule
     /// <summary>Domains to block, e.g. "youtube.com". Subdomains are blocked automatically.</summary>
     public List<string> BlockedDomains { get; set; } = new();
 
+    /// <summary>Those of <see cref="BlockedDomains"/> whose name is shown nowhere. They are blocked
+    /// like the others: this only changes what is on the screen.</summary>
+    public List<string> HiddenDomains { get; set; } = new();
+
     /// <summary>Also blocks adult sites: the best known ones (see AdultSites), and through the browser
     /// extension any other that its address gives away.</summary>
     public bool BlockAdult { get; set; }
