@@ -3,8 +3,11 @@
 ## Prochaine version
 
 - ○ Des sites discrets : Tarkyz les bloque sans jamais écrire leur nom, ni dans l'appli, ni sur la page de blocage, ni dans l'adresse de cette page. Les sites pour adultes le sont toujours, et tu peux choisir les autres dans chaque règle
+- ◆ Le blocage des sites pour adultes passe d'une centaine de sites à plus de 800 000, grâce à six listes publiques fusionnées et relues. Il faut l'extension : sans elle, les plus connus restent bloqués comme avant. Les sites d'éducation sexuelle ou d'aide pour décrocher ne sont pas visés
 - ↺ Le bilan de tes tentatives, dans la fenêtre de l'extension : combien de fois tu as voulu ouvrir un site bloqué ces 7 derniers jours, lesquels, et vers quelle heure. Rien ne quitte ton navigateur
 - + Des règles toutes prêtes quand tu en crées une : révisions, matin sans réseaux, nuit calme… Un clic remplit tout, et tu changes ce que tu veux avant d'enregistrer
+- Changer la durée du focus pendant un Pomodoro ne fausse plus les minutes comptées : le nouveau réglage vaut à partir du suivant
+- Une ouverture que le navigateur fait passer de http à https ne compte plus pour deux tentatives
 
 ## 0.8.2 · décembre 2026
 

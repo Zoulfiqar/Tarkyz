@@ -8,7 +8,7 @@ Everything the README leaves out, gathered here for anyone who wants the full pi
 
 **Block apps and websites.** You pick them, and they no longer open. If an app is already open when the rule starts, you get one minute to save your work before it closes.
 
-**Shut the door on adult sites.** Tick one box in the rule, and about a hundred well-known sites close in every browser. With the extension, Tarkyz also recognises others by their address. A lesser-known site can still slip through, and pictures in a search engine or on social media aren't filtered.
+**Shut the door on adult sites.** Tick one box in the rule, and more than 800,000 sites close in the browser that has the extension. Without it, the hundred best known stay closed everywhere. The list lives on your PC, inside the extension: no address is sent anywhere to be checked. A brand new site can still slip through, and pictures in a search engine or on social media aren't filtered.
 
 **Block without telling the whole room.** Tick "add discreetly" and the site closes like any other, but its name is no longer shown: the rule says "•••", and the block page simply says "This site is blocked". Adult sites are always treated this way. While editing the rule, hover over "•••" to see the name again.
 

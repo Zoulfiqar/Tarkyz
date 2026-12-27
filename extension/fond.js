@@ -38,6 +38,7 @@ const blockedPage = (address) => chrome.runtime.getURL("bloque.html") + toHash(a
 
 /** Quand un blocage commence, les onglets déjà ouverts sur ses sites passent sur la page Tarkyz. */
 async function closeOpenPages() {
+  if (state.adult) await loadAdultList();
   try {
     for (const tab of await chrome.tabs.query({})) {
       if (tab.url && blocks(tab.url)) await chrome.tabs.update(tab.id, { url: blockedPage(tab.url) }).catch(() => {});
@@ -91,6 +92,7 @@ let counting = Promise.resolve();
 /** Une tentative de plus sur ce site aujourd'hui. Une même ouverture, vue deux fois, compte une fois. */
 function countAttempt(site, tabId, address) {
   const now = Date.now();
+  address = address.replace(/^http:/, "https:"); // le navigateur passe souvent de http à https tout seul
   const last = lastAttempt.get(tabId);
   lastAttempt.set(tabId, { address, at: now });
   if (last && last.address === address && now - last.at < 5000) return counting;
@@ -114,6 +116,7 @@ async function onNavigation(details) {
   if (details.frameId !== 0 || details.tabId < 0) return;
   if (details.documentLifecycle === "prerender") return; // pas encore à l'écran
   await ready;
+  if (state.adult) await loadAdultList();
   const site = findBlocked(state, details.url);
   if (!site && !examBlocks(state.exam, details.url)) return;
   if (site) await countAttempt(site, details.tabId, details.url);

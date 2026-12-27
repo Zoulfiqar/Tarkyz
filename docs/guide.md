@@ -8,7 +8,7 @@ Tout ce que le README ne dit pas, rangé ici pour qui veut aller au fond des cho
 
 **Bloquer des applis et des sites.** Tu choisis, ils ne s'ouvrent plus. Si une appli est déjà ouverte au moment où la règle commence, tu as une minute pour enregistrer ton travail avant qu'elle se ferme.
 
-**Fermer la porte aux sites pour adultes.** Une case à cocher dans la règle, et une centaine de sites connus se ferment dans tous les navigateurs. Avec l'extension, Tarkyz reconnaît aussi les autres à leur adresse. Un site peu connu peut encore passer, et les images d'un moteur de recherche ou d'un réseau social ne sont pas filtrées.
+**Fermer la porte aux sites pour adultes.** Une case à cocher dans la règle, et plus de 800 000 sites se ferment dans le navigateur qui a l'extension. Sans elle, la centaine des plus connus reste fermée partout. La liste vit sur ton PC, dans l'extension : aucune adresse n'est envoyée ailleurs pour être vérifiée. Un site tout neuf peut encore passer, et les images d'un moteur de recherche ou d'un réseau social ne sont pas filtrées.
 
 **Bloquer sans le crier sur les toits.** Coche « ajouter discrètement » et le site se ferme comme les autres, mais son nom ne s'affiche plus : la règle montre « ••• », et la page de blocage dit simplement « Ce site est bloqué ». Pour les sites pour adultes, c'est toujours le cas. Dans la règle, passe la souris sur « ••• » pour retrouver le nom.
 

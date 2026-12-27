@@ -166,7 +166,7 @@
                             <TextBlock Style="{StaticResource Text.Small}" Text="◆ bloquer aussi les sites pour adultes" />
                         </CheckBox>
                         <TextBlock Style="{StaticResource Text.Small}" Margin="0,4,0,0"
-                                   Text="Une centaine de sites connus sont bloqués dans tous les navigateurs. Avec l'extension, Tarkyz reconnaît aussi les autres à leur adresse. Un site peu connu peut encore passer." />
+                                   Text="Avec l'extension, plus de 800 000 sites sont bloqués, sans jamais écrire leur nom. Dans les navigateurs sans l'extension, seulement la centaine des plus connus. Un site tout neuf peut encore passer." />
                     </StackPanel>
 
                     <!-- Limite par jour -->

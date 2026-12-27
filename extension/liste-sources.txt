@@ -1,0 +1,27 @@
+liste.bin sert au blocage des sites pour adultes. Elle ne contient que des empreintes, aucun nom de site.
+Elle est faite par outils/liste-adultes.js en fusionnant, triant et relisant ces listes publiques. Merci a leurs auteurs.
+
+liste.bin is used to block adult sites. It holds fingerprints only, no site name.
+It is built by outils/liste-adultes.js, which merges, filters and reviews these public lists. Thanks to their authors.
+
+- The Block List Project, porn : https://github.com/blocklistproject/Lists (Unlicense, public domain)
+- ShadowWhisperer, Adult : https://github.com/ShadowWhisperer/BlockLists (Unlicense, public domain)
+- tiuxo, porn : https://github.com/tiuxo/hosts (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ ; modified: merged and filtered)
+- StevenBlack, porn : https://github.com/StevenBlack/hosts (MIT, Copyright (c) 2026 Steven Black)
+- Sinfonietta, pornography : https://github.com/Sinfonietta/hostfiles (MIT, Copyright (c) 2016 Sinfonietta)
+- 4skinSkywalker, Anti-Porn : https://github.com/4skinSkywalker/Anti-Porn-HOSTS-File (MIT, Copyright (c) 2022 4skinSkywalker)
+
+The MIT License, for the last three:
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

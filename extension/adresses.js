@@ -40,11 +40,62 @@ function examBlocks(exam, address) {
 /** Des mots qui ne trompent pas dans l'adresse d'un site, et les fins d'adresse réservées à ces sites. */
 const ADULT_WORDS = /porn(?!ic)|xvideo|xnxx|xhamster|redtube|hentai|rule34|camgirl|sexcam/; // pas Pornic, ni Pornichet
 const ADULT_ENDINGS = /\.(xxx|porn|sex|adult)$/;
+/** Des sites qui aident à décrocher : le mot est dans leur nom, mais il ne faut surtout pas les fermer. */
+const HELP = /(^|\.)(yourbrainonporn\.com|pornhelp\.org)$/;
 
-/** Un site pour adultes que la liste de Tarkyz ne connaît pas, reconnu à son nom de domaine seulement. */
+/**
+ * L'empreinte d'un domaine sur 40 bits : une case (16 bits) et un reste (24 bits). liste.bin ne contient
+ * que ça, jamais un nom. Si ce calcul change, refaire la liste avec outils/liste-adultes.js.
+ */
+function fingerprint(domain) {
+  let a = 0xdeadbeef;
+  let b = 0x41c6ce57;
+  for (let i = 0; i < domain.length; i++) {
+    const c = domain.charCodeAt(i);
+    a = Math.imul(a ^ c, 2654435761);
+    b = Math.imul(b ^ c, 1597334677);
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return [a >>> 16, b >>> 8];
+}
+
+/** Ce domaine exact est-il dans la liste ? (voir « pack » dans outils/liste-adultes.js) */
+function inList(bytes, domain) {
+  const [bucket, rest] = fingerprint(domain);
+  const at = (i) => (bytes[i * 4] | (bytes[i * 4 + 1] << 8) | (bytes[i * 4 + 2] << 16) | (bytes[i * 4 + 3] << 24)) >>> 0;
+  for (let i = at(bucket), end = at(bucket + 1); i < end; i++) {
+    const p = 65537 * 4 + i * 3;
+    if ((bytes[p] | (bytes[p + 1] << 8) | (bytes[p + 2] << 16)) === rest) return true;
+  }
+  return false;
+}
+
+let adultList = null; // les octets de liste.bin, une fois lus
+let adultListLoading = null;
+
+/** Lit la liste, une seule fois, et seulement si une règle en a besoin. Sans elle, il reste les mots. */
+function loadAdultList() {
+  return adultListLoading ??= (async () => {
+    try {
+      const response = await fetch(chrome.runtime.getURL("liste.bin"));
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      if (bytes.length > 65537 * 4) adultList = bytes;
+    } catch {
+      adultListLoading = null; // on réessaiera
+    }
+  })();
+}
+
+/** Un site pour adultes : reconnu à son nom de domaine, ou présent dans la grande liste, lui ou un domaine au-dessus. */
 function adultHost(hostname) {
   const host = hostname.toLowerCase().replace(/\.$/, "");
-  return ADULT_WORDS.test(host) || ADULT_ENDINGS.test(host);
+  if (HELP.test(host)) return false;
+  if (ADULT_WORDS.test(host) || ADULT_ENDINGS.test(host)) return true;
+  if (!adultList) return false;
+  const parts = host.split(".");
+  for (let i = 0; i < parts.length - 1; i++) if (inList(adultList, parts.slice(i).join("."))) return true;
+  return false;
 }
 
 /** Le site bloqué à cette adresse : un de la liste, ou le blocage des sites pour adultes. */
@@ -116,4 +167,4 @@ function weekSummary(attempts, hours, hiddenDomains = [], now = new Date()) {
   return { total, sites, others, peak };
 }
 
-if (typeof module !== "undefined") module.exports = { findSite, findSiteByHost, findBlocked, adultHost, examBlocks, isDiscreet, toHash, fromHash, HIDDEN, todayKey, firstDayKept, weekSummary };
+if (typeof module !== "undefined") module.exports = { fingerprint, inList, loadAdultList, findSite, findSiteByHost, findBlocked, adultHost, examBlocks, isDiscreet, toHash, fromHash, HIDDEN, todayKey, firstDayKept, weekSummary };

@@ -59,6 +59,8 @@ public static class Pomodoro
     private static readonly DispatcherTimer Timer = CreateTimer();
     private static DateTime _endsUtc;
     private static TimeSpan _remaining;
+    /// <summary>Length of the period under way: changing the settings only counts from the next one.</summary>
+    private static TimeSpan _length;
 
     public static PomodoroSettings Settings => Saved.Settings;
     public static PomodoroPhase Phase { get; private set; } = PomodoroPhase.Idle;
@@ -101,7 +103,7 @@ public static class Pomodoro
 
     /// <summary>Whole minutes already spent in the focus period under way (paused or not).</summary>
     private static int FocusMinutesSoFar =>
-        Phase == PomodoroPhase.Focus ? Math.Max(0, (int)(Length(PomodoroPhase.Focus) - Remaining).TotalMinutes) : 0;
+        Phase == PomodoroPhase.Focus ? Math.Max(0, (int)(_length - Remaining).TotalMinutes) : 0;
 
     public static int MinutesToday => MinutesOn(DateTime.Today);
 
@@ -130,7 +132,7 @@ public static class Pomodoro
         }
     }
 
-    public static double Progress => Phase == PomodoroPhase.Idle ? 0 : 1 - Remaining / Length(Phase);
+    public static double Progress => Phase == PomodoroPhase.Idle ? 0 : 1 - Remaining / _length;
 
     public static string PresetName =>
         Presets.FirstOrDefault(p => p.Focus == Settings.Focus && p.ShortBreak == Settings.ShortBreak
@@ -243,7 +245,7 @@ public static class Pomodoro
         if (ended == PomodoroPhase.Focus)
         {
             EndBlocking();
-            if (!slept) Bank((int)Math.Round(Length(PomodoroPhase.Focus).TotalMinutes), finished: true);
+            if (!slept) Bank((int)Math.Round(_length.TotalMinutes), finished: true);
         }
 
         var next = Next();
@@ -280,7 +282,7 @@ public static class Pomodoro
     {
         Phase = phase;
         Running = false;
-        _remaining = Length(phase);
+        _remaining = _length = Length(phase);
         if (run) Run();
         else Changed?.Invoke();
     }
@@ -348,6 +350,7 @@ public static class Pomodoro
         public int Cycle { get; set; }
         public DateTime EndsUtc { get; set; }
         public TimeSpan Remaining { get; set; }
+        public TimeSpan Length { get; set; }
         public string? BlockedRuleId { get; set; }
         public DateTime WrittenUtc { get; set; }
     }
@@ -362,7 +365,7 @@ public static class Pomodoro
         {
             File.WriteAllText(HandoverPath, JsonSerializer.Serialize(new Handover
             {
-                Phase = Phase, Running = Running, Cycle = Cycle, EndsUtc = _endsUtc, Remaining = _remaining,
+                Phase = Phase, Running = Running, Cycle = Cycle, EndsUtc = _endsUtc, Remaining = _remaining, Length = _length,
                 BlockedRuleId = _blockedRuleId, WrittenUtc = DateTime.UtcNow
             }));
         }
@@ -387,6 +390,7 @@ public static class Pomodoro
             Cycle = Math.Clamp(handover.Cycle, 1, Settings.Cycles);
             _endsUtc = handover.EndsUtc;
             _remaining = handover.Remaining;
+            _length = handover.Length > TimeSpan.Zero ? handover.Length : Length(Phase);
             _blockedRuleId = handover.BlockedRuleId;
             Changed?.Invoke();
         }

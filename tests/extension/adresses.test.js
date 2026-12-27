@@ -7,7 +7,7 @@ const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
-const { findSite, findSiteByHost, findBlocked, adultHost, examBlocks, isDiscreet, toHash, fromHash, HIDDEN, firstDayKept, weekSummary } = require("../../extension/adresses.js");
+const { findSite, findSiteByHost, findBlocked, adultHost, examBlocks, isDiscreet, toHash, fromHash, HIDDEN, firstDayKept, weekSummary, inList } = require("../../extension/adresses.js");
 
 const sites = [
   { domain: "youtube.com", name: "YouTube" },
@@ -140,6 +140,40 @@ test("les sites pour adultes sont reconnus à leur adresse, pas les autres", () 
   }
 });
 
+test("la grande liste est complète, et laisse passer ce qui n'est pas pour adultes", () => {
+  const bytes = new Uint8Array(fs.readFileSync(path.join(__dirname, "..", "..", "extension", "liste.bin")));
+  const count = Buffer.from(bytes.buffer).readUInt32LE(65536 * 4);
+  assert.strictEqual(bytes.length, 65537 * 4 + count * 3);
+  assert.ok(count > 500000, `${count} sites`);
+  for (const domain of ["fetlife.com", "chaturbate.com", "spankbang.com"]) assert.ok(inList(bytes, domain), domain);
+  for (const domain of [
+    "google.com", "wikipedia.org", "youtube.com", "blogspot.com", "tumblr.com", "cloudfront.net", "github.io", "co.uk", "tinder.com",
+    "planning-familial.org", "plannedparenthood.org", "scarleteen.com", "thetrevorproject.org", "sos-homophobie.org", "aides.org",
+    "sexaddict.com", "nofap.com", "na.org", "universalmusic.fr", "impots.gouv.fr", "archiveofourown.org",
+  ]) assert.ok(!inList(bytes, domain), domain);
+  assert.ok(!adultHost("www.yourbrainonporn.com"));
+});
+
+test("fond.js ne lit la grande liste que si une règle bloque les sites pour adultes", async () => {
+  const read = [];
+  const fetch = async (address) => {
+    read.push(address);
+    const file = fs.readFileSync(path.join(__dirname, "..", "..", "extension", path.basename(address)));
+    return { arrayBuffer: async () => new Uint8Array(file).buffer };
+  };
+  const { listeners, updates } = await loadBackground({ fetch });
+  listeners.message({ service: true, sites: [], limited: [], adult: null, exam: null });
+  await listeners.navigate({ frameId: 0, tabId: 4, url: "https://fetlife.com/" });
+  assert.deepStrictEqual([read.length, updates.length], [0, 0]);
+
+  listeners.message({ service: true, sites: [], limited: [], adult: { name: HIDDEN, rule: "Net" }, exam: null });
+  await listeners.navigate({ frameId: 0, tabId: 5, url: "https://www.fetlife.com/x" }); // un sous-domaine aussi
+  await listeners.navigate({ frameId: 0, tabId: 6, url: "https://fr.wikipedia.org/" });
+  assert.strictEqual(read.length, 1);
+  assert.deepStrictEqual(updates.map(([tab]) => tab), [5]);
+  assert.ok(!updates[0][1].includes("fetlife"));
+});
+
 test("le blocage des sites pour adultes ne vaut que si une règle le demande", () => {
   const adult = { name: HIDDEN, rule: "Net" };
   assert.strictEqual(findBlocked({ sites, adult }, "https://free-porno.example/x")?.name, HIDDEN);
@@ -198,6 +232,7 @@ test("fond.js compte une tentative avec son heure, et oublie les vieux jours", a
   await settle();
   await listeners.navigate({ frameId: 0, tabId: 4, url: "https://reddit.com/" });
   await listeners.error({ frameId: 0, tabId: 4, url: "https://reddit.com/" }); // la même ouverture
+  await listeners.navigate({ frameId: 0, tabId: 4, url: "http://reddit.com/" }); // la même, en http
   assert.strictEqual(saved.length, 1);
   assert.deepStrictEqual(Object.values(saved[0].attempts).map((d) => ({ ...d })), [{ Reddit: 1 }]);
   assert.deepStrictEqual(Object.values(saved[0].hours).map((d) => Object.values(d)), [[1]]);
@@ -216,7 +251,7 @@ test("mode examen : seules les pages web hors de la liste sont bloquées", () =>
 
 
 /** fond.js chargé avec un faux navigateur : trois onglets ouverts, l'extension autorisée ou non en privé. */
-async function loadBackground({ incognito = true, local = { get: async () => ({}), set: async () => {} } } = {}) {
+async function loadBackground({ incognito = true, local = { get: async () => ({}), set: async () => {} }, fetch } = {}) {
   const updates = [];
   const posted = [];
   const listeners = {};
@@ -242,7 +277,7 @@ async function loadBackground({ incognito = true, local = { get: async () => ({}
   };
   const folder = path.join(__dirname, "..", "..", "extension");
   const context = vm.createContext({
-    chrome, URL, btoa, console, setInterval: () => 0,
+    fetch, chrome, URL, btoa, console, setInterval: () => 0,
     importScripts: (...files) => files.forEach((f) => vm.runInContext(fs.readFileSync(path.join(folder, f), "utf8"), context)),
   });
   vm.runInContext(fs.readFileSync(path.join(folder, "fond.js"), "utf8"), context);

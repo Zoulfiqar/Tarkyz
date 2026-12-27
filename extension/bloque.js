@@ -147,6 +147,7 @@ async function refresh() {
   const [{ state }, { attempts: all = {} }] = await Promise.all([
     chrome.storage.session.get("state"), chrome.storage.local.get("attempts")]);
   attempts = all[todayKey()] ?? {};
+  if (state?.adult) await loadAdultList();
   render(state ?? { link: "absent", sites: [] });
 }
 

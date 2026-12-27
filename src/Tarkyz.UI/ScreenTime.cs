@@ -155,7 +155,12 @@ public static class ScreenTime
             {
                 var version = process.MainModule?.FileVersionInfo;
                 var description = version?.FileDescription;
-                if (!string.IsNullOrWhiteSpace(version?.OriginalFilename)) OriginalNames[exe] = version.OriginalFilename.Trim();
+                if (!string.IsNullOrWhiteSpace(version?.OriginalFilename))
+                {
+                    // Some programs write their name without « .exe »: the service adds it too.
+                    var original = Path.GetFileName(version.OriginalFilename.Trim());
+                    OriginalNames[exe] = original.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? original : original + ".exe";
+                }
                 if (!string.IsNullOrWhiteSpace(description)) display = description.Trim();
             }
             catch
