@@ -1,5 +1,9 @@
 # 📜 Journal des versions
 
+## Prochaine version
+
+- Les panneaux de verre prennent la lumière : un reflet fin sur le bord du haut, qui s'éteint vers le bas
+
 ## 0.9 · décembre 2026
 
 - ○ Des sites discrets : Tarkyz les bloque sans jamais écrire leur nom, ni dans l'appli, ni sur la page de blocage, ni dans l'adresse de cette page. Les sites pour adultes le sont toujours, et tu peux choisir les autres dans chaque règle

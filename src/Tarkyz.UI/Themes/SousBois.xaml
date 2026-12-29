@@ -19,7 +19,12 @@
     <SolidColorBrush x:Key="GlassTint" Color="#A81C2016" />
     <SolidColorBrush x:Key="GlassTintStrong" Color="#DC1C2016" />
     <SolidColorBrush x:Key="GlassForest" Color="#C81F331A" />
-    <SolidColorBrush x:Key="GlassEdge" Color="#38FFFFFF" />
+    <!-- Reflet : la lumière prend le bord du haut et s'éteint vers le bas. -->
+    <LinearGradientBrush x:Key="GlassEdge" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Offset="0" Color="#80FFFFFF" />
+        <GradientStop Offset="0.45" Color="#2BFFFFFF" />
+        <GradientStop Offset="1" Color="#14FFFFFF" />
+    </LinearGradientBrush>
     <SolidColorBrush x:Key="Scrim" Color="#8A050804" />
 
 
