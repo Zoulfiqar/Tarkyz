@@ -1,6 +1,6 @@
 # 📜 Journal des versions
 
-## Prochaine version
+## 0.9 · décembre 2026
 
 - ○ Des sites discrets : Tarkyz les bloque sans jamais écrire leur nom, ni dans l'appli, ni sur la page de blocage, ni dans l'adresse de cette page. Les sites pour adultes le sont toujours, et tu peux choisir les autres dans chaque règle
 - ◆ Le blocage des sites pour adultes passe d'une centaine de sites à plus de 800 000, grâce à six listes publiques fusionnées et relues. Il faut l'extension : sans elle, les plus connus restent bloqués comme avant. Les sites d'éducation sexuelle ou d'aide pour décrocher ne sont pas visés
