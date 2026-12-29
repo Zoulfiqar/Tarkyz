@@ -24,9 +24,9 @@ Everything the README leaves out, gathered here for anyone who wants the full pi
 
 **A positive goal.** Not just less screen, but more of what matters: "an hour of reading a day". You choose the apps that count, or your focus sessions, and a bar fills up in the left column.
 
-**The weekly report.** Screen time day by day, your focus sessions, and your streak of days held. A day is held when you used the PC with no emergency unlock and without going over your screen time limit. A day without the PC breaks nothing.
+**The weekly report.** Screen time day by day, your hours of focus, the attempts avoided if you have the extension, and your streak of days held. The streak also shows on the block page, right when it helps most. A day is held when you used the PC with no emergency unlock and without going over your screen time limit. A day without the PC breaks nothing.
 
-**See when the urge comes back.** Click the extension's icon: it tells you how many times you tried to open a blocked site in the last 7 days, which ones, and around what time. These numbers stay in your browser, and discreet sites have no name there.
+**See when the urge comes back.** Click the extension's icon: it tells you how many times you tried to open a blocked site in the last 7 days, which ones, and around what time. These details stay in your browser, and discreet sites have no name there. Tarkyz only receives how many attempts there were, for the weekly report.
 
 **Strict mode.** A strict, active rule can't be deleted on a whim. It even locks an hour before it starts. For a real emergency there is a way out, but it takes a fifteen-minute wait, then a code, or, if you prefer, a rather unflattering sentence to copy out by hand. The rule then comes back by itself when the current block is over, 24 hours later at most. You can also turn it back on sooner.
 

@@ -102,6 +102,7 @@ function render(state) {
     show("tentatives", "");
   }
 
+  show("serie", block ? heldText(state.held) : "");
   $("ouvrir").hidden = Boolean(block) || !address;
   if (address) $("ouvrir").href = address.href;
 }

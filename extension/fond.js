@@ -3,8 +3,8 @@
 // Écoute Tarkyz, qui dit quels sites sont bloqués, et montre bloque.html à leur place.
 // Le vrai blocage est fait par Windows : sans cette extension, les sites restent bloqués.
 // Seul le nombre de tentatives, par site et par heure, est gardé, dans ce navigateur, une semaine. Et pour les
-// sites qui ont une limite par jour, l'extension dit à Tarkyz le temps passé dessus : rien d'autre
-// n'est envoyé, nulle part.
+// sites qui ont une limite par jour, l'extension dit à Tarkyz le temps passé dessus. Elle lui dit aussi
+// « une tentative de plus », sans dire où, pour le bilan de la semaine. Rien d'autre n'est envoyé, nulle part.
 
 // Firefox charge adresses.js avant ce fichier (manifest.json) ; Chrome et Edge, ici.
 if (typeof importScripts === "function") importScripts("adresses.js");
@@ -96,6 +96,12 @@ function countAttempt(site, tabId, address) {
   const last = lastAttempt.get(tabId);
   lastAttempt.set(tabId, { address, at: now });
   if (last && last.address === address && now - last.at < 5000) return counting;
+
+  try {
+    port?.postMessage({ attempt: true }); // jamais le nom du site
+  } catch {
+    // Déjà déconnecté : cette tentative reste comptée ici.
+  }
 
   // L'une après l'autre : deux onglets ouverts ensemble comptent bien pour deux.
   counting = counting.then(async () => {

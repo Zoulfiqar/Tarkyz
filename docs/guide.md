@@ -24,9 +24,9 @@ Tout ce que le README ne dit pas, rangé ici pour qui veut aller au fond des cho
 
 **Un objectif positif.** Pas seulement moins d'écran, mais plus de ce qui compte : « une heure de lecture par jour ». Tu choisis les applis qui comptent, ou tes focus, et une barre se remplit dans la colonne de gauche.
 
-**Le bilan de la semaine.** Ton temps d'écran jour par jour, tes focus, et ta série de jours tenus. Un jour est tenu quand tu as utilisé le PC sans déblocage d'urgence et sans dépasser ta limite de temps d'écran. Un jour sans PC ne casse rien.
+**Le bilan de la semaine.** Ton temps d'écran jour par jour, tes heures de concentration, les tentatives évitées si tu as l'extension, et ta série de jours tenus. La série s'affiche aussi sur la page de blocage, au moment où elle sert le plus. Un jour est tenu quand tu as utilisé le PC sans déblocage d'urgence et sans dépasser ta limite de temps d'écran. Un jour sans PC ne casse rien.
 
-**Voir quand l'envie revient.** Clique sur l'icône de l'extension : elle te dit combien de fois tu as voulu ouvrir un site bloqué ces 7 derniers jours, lesquels, et vers quelle heure. Ces chiffres restent dans ton navigateur, et les sites discrets n'y ont pas de nom.
+**Voir quand l'envie revient.** Clique sur l'icône de l'extension : elle te dit combien de fois tu as voulu ouvrir un site bloqué ces 7 derniers jours, lesquels, et vers quelle heure. Ce détail reste dans ton navigateur, et les sites discrets n'y ont pas de nom. Tarkyz n'en reçoit que le nombre de tentatives, pour le bilan de la semaine.
 
 **Le mode strict.** Une règle stricte et active ne se supprime pas sur un coup de tête. Elle se verrouille même une heure avant de commencer. Pour une vraie urgence, il y a une sortie, mais elle demande quinze minutes d'attente, puis un code, ou, si tu préfères, une phrase peu flatteuse à recopier à la main. La règle revient ensuite toute seule, à la fin du blocage en cours et au plus tard 24 heures après. Tu peux aussi la rallumer avant, avec le bouton « réactiver ».
 

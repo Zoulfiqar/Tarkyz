@@ -225,7 +225,7 @@ test("le bilan de la semaine compte tout, sans nommer les sites discrets", () =>
 
 test("fond.js compte une tentative avec son heure, et oublie les vieux jours", async () => {
   const saved = [];
-  const { listeners } = await loadBackground({
+  const { listeners, posted } = await loadBackground({
     local: { get: async () => ({ attempts: { "2020-01-01": { YouTube: 9 } }, hours: { "2020-01-01": { 8: 9 } } }), set: async (v) => { saved.push(v); } },
   });
   listeners.message({ service: true, sites: [{ domain: "reddit.com", name: "Reddit" }], limited: [], exam: null });
@@ -234,8 +234,23 @@ test("fond.js compte une tentative avec son heure, et oublie les vieux jours", a
   await listeners.error({ frameId: 0, tabId: 4, url: "https://reddit.com/" }); // la même ouverture
   await listeners.navigate({ frameId: 0, tabId: 4, url: "http://reddit.com/" }); // la même, en http
   assert.strictEqual(saved.length, 1);
+  // Tarkyz apprend qu'il y a eu une tentative, une seule fois, et pas sur quel site.
+  assert.deepStrictEqual(posted.filter((m) => "attempt" in m).map((m) => ({ ...m })), [{ attempt: true }]);
   assert.deepStrictEqual(Object.values(saved[0].attempts).map((d) => ({ ...d })), [{ Reddit: 1 }]);
   assert.deepStrictEqual(Object.values(saved[0].hours).map((d) => Object.values(d)), [[1]]);
+});
+
+test("la série de jours tenus s'écrit bien, et se tait quand il n'y a rien à dire", () => {
+  const code = fs.readFileSync(path.join(__dirname, "..", "..", "extension", "langue.js"), "utf8");
+  const read = (language) => {
+    const context = vm.createContext({ chrome: { i18n: { getUILanguage: () => language } }, navigator: { language }, document: { documentElement: {}, querySelectorAll: () => [] } });
+    vm.runInContext(code, context);
+    return (held) => vm.runInContext(`heldText(${JSON.stringify(held)})`, context);
+  };
+  const [fr, en] = [read("fr"), read("en")];
+  assert.deepStrictEqual([fr(1), fr(12)], ["✿ 1 jour tenu", "✿ 12 jours tenus de suite"]);
+  assert.deepStrictEqual([en(1), en(12)], ["✿ 1 day held", "✿ 12 days held in a row"]);
+  for (const nothing of [0, null, undefined, -3, "12", 1.5]) assert.strictEqual(fr(nothing), ""); // undefined : un Tarkyz plus ancien
 });
 
 test("mode examen : seules les pages web hors de la liste sont bloquées", () => {

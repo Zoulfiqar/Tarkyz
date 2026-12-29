@@ -15,9 +15,10 @@ namespace Tarkyz.UI;
 
 /// <summary>
 /// Tells the browser extension which sites are blocked ("native messaging": the browser starts
-/// Tarkyz.exe and reads what it writes). The extension can say one thing back: « 5 more seconds
-/// on youtube.com », for a site with a daily limit. Time can only be added, so nothing in a
-/// browser can lift a block; anything else it sends is ignored.
+/// Tarkyz.exe and reads what it writes). The extension can say little back: « 5 more seconds
+/// on youtube.com », for a site with a daily limit, and « one more attempt », without saying
+/// where. Both can only be added, so nothing in a browser can lift a block; anything else it
+/// sends is ignored.
 /// </summary>
 public static class BrowserBridge
 {
@@ -26,6 +27,8 @@ public static class BrowserBridge
     private static readonly TimeSpan Every = TimeSpan.FromSeconds(2);
     /// <summary>Browsers put a silent extension to sleep after 30 seconds.</summary>
     private static readonly TimeSpan KeepAlive = TimeSpan.FromSeconds(20);
+    /// <summary>How often the series of days held is read again: it changes once a day, or after an unlock.</summary>
+    private static readonly TimeSpan SeriesEvery = TimeSpan.FromMinutes(1);
     /// <summary>Browsers refuse messages over 1 MB.</summary>
     private const int MaxSites = 3000;
     /// <summary>« {"usage":"youtube.com","seconds":5} » is far shorter.</summary>
@@ -69,6 +72,7 @@ public static class BrowserBridge
             while (ReadMessage(input) is { } message)
             {
                 if (ReadPrivateBrowsing(message) is { } allowed) _privateLeftOut = !allowed;
+                else if (IsAttempt(message)) Attempts.RecordOne();
                 else if (ReadUsage(message) is { } usage)
                 {
                     client.SendAsync(new IpcMessage { Command = IpcCommand.ReportSiteUsage, Domain = usage.Domain, Seconds = usage.Seconds })
@@ -123,6 +127,21 @@ public static class BrowserBridge
         catch (JsonException)
         {
             return null;
+        }
+    }
+
+    /// <summary>« {"attempt":true} »: a blocked site was tried. Which one is not said.</summary>
+    internal static bool IsAttempt(byte[] message)
+    {
+        try
+        {
+            using var json = JsonDocument.Parse(message);
+            var root = json.RootElement;
+            return root.ValueKind == JsonValueKind.Object && root.TryGetProperty("attempt", out var value) && value.ValueKind == JsonValueKind.True;
+        }
+        catch (JsonException)
+        {
+            return false;
         }
     }
 
@@ -223,6 +242,20 @@ public static class BrowserBridge
     [DllImport("ntdll.dll")]
     private static extern int NtQueryInformationProcess(IntPtr process, int infoClass, ref ProcessBasicInformation info, int size, out int returned);
 
+    private static long _seriesRead = long.MinValue;
+
+    /// <summary>Days held in a row, for the block page. Read from what the app saved.</summary>
+    private static int DaysInARow()
+    {
+        if (_seriesRead == long.MinValue || Environment.TickCount64 - _seriesRead >= SeriesEvery.TotalMilliseconds)
+        {
+            _seriesRead = Environment.TickCount64;
+            ScreenTime.Reload();
+            DaysHeld.Reload();
+        }
+        return DaysHeld.Current;
+    }
+
     private static byte[] Describe(IpcMessage response)
     {
         Profile.Load();
@@ -237,6 +270,7 @@ public static class BrowserBridge
             },
             scene = ThemeManager.ReadScene().ToString().ToLowerInvariant(),
             goal = Profile.Current.GoalsText(),
+            held = DaysInARow(),
             sites = (response.Sites ?? new()).Take(MaxSites).Select(site => new
             {
                 domain = site.Domain,

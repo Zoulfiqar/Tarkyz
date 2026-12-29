@@ -9,7 +9,7 @@ using System.Windows.Media;
 
 namespace Tarkyz.UI.Views;
 
-/// <summary>The last seven days: screen time, focus periods, days within the limit.</summary>
+/// <summary>The last seven days: screen time, focus, attempts on blocked sites, days held.</summary>
 public partial class WeekReport : UserControl
 {
     private const double ChartHeight = 160;
@@ -48,8 +48,14 @@ public partial class WeekReport : UserControl
         AverageText.Text = average is { } a ? Duration(a) : "–";
 
         var focus = days.Sum(Pomodoro.DoneOn);
-        FocusText.Text = focus.ToString();
-        FocusLabel.Text = Lang.T(focus > 1 ? "focus terminés" : "focus terminé");
+        FocusText.Text = Pomodoro.Duration(days.Sum(Pomodoro.MinutesOn));
+        FocusLabel.Text = Lang.Pick($"de concentration, {focus} focus {(focus > 1 ? "terminés" : "terminé")}",
+            $"of focus, {focus} {(focus == 1 ? "period" : "periods")} finished");
+
+        var attempts = Attempts.Over(days);
+        AttemptsText.Text = attempts?.ToString() ?? "–";
+        AttemptsLabel.Text = attempts == null ? Lang.T("tentatives évitées (il faut l'extension)")
+            : Lang.T(attempts > 1 ? "tentatives évitées" : "tentative évitée");
 
         var streak = DaysHeld.Current;
         StreakText.Text = streak.ToString();

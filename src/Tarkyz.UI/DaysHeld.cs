@@ -27,9 +27,15 @@ public static class DaysHeld
     }
 
     private static Saved? _saved;
-    private static Saved Data => _saved ??= Load();
+    private static Saved Data => _saved ??= Load() ?? new Saved();
 
     public static event Action? Changed;
+
+    /// <summary>For the browser bridge: what the app last saved. An unreadable file changes nothing.</summary>
+    public static void Reload()
+    {
+        if (Load() is { } saved) _saved = saved;
+    }
 
     /// <summary>Full days held in a row, up to yesterday; zero as soon as today is broken.</summary>
     public static int Current => DaySeries.Current(DateTime.Today, Judge, DaysKept);
@@ -68,18 +74,18 @@ public static class DaysHeld
         return target > 0 && ScreenTime.TotalOn(day).TotalHours > target ? DayOutcome.Broken : DayOutcome.Held;
     }
 
-    private static Saved Load()
+    private static Saved? Load()
     {
         try
         {
             if (File.Exists(FilePath))
-                return JsonSerializer.Deserialize<Saved>(File.ReadAllText(FilePath)) ?? new Saved();
+                return JsonSerializer.Deserialize<Saved>(SharedFile.ReadAllText(FilePath));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
         {
             // An unreadable file starts a new series: nothing worse.
         }
-        return new Saved();
+        return null;
     }
 
     private static void Save()
@@ -89,7 +95,7 @@ public static class DaysHeld
             var data = Data;
             data.Unlocks = data.Unlocks.Select(d => d.Date).Where(d => d > DateTime.Today.AddDays(-DaysKept)).Distinct().ToList();
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(data));
+            SharedFile.WriteAllText(FilePath, JsonSerializer.Serialize(data));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

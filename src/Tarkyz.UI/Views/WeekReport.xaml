@@ -19,14 +19,18 @@
                 </DockPanel>
                 <TextBlock x:Name="IntroText" Style="{StaticResource Text.Body}" Foreground="{DynamicResource InkMuted}" Margin="0,6,0,20" />
 
-                <UniformGrid Columns="3" Margin="0,0,0,24">
+                <UniformGrid Columns="2" Margin="0,0,0,10">
                     <StackPanel>
                         <TextBlock x:Name="AverageText" Style="{StaticResource Figure}" />
-                        <TextBlock Style="{StaticResource Text.Label}" Text="par jour, en moyenne" TextWrapping="Wrap" Margin="0,0,8,0" />
+                        <TextBlock Style="{StaticResource Text.Label}" Text="d'écran par jour, en moyenne" TextWrapping="Wrap" Margin="0,0,8,14" />
                     </StackPanel>
                     <StackPanel>
                         <TextBlock x:Name="FocusText" Style="{StaticResource Figure}" />
-                        <TextBlock x:Name="FocusLabel" Style="{StaticResource Text.Label}" TextWrapping="Wrap" Margin="0,0,8,0" />
+                        <TextBlock x:Name="FocusLabel" Style="{StaticResource Text.Label}" TextWrapping="Wrap" Margin="0,0,8,14" />
+                    </StackPanel>
+                    <StackPanel Background="Transparent" ToolTip="Comptées par l'extension de ton navigateur. Elle ne donne ici que leur nombre, jamais le nom d'un site.">
+                        <TextBlock x:Name="AttemptsText" Style="{StaticResource Figure}" />
+                        <TextBlock x:Name="AttemptsLabel" Style="{StaticResource Text.Label}" TextWrapping="Wrap" Margin="0,0,8,14" />
                     </StackPanel>
                     <StackPanel>
                         <TextBlock x:Name="StreakText" Style="{StaticResource Figure}" />

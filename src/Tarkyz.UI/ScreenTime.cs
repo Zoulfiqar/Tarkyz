@@ -46,11 +46,17 @@ public static class ScreenTime
     public static void Start()
     {
         if (_timer != null) return;
-        _days = Load();
+        _days = Load() ?? new();
         _lastTick = _lastSave = Environment.TickCount64;
         _timer = new DispatcherTimer { Interval = Interval };
         _timer.Tick += (_, _) => Sample();
         _timer.Start();
+    }
+
+    /// <summary>For the browser bridge, which counts nothing itself: what the app last saved.</summary>
+    public static void Reload()
+    {
+        if (_timer == null && Load() is { } days) _days = days;
     }
 
     public static TimeSpan TotalOn(DateTime day) =>
@@ -87,9 +93,7 @@ public static class ScreenTime
             foreach (var day in _days.Keys.Where(d => string.CompareOrdinal(d, oldest) < 0).ToList()) _days.Remove(day);
 
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-            var temporary = FilePath + ".tmp";
-            File.WriteAllText(temporary, JsonSerializer.Serialize(_days));
-            File.Move(temporary, FilePath, overwrite: true);
+            SharedFile.WriteAllText(FilePath, JsonSerializer.Serialize(_days));
         }
         catch
         {
@@ -183,18 +187,19 @@ public static class ScreenTime
             : TimeSpan.Zero;
     }
 
-    private static Dictionary<string, Dictionary<string, double>> Load()
+    /// <summary>Null when there is nothing to read.</summary>
+    private static Dictionary<string, Dictionary<string, double>>? Load()
     {
         try
         {
             if (File.Exists(FilePath))
-                return JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, double>>>(File.ReadAllText(FilePath)) ?? new();
+                return JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, double>>>(SharedFile.ReadAllText(FilePath));
         }
         catch
         {
             // Unreadable file: start counting afresh.
         }
-        return new();
+        return null;
     }
 
     private static string Key(DateTime day) =>
